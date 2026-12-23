@@ -1,0 +1,44 @@
+[gd_scene load_steps=4 format=3 uid="uid://b1arch1pel4go1"]
+
+[ext_resource type="Script" path="res://SiteRenderer.gd" id="1_renderer"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_1"]
+sky_top_color = Color(0.17, 0.21, 0.28, 1)
+sky_horizon_color = Color(0.32, 0.34, 0.38, 1)
+ground_bottom_color = Color(0.09, 0.1, 0.12, 1)
+ground_horizon_color = Color(0.2, 0.21, 0.24, 1)
+
+[sub_resource type="Sky" id="Sky_2"]
+sky_material = SubResource("Sky_1")
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 2
+sky = SubResource("Sky_2")
+ambient_light_source = 3
+ambient_light_color = Color(0.6, 0.65, 0.72, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 2
+
+[node name="Site" type="Node3D"]
+script = ExtResource("1_renderer")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+far = 200000.0
+fov = 55.0
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.86, -0.35, 0.37, 0, 0.73, 0.68, -0.51, -0.59, 0.63, 0, 60, 0)
+light_energy = 1.1
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_1")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Label" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 760.0
+offset_bottom = 100.0
+text = "loading slot master…"

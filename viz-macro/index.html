@@ -1,0 +1,2124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Archipelago VesselWatch</title>
+<meta name="description" content="Live simulated vessel movement across the San Juan Islands logistics network, with the provenance of every leg stated on the face of the chart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f5; --surface-3:#e3e8ee;
+  --ink:#131a22; --ink-2:#4a5664; --ink-3:#74818f;
+  --line:#d3dae2; --line-2:#bcc6d1;
+  --accent:#0b6ea8; --accent-ink:#ffffff;
+  --warn:#9a5b00; --warn-bg:#fdf3e2; --warn-line:#e4c288;
+  --m-state:#1d4ed8; --m-county:#047857; --m-charter:#b45309;
+  --verified:#047857; --unverified:#9a5b00;
+  --basis-track:#0b6ea8; --basis-straight:#7c4dcf;
+  --halo:#ffffff; --map-filter:none; --map-pad:#cfe0ea;
+  --shadow:0 1px 2px rgba(16,24,32,.07), 0 6px 20px rgba(16,24,32,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1116; --surface:#141b22; --surface-2:#1b242d; --surface-3:#243039;
+    --ink:#e7edf3; --ink-2:#a5b2bf; --ink-3:#76848f;
+    --line:#2a3741; --line-2:#3a4a56;
+    --accent:#4bb3e8; --accent-ink:#06131c;
+    --warn:#f0bf6a; --warn-bg:#2a2112; --warn-line:#5c4620;
+    --m-state:#7aa5ff; --m-county:#4ecb9a; --m-charter:#f0ac5a;
+    --verified:#4ecb9a; --unverified:#f0bf6a;
+    --basis-track:#4bb3e8; --basis-straight:#b793f0;
+    --halo:#0c1116; --map-pad:#0f1a22;
+    --map-filter:grayscale(.34) brightness(.52) contrast(1.18) saturate(.82);
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1116; --surface:#141b22; --surface-2:#1b242d; --surface-3:#243039;
+  --ink:#e7edf3; --ink-2:#a5b2bf; --ink-3:#76848f;
+  --line:#2a3741; --line-2:#3a4a56;
+  --accent:#4bb3e8; --accent-ink:#06131c;
+  --warn:#f0bf6a; --warn-bg:#2a2112; --warn-line:#5c4620;
+  --m-state:#7aa5ff; --m-county:#4ecb9a; --m-charter:#f0ac5a;
+  --verified:#4ecb9a; --unverified:#f0bf6a;
+  --basis-track:#4bb3e8; --basis-straight:#b793f0;
+  --halo:#0c1116; --map-pad:#0f1a22;
+  --map-filter:grayscale(.34) brightness(.52) contrast(1.18) saturate(.82);
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:400 15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-ligatures:none}
+.wrap{max-width:1500px;margin:0 auto;padding:16px}
+
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.brand h1{margin:0;font-size:1.22rem;font-weight:700;letter-spacing:-.01em}
+.brand p{margin:3px 0 0;font-size:.8rem;color:var(--ink-2)}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+button{
+  font:inherit;font-size:.8rem;font-weight:500;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line);border-radius:8px;
+  padding:6px 10px;cursor:pointer;line-height:1.2;
+}
+button:hover{border-color:var(--line-2);background:var(--surface-2)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;align-items:start}
+@media (max-width:1020px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.card>.hd{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.hd h2{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+
+.mapcard{overflow:hidden}
+.stage{position:relative;width:100%;aspect-ratio:1165/968;background:var(--map-pad);overflow:hidden}
+.stage img.base{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:var(--map-filter)}
+.stage img.base[hidden]{display:none}
+.stage svg.ov{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.stage svg.ov text{font-family:Inter,system-ui,sans-serif;font-weight:600;pointer-events:none;paint-order:stroke fill}
+.stage .legend{
+  position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:.68rem;color:var(--ink-2);
+  backdrop-filter:blur(6px);max-width:min(62%,250px)
+}
+.legend .row{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{width:16px;height:0;border-top-width:3px;border-top-style:solid;flex:none;border-radius:2px}
+.attrib{
+  position:absolute;right:0;bottom:0;font-size:.63rem;color:var(--ink-2);
+  background:color-mix(in srgb,var(--surface) 86%,transparent);
+  padding:3px 7px;border-top-left-radius:7px;border-top:1px solid var(--line);border-left:1px solid var(--line);
+}
+.attrib a{color:inherit}
+
+.clockbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:9px 12px;border-top:1px solid var(--line);background:var(--surface-2)}
+.clk{display:flex;align-items:baseline;gap:9px}
+.clk .t{font-size:1.18rem;font-weight:700;letter-spacing:.02em}
+.clk .d{font-size:.7rem;color:var(--ink-3)}
+.speeds{display:flex;gap:5px;flex-wrap:wrap}
+.speeds button{padding:5px 9px;min-width:42px;text-align:center}
+
+.toggles{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.counts div{background:var(--surface);padding:9px 12px}
+.counts .n{font-size:1.14rem;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+.counts .k{font-size:.63rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin-top:1px}
+@media (max-width:420px){.counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.notice{margin:0;padding:10px 12px;background:var(--warn-bg);border-bottom:1px solid var(--warn-line);
+  font-size:.75rem;line-height:1.45;color:var(--ink)}
+.notice b{color:var(--warn)}
+.notice ul{margin:6px 0 0;padding-left:17px}
+.notice li{margin:3px 0}
+.notice code{font-family:"JetBrains Mono",monospace;font-size:.92em}
+
+.vlist{list-style:none;margin:0;padding:0;max-height:min(52vh,560px);overflow:auto}
+@media (max-width:1020px){.vlist{max-height:none}}
+.vlist li{border-bottom:1px solid var(--line)}
+.vrow{width:100%;display:block;text-align:left;background:none;border:0;border-radius:0;padding:9px 12px;cursor:pointer}
+.vrow:hover{background:var(--surface-2);border:0}
+.vrow[aria-pressed="true"]{background:var(--surface-3);border:0;color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+.vrow .l1{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.vrow .leg{font-size:.78rem;font-weight:700;letter-spacing:.01em}
+.vrow .l2{display:flex;align-items:center;gap:7px;justify-content:space-between;margin-top:3px;font-size:.72rem;color:var(--ink-2)}
+.vrow .od{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:3px;border-radius:2px;background:var(--surface-3);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:2px}
+.vrow[data-dwell="1"] .bar i{background:var(--ink-3)}
+
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:.62rem;font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;padding:2px 6px;border-radius:5px;border:1px solid var(--line-2);
+  background:var(--surface-2);color:var(--ink-2);white-space:nowrap;flex:none}
+.chip.track{color:var(--basis-track);border-color:color-mix(in srgb,var(--basis-track) 45%,transparent)}
+.chip.straight{color:var(--basis-straight);border-color:color-mix(in srgb,var(--basis-straight) 45%,transparent)}
+.chip.unver{color:var(--unverified);border-color:color-mix(in srgb,var(--unverified) 45%,transparent)}
+.chip.state_ferry{color:var(--m-state);border-color:color-mix(in srgb,var(--m-state) 45%,transparent)}
+.chip.county_ferry{color:var(--m-county);border-color:color-mix(in srgb,var(--m-county) 45%,transparent)}
+.chip.charter_boat{color:var(--m-charter);border-color:color-mix(in srgb,var(--m-charter) 45%,transparent)}
+
+.detail{padding:11px 12px;border-top:1px solid var(--line);font-size:.76rem}
+.detail .dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0 0 9px}
+.detail dt{color:var(--ink-3);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.detail dd{margin:0}
+.detail .note{margin:0;padding:9px 10px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;font-size:.72rem;line-height:1.5;color:var(--ink-2);max-height:210px;overflow:auto}
+.detail .note strong{color:var(--ink);font-weight:600}
+.dim{color:var(--ink-3)}
+.empty{padding:14px 12px;font-size:.76rem;color:var(--ink-3);border-top:1px solid var(--line)}
+
+footer.foot{margin-top:14px;font-size:.72rem;color:var(--ink-2);line-height:1.55}
+footer.foot p{margin:0 0 7px}
+footer.foot code{font-family:"JetBrains Mono",monospace;font-size:.9em;background:var(--surface-2);
+  padding:1px 4px;border-radius:4px;border:1px solid var(--line)}
+footer.foot a{color:var(--accent)}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.src .chip{text-transform:none;letter-spacing:0;font-weight:500;font-size:.68rem}
+.src .chip.live{color:var(--verified);border-color:color-mix(in srgb,var(--verified) 45%,transparent)}
+.src .chip.fb{color:var(--unverified);border-color:color-mix(in srgb,var(--unverified) 45%,transparent)}
+@media (max-width:560px){
+  .wrap{padding:10px}
+  .grid{gap:10px}
+  .brand h1{font-size:1.06rem}
+  .stage .legend{font-size:.62rem;padding:5px 7px;gap:4px;max-width:58%}
+}
+/* ---- the elevator panel -------------------------------------------
+   Its own scale key, deliberately. The chart above is a map at ~50 m to
+   the pixel; this is an elevation at hundreds of km to the pixel, and the
+   riser is a break rather than a compression. Carrying a reader's sense of
+   scale across the two is the exact failure the project's physical /
+   presentation split exists to prevent, so the ratio is printed. */
+.elev{margin-top:18px;border-top:1px solid var(--arch-rule,#2a3a46);padding-top:18px}
+.elevhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.elevhead h2{margin:0;font-size:17px;letter-spacing:-.01em}
+.warnchip{background:var(--arch-warn-bg,#3a2d10);color:var(--arch-warn-ink,#e3b341);
+  border:1px solid var(--arch-warn-ink,#e3b341);border-radius:3px;padding:3px 8px;
+  font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.elevgrid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:22px;align-items:start}
+.elevpanel{background:var(--arch-surface,#131d26);border:1px solid var(--arch-rule,#2a3a46);
+  padding:14px;border-radius:4px}
+.elevpaneltitle{font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--arch-ink-3,#8294a5);margin-bottom:10px;font-weight:600}
+.elevkey{margin-top:10px;font-size:11.5px;color:var(--arch-ink-3,#8294a5);line-height:1.5}
+.elevkey b{color:var(--arch-ink,#e4ecf2);font-weight:600}
+.elevnotes h3{font-size:14px;margin:16px 0 6px;letter-spacing:-.005em}
+.elevnotes h3:first-of-type{margin-top:0}
+.elevnotes h3.warnhead{color:var(--arch-warn-ink,#e3b341)}
+.elevnotes p{margin:0 0 9px;font-size:13.5px;line-height:1.55;color:var(--arch-ink-2,#aebccb)}
+.elevnotes p.elevlead{font-size:14.5px;color:var(--arch-ink,#e4ecf2)}
+.elevnotes strong{color:var(--arch-ink,#e4ecf2)}
+.elevnote{font-size:12.5px;padding:9px 11px;border-left:3px solid var(--arch-warn-ink,#e3b341);
+  background:var(--arch-surface-2,#1a242e)}
+.elevfacts{list-style:none;margin:0 0 9px;padding:0;
+  border-top:1px solid var(--arch-rule,#2a3a46)}
+.elevfacts li{display:flex;justify-content:space-between;gap:14px;padding:6px 0;
+  border-bottom:1px solid var(--arch-rule,#2a3a46);font-size:13px}
+.elevfacts .k{color:var(--arch-ink-2,#aebccb)}
+.elevfacts .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.elevlink{margin-top:14px;font-size:13px}
+.elevlink a{color:var(--arch-elevator,#b48ae0)}
+@media (max-width:860px){ .elevgrid{grid-template-columns:1fr} }
+
+/* The side panel must never outgrow the chart beside it: when it does, the
+   grid row stretches to the panel and leaves dead space under the map, which
+   reads as a broken layout. Capped to the measured chart height with the
+   vessel list taking the scroll. */
+.grid > .card:not(.mapcard){display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.grid > .card:not(.mapcard) > *{flex:none}
+.grid > .card:not(.mapcard) #vlist{flex:1 1 auto;min-height:120px;overflow-y:auto}
+@media (max-width:1020px){ .grid > .card:not(.mapcard){max-height:none !important} }
+
+/* The real elevator: Collin's own three.js scene, embedded unmodified as a
+   same-origin frame rather than reimplemented. Reimplementing it would mean
+   a worse copy of working code and two things to keep in step. */
+.elev3d{margin-top:4px;border:1px solid var(--arch-rule,#2a3a46);border-radius:4px;overflow:hidden;
+  background:var(--arch-surface,#131d26)}
+.elev3d iframe{display:block;width:100%;height:clamp(460px,66vh,760px);border:0}
+.elev3dbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:9px 12px;
+  border-bottom:1px solid var(--arch-rule,#2a3a46);font-size:12px;color:var(--arch-ink-3,#8294a5)}
+.elev3dbar b{color:var(--arch-ink,#e4ecf2);font-size:13px;font-weight:600}
+.elev3dbar a{color:var(--arch-elevator,#b48ae0)}
+.elev3dfall{padding:16px;font-size:13px;color:var(--arch-ink-2,#aebccb)}
+.schem{margin-top:22px;padding-top:16px;border-top:1px dashed var(--arch-rule,#2a3a46)}
+.schemhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.schemhead h3{margin:0;font-size:14px}
+.schemsub{font-size:12.5px;color:var(--arch-ink-3,#8294a5);margin:0 0 12px}
+
+/* ---------------- site drill-down ---------------- */
+.sitehit{cursor:pointer}
+.drill{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.drill[hidden]{display:none}
+.drillhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;
+  padding:11px 13px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.drillhead h2{margin:0;font-size:.95rem;font-weight:700;letter-spacing:-.01em}
+.drillhead p{margin:3px 0 0;font-size:.75rem;color:var(--ink-2)}
+.drillbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.drillgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0}
+@media (max-width:1020px){.drillgrid{grid-template-columns:minmax(0,1fr)}}
+.planwrap{padding:12px 13px;border-right:1px solid var(--line);min-width:0}
+@media (max-width:1020px){.planwrap{border-right:0;border-bottom:1px solid var(--line)}}
+.planstage{position:relative;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+svg.plan{display:block;width:100%;height:auto}
+.plankey{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:.66rem;color:var(--ink-2)}
+.plankey span{display:inline-flex;align-items:center;gap:4px}
+.plankey i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.planscale{margin-top:6px;font-size:.66rem;color:var(--ink-3)}
+.drillside{min-width:0;display:flex;flex-direction:column}
+.procrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.procrow div{background:var(--surface);padding:8px 10px}
+.procrow .n{font-size:1.02rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.procrow .k{font-size:.6rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin-top:1px}
+.procrow .n.live{color:var(--accent)}
+.procrow .n.none{color:var(--ink-3);font-weight:600}
+.feedhd{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:9px 11px;border-bottom:1px solid var(--line)}
+.feedhd h3{margin:0;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+ul.feed{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;border-bottom:1px solid var(--line)}
+ul.feed li{display:grid;grid-template-columns:52px 62px minmax(0,1fr);gap:8px;align-items:baseline;
+  padding:5px 11px;border-bottom:1px solid var(--line);font-size:.7rem}
+ul.feed li:last-child{border-bottom:0}
+ul.feed .t{color:var(--ink-3);font-size:.66rem}
+ul.feed .p{font-weight:700;font-size:.62rem;letter-spacing:.04em;text-transform:uppercase}
+ul.feed .d{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-receive{color:var(--m-state)} .p-putaway{color:var(--m-county)} .p-pick{color:var(--m-charter)}
+.p-kit{color:var(--basis-straight)} .p-ship{color:var(--accent)} .p-lift{color:var(--unverified)}
+.drillfacts{padding:10px 11px;font-size:.73rem;border-bottom:1px solid var(--line)}
+.drillfacts dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0}
+.drillfacts dt{color:var(--ink-3);font-size:.67rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.drillfacts dd{margin:0}
+.probebox{padding:9px 11px;font-size:.71rem;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.probebox b{font-size:.67rem;text-transform:uppercase;letter-spacing:.05em}
+.probebox.pass b{color:var(--verified)} .probebox.fail b{color:var(--unverified)}
+.chainbox{padding:10px 11px;font-size:.71rem;border-bottom:1px solid var(--line)}
+.chainbox ol{margin:6px 0 0;padding-left:18px}
+.chainbox li{margin:3px 0;color:var(--ink-2)}
+.chainbox li b{color:var(--ink);font-weight:600}
+.drillnotes{padding:10px 12px;background:var(--warn-bg);font-size:.69rem;color:var(--ink-2)}
+.drillnotes b{color:var(--warn)}
+.drillnotes ul{margin:5px 0 0;padding-left:16px}
+.drillnotes li{margin:3px 0}
+.drillempty{padding:16px 14px;font-size:.78rem;color:var(--ink-2);grid-column:1/-1}
+.drillempty strong{color:var(--ink)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <h1>Archipelago VesselWatch</h1>
+    <p>Simulated sailings over the San Juan Islands logistics network &mdash; <span id="provline">loading</span></p>
+  </div>
+  <div class="hbtns">
+    <button id="themeBtn" type="button" title="Switch light / dark">Theme</button>
+  </div>
+</header>
+
+<div class="grid">
+
+  <section class="card mapcard" aria-label="Network chart">
+    <div class="stage" id="stage">
+      <img class="base" id="base" src="../assets/basemap-osm-z11.png" width="1165" height="968"
+           alt="OpenStreetMap raster of the San Juan Islands and Anacortes, Washington.">
+      <svg class="ov" id="ov" viewBox="0 0 1165 968" preserveAspectRatio="xMidYMid meet"
+           role="img" aria-labelledby="ovTitle">
+        <title id="ovTitle">Routes, sites, terminals and simulated vessels, drawn in Web Mercator over the basemap raster.</title>
+        <g id="gIslands"></g>
+        <g id="gDray"></g>
+        <g id="gRoutes"></g>
+        <g id="gSites"></g>
+        <g id="gTerminals"></g>
+        <g id="gVessels"></g>
+        <g id="gLabels"></g>
+        <g id="gDeco"></g>
+        <g id="gHit"></g>
+      </svg>
+      <div class="legend" id="legend" aria-hidden="true"></div>
+      <div class="attrib">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+    </div>
+
+    <div class="clockbar">
+      <div class="clk">
+        <span class="t mono" id="clockT">--:--:--</span>
+        <span class="d" id="clockD">simulated clock</span>
+      </div>
+      <div class="speeds" role="group" aria-label="Clock speed">
+        <button type="button" data-speed="0" title="Pause">&#9208;</button>
+        <button type="button" data-speed="1">1&times;</button>
+        <button type="button" data-speed="60">60&times;</button>
+        <button type="button" data-speed="300">300&times;</button>
+        <button type="button" data-speed="1800">1800&times;</button>
+      </div>
+    </div>
+
+    <div class="toggles" role="group" aria-label="Layers">
+      <button type="button" data-layer="base" aria-pressed="true">Basemap</button>
+      <button type="button" data-layer="routes" aria-pressed="true">Routes</button>
+      <button type="button" data-layer="labels" aria-pressed="true">Labels</button>
+      <button type="button" data-layer="islands" aria-pressed="true">Islands</button>
+      <button type="button" data-layer="terminals" aria-pressed="true">Terminals</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Vessels and network">
+    <div class="hd"><h2>Network</h2><span class="chip unver" id="verChip">&nbsp;</span></div>
+    <div class="counts" id="counts"></div>
+
+    <div class="notice">
+      <b>Read this before you trust the picture.</b>
+      <ul id="noticeList">
+        <li>Loading provenance&hellip;</li>
+      </ul>
+    </div>
+
+    <div class="hd"><h2>Vessels</h2><span class="chip" id="uwChip">&nbsp;</span></div>
+    <ul class="vlist" id="vlist"></ul>
+    <div id="detail" class="empty">Select a vessel, or tap a route on the chart, to see its leg, its distances and the provenance note recorded with it.</div>
+  </section>
+</div>
+
+<section class="drill" id="drill" hidden aria-label="Site drill-down">
+  <div class="drillhead">
+    <div>
+      <h2 id="drillTitle">Site</h2>
+      <p id="drillSub">loading&hellip;</p>
+    </div>
+    <div class="drillbtns">
+      <span class="drillbtns" id="drillFloors" role="group" aria-label="Floor"></span>
+      <button type="button" id="drillClose" title="Close the site view">Close</button>
+    </div>
+  </div>
+  <div class="drillgrid" id="drillGrid">
+    <div class="planwrap">
+      <div class="planstage">
+        <svg class="plan" id="plan" role="img" aria-labelledby="planTitle">
+          <title id="planTitle">Plan of the site in true metres, drawn from the slot master and the path graph.</title>
+          <g id="pZone"></g>
+          <g id="pRack"></g>
+          <g id="pGraph"></g>
+          <g id="pOcc"></g>
+          <g id="pDoor"></g>
+          <g id="pTruck"></g>
+          <g id="pText"></g>
+        </svg>
+      </div>
+      <div class="plankey" id="planKey"></div>
+      <div class="planscale" id="planScale"></div>
+    </div>
+    <div class="drillside">
+      <div class="procrow" id="procRow"></div>
+      <div class="feedhd"><h3>Work as it happens</h3><span class="chip" id="feedChip">&nbsp;</span></div>
+      <ul class="feed" id="feed"></ul>
+      <div class="probebox" id="probeBox"></div>
+      <div class="drillfacts" id="drillFacts"></div>
+      <div class="chainbox" id="chainBox"></div>
+      <div class="drillnotes" id="drillNotes"></div>
+    </div>
+  </div>
+</section>
+
+<section class="elev" id="elevSection">
+  <div class="elevhead">
+    <h2>The elevator</h2>
+  </div>
+
+  <div class="elev3d">
+    <div class="elev3dbar">
+      <b>The Altitude Tax</b>
+      <span>&mdash; the real model: live orbital shells, the CelesTrak satellite catalogue, the tapered
+      tether, the climber and the apex anchor. Drag to orbit, scroll to zoom.</span>
+      <a href="vendor/altitude-tax.html" target="_blank" rel="noopener">open full size</a>
+    </div>
+    <iframe id="elev3dFrame" src="vendor/altitude-tax.html" title="The Altitude Tax - three-dimensional model of the orbital elevator and the satellite population" loading="lazy"></iframe>
+    <noscript><p class="elev3dfall">The model needs JavaScript. <a href="vendor/altitude-tax.html">Open it directly</a>.</p></noscript>
+  </div>
+
+  <div class="schem">
+    <div class="schemhead">
+      <h3>Schematic, for the scale relationship only</h3>
+      <span class="chip warnchip" id="elevScaleChip">different scale from the chart above</span>
+    </div>
+    <p class="schemsub">The model above is the elevator. This flat elevation exists only to state how its
+    geometry relates to the chart at the top of this page, which the three-dimensional view cannot do
+    because it is not on the chart's scale or in its projection.</p>
+  </div>
+
+  <div class="elevgrid">
+    <div class="elevpanel">
+      <div class="elevpaneltitle">Elevation, to scale within this panel only</div>
+      <div id="elevInsetHost"></div>
+      <div class="elevkey" id="elevKey"></div>
+    </div>
+
+    <div class="elevnotes">
+      <p class="elevlead">The network coalesces upward. Material consolidates at Anacortes, crosses to
+      Guemes for item production and returns, and the finished goods are then staged into a lane held for
+      the climb off the surface. <strong>That last leg is why the network converges on one site rather
+      than distributing to many.</strong></p>
+      <p>The staging lane is not a figure of speech &mdash; the site has six of them, 66 pallet positions,
+      and they already exist in the slot master as the <code>STAGE</code> zone. An elevator lane is one of
+      those held back rather than released to a shipping door, which is why the elevator needs no new
+      building: it needs a lane, a cadence and a mass limit.</p>
+
+      <h3>Why the scales cannot be shared</h3>
+      <p>The chart above is a map: about <strong id="mapMpp">50</strong> m to the pixel, with a scale bar
+      you can measure against. This panel is an elevation at
+      <strong id="elevKmPx">&mdash;</strong> km to the pixel. <strong>They differ by roughly
+      <span id="elevRatio">&mdash;</span>&times;.</strong> Nothing may be measured across the two, and the
+      riser drawn on the chart is not a shortened cable &mdash; it is a
+      <strong>drafting break</strong>, a piece removed, not a piece compressed.</p>
+      <p class="elevnote" id="elevBreakNote">&mdash;</p>
+
+      <h3>Three legs, because Anacortes is not on the equator</h3>
+      <p>A single tether only works on the equator: the net force has to point along the cable, and at
+      48.5&deg;N it does not. A lone cable to Fidalgo would be dragged south until it lay on the equator
+      or parted. The fix is to make the <em>resultant</em> equatorial rather than each anchor &mdash;
+      three legs, one here, a mirror at 48.5&deg;S and one on the equator, meeting at a single
+      geostationary terminus. That is what the panel draws, and it is why the base can be here at all.</p>
+
+      <h3>What the climb costs</h3>
+      <ul class="elevfacts">
+        <li><span class="k">Surface to geostationary, against gravity</span><span class="v">48.42 MJ/kg</span></li>
+        <li><span class="k">Rolling resistance over the same climb</span><span class="v">about 10.5 MJ/kg</span></li>
+        <li><span class="k">Geostationary altitude</span><span class="v">35,786 km</span></li>
+        <li><span class="k">Off the right-hand edge of the chart above by</span><span class="v" id="elevOffscreen">&mdash;</span></li>
+      </ul>
+      <p>Friction is worth removing and is a fifth of a bill you cannot avoid. It is also the wrong thing
+      to engineer around: a climber <em>grips</em> the ribbon, so friction is its traction rather than its
+      enemy.</p>
+
+      <h3 class="warnhead">The number that should worry you</h3>
+      <p>One warehouse, running at the rate where its own lifts give out, produces about
+      <strong>1,172 tonnes a day</strong>. That is roughly <strong>428,000 tonnes a year</strong> against
+      the <strong>300 tonnes</strong> the whole world currently launches. <strong>One site is about
+      1,400&times; oversized for its purpose.</strong> To match all current world launch it would need to
+      ship two-thirds of one pallet per day.</p>
+      <p>So everything measured inside the building &mdash; the lift imbalance, the door clustering, the
+      forklift count &mdash; is optimisation of a system already four orders of magnitude larger than the
+      demand it serves. Current launch mass is not the demand this network would face, and an elevator's
+      whole premise is that it moves the demand curve. The gap is large enough that neither recovers it.</p>
+
+      <p class="elevlink">The full three-dimensional version, with live orbital shells and real satellite
+      catalogue data, is a separate piece: <a href="https://claude.ai/artifact/3BBXX5Hdmwdz2ouQmTGvo8">The
+      Altitude Tax</a>.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="src" id="srcChips"></div>
+  <p><strong>Projection.</strong> Web Mercator (EPSG:3857), registered to the exact pixel extent of the
+  basemap raster &mdash; zoom-11 world-pixel origin <code>82662, 180495</code>, 1165&times;968 px, about
+  50.6 m per pixel. Corner check: <code>48.800080&deg;N, 123.240509&deg;W</code> maps to pixel
+  <code>0, 0</code> and <code>48.360355&deg;N, 122.440567&deg;W</code> to pixel <code>1165, 968</code>,
+  so the overlay registers on the raster instead of floating over it. The nominal bbox in the contract
+  (<code>48.80 / 48.36 / -123.24 / -122.44</code>) is the request; these are the pixel edges the stitched
+  raster actually landed on, within about 37 m of it.</p>
+  <p><strong>Basemap.</strong> &copy; OpenStreetMap contributors, ODbL &mdash; one stitched raster for a
+  research figure, not a live tile layer.</p>
+  <p><strong>Sources.</strong> Sites and legs come from the live database (<code>loc.site</code>,
+  <code>net.leg</code>), baked into this page. Ferry tracks come from
+  <code>out/network/traced-routes.json</code> and are replaced by
+  <code>out/network/geography.json</code> when that file exists and the page is served over HTTP. Marks
+  come from <code>viz-macro/style.js</code> when that module loads, otherwise from the built-in fallback
+  set. The chips above state which of these was live when you loaded the page.</p>
+</footer>
+</div>
+
+<script>
+/* =========================================================================
+   Archipelago VesselWatch -- macro map.
+   This file and its helpers are owned by the APPLY agent.
+   style.js and style-preview.html belong to the appearance agent;
+   out/network/ belongs to the geography agent. Neither is required to boot.
+   ========================================================================= */
+"use strict";
+
+/* ---- baked network: real rows from loc.site / net.leg + traced-routes.json ---- */
+const BAKED = {"source":"database (loc.site, net.leg) + out/network/traced-routes.json","bbox":{"north":48.800079638279584,"south":48.36035532919416,"west":-123.24050903320312,"east":-122.44056701660156},"image":{"w":1165,"h":968,"origin_px":[82662,180495],"world_px":524288},"projection":"web_mercator","islands":[],"sites":[{"id":"FID-01","name":"Fidalgo Distribution Center","island":"Fidalgo","role":"consolidation_and_distribution","lat":48.511,"lon":-122.64},{"id":"GUE-01","name":"Guemes Island Works","island":"Guemes","role":"manufacture","lat":48.547,"lon":-122.64},{"id":"LOP-01","name":"Lopez Island collection yard","island":"Lopez","role":"collection","lat":48.5703,"lon":-122.8846},{"id":"NFI-BLK","name":"Blakely Island landing","island":"Blakely","role":"origin","lat":48.5822,"lon":-122.8169},{"id":"NFI-BUR","name":"Burrows Island landing","island":"Burrows","role":"origin","lat":48.4881,"lon":-122.6897},{"id":"NFI-CEN","name":"Center Island landing","island":"Center","role":"origin","lat":48.4914,"lon":-122.8311},{"id":"NFI-CYP","name":"Cypress Island landing","island":"Cypress","role":"origin","lat":48.5822,"lon":-122.7033},{"id":"NFI-DEC","name":"Decatur Island landing","island":"Decatur","role":"origin","lat":48.5108,"lon":-122.8125},{"id":"NFI-OBS","name":"Obstruction Island landing","island":"Obstruction","role":"origin","lat":48.5958,"lon":-122.8256},{"id":"NFI-SIN","name":"Sinclair Island landing","island":"Sinclair","role":"origin","lat":48.6136,"lon":-122.6886},{"id":"NFI-WAL","name":"Waldron Island landing","island":"Waldron","role":"origin","lat":48.7033,"lon":-123.0292},{"id":"ORC-01","name":"Orcas Island collection yard","island":"Orcas","role":"collection","lat":48.5975,"lon":-122.9444},{"id":"SHW-01","name":"Shaw Island collection yard","island":"Shaw","role":"collection","lat":48.5847,"lon":-122.9297},{"id":"SJI-01","name":"Friday Harbor collection yard","island":"San Juan","role":"collection","lat":48.5354,"lon":-123.0141}],"terminals":[{"id":"WSF-ANA","name":"Anacortes ferry terminal","kind":"state_ferry","lat":48.5072,"lon":-122.6787,"is_verified":false},{"id":"CTY-ANA","name":"Guemes Island ferry landing (Anacortes side)","kind":"county_ferry","lat":48.5172,"lon":-122.6107,"is_verified":false},{"id":"CTY-GUE","name":"Guemes Island ferry landing (island side)","kind":"county_ferry","lat":48.533,"lon":-122.618,"is_verified":false},{"id":"WSF-LOP","name":"Lopez Island (Upright Head) terminal","kind":"state_ferry","lat":48.5703,"lon":-122.8846,"is_verified":false,"coincident_with_site":"LOP-01"},{"id":"WSF-SHW","name":"Shaw Island terminal","kind":"state_ferry","lat":48.5847,"lon":-122.9297,"is_verified":false,"coincident_with_site":"SHW-01"},{"id":"WSF-ORC","name":"Orcas Island terminal","kind":"state_ferry","lat":48.5975,"lon":-122.9444,"is_verified":false,"coincident_with_site":"ORC-01"},{"id":"WSF-SJI","name":"Friday Harbor terminal","kind":"state_ferry","lat":48.5354,"lon":-123.0141,"is_verified":false,"coincident_with_site":"SJI-01"}],"routes":[{"leg_id":"CHTR-BLK-LOP","from":"NFI-BLK","to":"LOP-01","mode":"charter_boat","distance_km":5.153,"crossing_minutes":16.69,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION. Charter service does not exist: no operator, no vessel, no schedule, no quote. Distance is great-circle island-centroid to Lopez landing, so it carries the island radius as error. Crossing time is distance at an assumed 10 knots. Sailings/day is a modelled service level, not a schedule. Cancellation 8% is a guess for a small boat in Rosario Strait with no weather series consulted.","waypoints":[[48.5822,-122.8169],[48.5703,-122.8846]],"track_km":5.153,"straight_km":5.153,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-BUR-FID","from":"NFI-BUR","to":"FID-01","mode":"charter_boat","distance_km":4.46,"crossing_minutes":21.57,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP. DEPARTS FROM THE README FLOW: direct to the Anacortes waterfront rather than via a ferry-served island, because Burrows is 6.659 km from Anacortes against 17.015 km to the Lopez landing. The alternative CHTR-BUR-LOP is not seeded; it is the declared-flow variant and docs/network.md reports the derived split both ways.","waypoints":[[48.4881,-122.6897],[48.511,-122.64]],"track_km":4.46,"straight_km":4.46,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-CEN-LOP","from":"NFI-CEN","to":"LOP-01","mode":"charter_boat","distance_km":9.617,"crossing_minutes":31.16,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.4914,-122.8311],[48.5703,-122.8846]],"track_km":9.617,"straight_km":9.617,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-CYP-FID","from":"NFI-CYP","to":"FID-01","mode":"charter_boat","distance_km":9.187,"crossing_minutes":32.19,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BUR-FID. Cypress is 9.935 km from Anacortes against 13.404 km to Lopez.","waypoints":[[48.5822,-122.7033],[48.511,-122.64]],"track_km":9.187,"straight_km":9.187,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-DEC-LOP","from":"NFI-DEC","to":"LOP-01","mode":"charter_boat","distance_km":8.482,"crossing_minutes":27.48,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.5108,-122.8125],[48.5703,-122.8846]],"track_km":8.482,"straight_km":8.482,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-OBS-LOP","from":"NFI-OBS","to":"LOP-01","mode":"charter_boat","distance_km":5.184,"crossing_minutes":16.79,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.5958,-122.8256],[48.5703,-122.8846]],"track_km":5.184,"straight_km":5.184,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-SIN-FID","from":"NFI-SIN","to":"FID-01","mode":"charter_boat","distance_km":11.956,"crossing_minutes":39.38,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BUR-FID. Sinclair is 12.156 km from Anacortes against 15.198 km to Lopez.","waypoints":[[48.6136,-122.6886],[48.511,-122.64]],"track_km":11.956,"straight_km":11.956,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-WAL-ORC","from":"NFI-WAL","to":"ORC-01","mode":"charter_boat","distance_km":13.312,"crossing_minutes":43.13,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP. Waldron is the one island whose nearest hub is Orcas rather than Lopez (13.312 km against 15.078 km to Shaw).","waypoints":[[48.7033,-123.0292],[48.5975,-122.9444]],"track_km":13.312,"straight_km":13.312,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CTY-FID-GUE","from":"FID-01","to":"GUE-01","mode":"county_ferry","distance_km":1.84,"crossing_minutes":5.0,"sailings_per_day":16.0,"cancellation_rate":0.005,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, and the best-sourced leg here. Operator, route and 21-vehicle / 99-passenger vessel with a 10,000 lb GVWR per-vehicle load restriction: skagitcountywa.gov, the county's own page. 16 departures/day from Anacortes: counted from the county's published non-peak Mon-Thu timetable, not hand-verified. 5-minute crossing: Wikipedia and several secondary sources, NOT found on the county page. Distance: great-circle between two ~100 m coordinate assumptions, corroborated by the county's 0.7-mile run length to 6%. Cancellation 0.5%: NO SOURCE. The county runs 365 days a year, but this is a SINGLE-VESSEL route with no relief boat, so an outage is total rather than partial and a mean rate is the wrong shape for it. Costs: zero, no cost model.","waypoints":[[48.5172,-122.6107],[48.525,-122.615],[48.533,-122.618]],"track_km":1.84,"straight_km":4.003,"has_track":true,"dray_from":[[48.511,-122.64],[48.5172,-122.6107]],"dray_to":[[48.533,-122.618],[48.547,-122.64]]},{"leg_id":"CTY-GUE-FID","from":"GUE-01","to":"FID-01","mode":"county_ferry","distance_km":1.84,"crossing_minutes":5.0,"sailings_per_day":16.0,"cancellation_rate":0.005,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as CTY-FID-GUE. This is the RETURN leg, finished goods back to Fidalgo for distribution. It is the leg that makes the county landing a two-touch terminal and the state ferry terminal a one-touch terminal, which is the whole of the traffic-share derivation.","waypoints":[[48.533,-122.618],[48.525,-122.615],[48.5172,-122.6107]],"track_km":1.84,"straight_km":4.003,"has_track":true,"dray_from":[[48.547,-122.64],[48.533,-122.618]],"dray_to":[[48.5172,-122.6107],[48.511,-122.64]]},{"leg_id":"WSF-LOP-FID","from":"LOP-01","to":"FID-01","mode":"state_ferry","distance_km":17.404,"crossing_minutes":45.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED. Route and the four served islands: brief/terminal, not in doubt. Distance: great-circle Lopez landing to WSF-ANA, understates the sailed route, both endpoints are ~100 m assumptions. Crossing time: ASSUMPTION, order-dependent, see the block comment. Sailings/day: ASSUMPTION, WSDOT timetable could not be extracted. Cancellation: 1 - 0.986 from WSDOT 2025 performance, system-wide and extrapolated to this route. Costs: zero because no cost model exists.","waypoints":[[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":17.404,"straight_km":19.177,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]},{"leg_id":"WSF-ORC-FID","from":"ORC-01","to":"FID-01","mode":"state_ferry","distance_km":22.93,"crossing_minutes":60.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as WSF-LOP-FID. The great circle for this leg crosses Blakely Island, so the understatement is not marginal.","waypoints":[[48.5975,-122.9444],[48.591,-122.94],[48.5847,-122.9297],[48.579,-122.906],[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":22.93,"straight_km":24.382,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]},{"leg_id":"WSF-SHW-FID","from":"SHW-01","to":"FID-01","mode":"state_ferry","distance_km":21.107,"crossing_minutes":55.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as WSF-LOP-FID. Shaw receives fewer calls than this uniform figure implies; the difference is unsourced so it is not modelled.","waypoints":[[48.5847,-122.9297],[48.579,-122.906],[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":21.107,"straight_km":22.845,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]},{"leg_id":"WSF-SJI-FID","from":"SJI-01","to":"FID-01","mode":"state_ferry","distance_km":30.804,"crossing_minutes":75.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as WSF-LOP-FID. 75 minutes sits inside WSDOT's own \"1-2 hours\" for Anacortes to Friday Harbor, which is the only crossing time on this route with any published range at all.","waypoints":[[48.5354,-123.0141],[48.564,-122.998],[48.588,-122.968],[48.5847,-122.9297],[48.579,-122.906],[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":30.804,"straight_km":27.684,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]}]};
+
+/* ---- exact raster georeference (Web Mercator, zoom-11 world pixels) ---- */
+const WORLD = 524288, OX = 82662, OY = 180495, VW = 1165, VH = 968;
+const MPP = 156543.03392 * Math.cos(48.58 * Math.PI / 180) / 2048; /* ~50.57 m per viewBox unit */
+
+function project(lat, lon){
+  const x = (lon + 180) / 360 * WORLD - OX;
+  const s = Math.sin(lat * Math.PI / 180);
+  const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * WORLD - OY;
+  return [x, y];
+}
+const px = p => project(+p[0], +p[1]);
+
+/* ---- fallback appearance, superseded by style.js when it loads ---- */
+const MODE_COLOUR = { state_ferry:'var(--m-state)', county_ferry:'var(--m-county)', charter_boat:'var(--m-charter)' };
+const FB = {
+  routeStyle(mode){
+    const c = MODE_COLOUR[mode] || 'var(--ink-2)';
+    return { stroke:c, width:2.4, dash: mode === 'charter_boat' ? '7 5' : null, opacity:.95 };
+  },
+  islandStyle(isModelled){
+    return isModelled
+      ? { fill:'color-mix(in srgb, var(--accent) 12%, transparent)', stroke:'var(--accent)', width:1.4, dash:null }
+      : { fill:'transparent', stroke:'var(--ink-3)', width:1, dash:'4 4' };
+  },
+  siteMark(role){
+    const big = role === 'consolidation_and_distribution';
+    return { shape: big ? 'square' : role === 'manufacture' ? 'diamond' : role === 'origin' ? 'dot' : 'circle',
+             r: big ? 5.2 : role === 'origin' ? 2.9 : 4.2,
+             fill: role === 'origin' ? 'var(--ink-2)' : 'var(--surface)',
+             stroke: role === 'origin' ? 'var(--halo)' : 'var(--ink)', width: big ? 2 : 1.4 };
+  },
+  terminalMark(){ return { shape:'tri', r:4.6, fill:'var(--warn)', stroke:'var(--halo)', width:1.3 }; },
+  vesselMark(mode, heading, selected){
+    return { shape:'chevron', r: selected ? 7.4 : 5.8,
+             fill: MODE_COLOUR[mode] || 'var(--ink)',
+             stroke:'var(--halo)', width: selected ? 2 : 1.4 };
+  }
+};
+let STYLE = FB, styleSource = 'fallback (built in)';
+
+/* ---- SVG helpers ---- */
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs){
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]);
+  return n;
+}
+function clear(n){ while (n.firstChild) n.removeChild(n.firstChild); }
+function safe(fn){ try { return fn(); } catch(e){ return null; } }
+
+/* style.js may return a colour string, a descriptor, SVG markup, a node or a draw
+   function. Normalise all of it rather than assuming one shape. */
+function normStroke(v, fb){
+  if (v == null) return fb;
+  if (typeof v === 'string') return Object.assign({}, fb, { stroke:v });
+  if (typeof v !== 'object') return fb;
+  const o = Object.assign({}, fb);
+  const g = (...k) => { for (const n of k) if (v[n] != null) return v[n]; };
+  const s = g('stroke','color','colour','line'); if (s != null) o.stroke = s;
+  const w = g('width','strokeWidth','stroke-width','weight'); if (w != null) o.width = w;
+  let d = g('dash','dashArray','strokeDasharray','stroke-dasharray');
+  if (d != null){
+    d = Array.isArray(d) ? d.join(' ') : String(d);
+    o.dash = (d === 'none' || d === '0' || !d.trim()) ? null : d;   /* style.js writes the string 'none' */
+  }
+  const op = g('opacity','alpha'); if (op != null) o.opacity = op;
+  const f = g('fill','fillColor'); if (f != null) o.fill = f;
+  const lj = g('strokeLinejoin','stroke-linejoin'); if (lj != null) o.linejoin = lj;
+  const lc = g('strokeLinecap','stroke-linecap'); if (lc != null) o.linecap = lc;
+  const fo = g('fillOpacity','fill-opacity'); if (fo != null) o.fillOpacity = fo;
+  if (v.casing !== undefined) o.casing = v.casing ? normStroke(v.casing, fb) : null;
+  return o;
+}
+/* rotMarkup is applied only when style.js markup is used, rotFallback only to the
+   built-in shape. They differ: style.js rotates vesselMark internally from its
+   heading argument, but expects the caller to rotate terminalMark. */
+function renderMark(result, fb, x, y, rotMarkup, rotFallback, scale){
+  const mk = rot => el('g', { transform:'translate(' + x.toFixed(2) + ',' + y.toFixed(2) + ')' +
+                      (rot != null ? ' rotate(' + rot.toFixed(1) + ')' : '') +
+                      ' scale(' + scale.toFixed(3) + ')' });
+  let markup = null, desc = null;
+  if (typeof result === 'string') markup = result;
+  else if (typeof result === 'function'){
+    const g = mk(rotMarkup);
+    if (safe(() => { result(g); return 1; })) return g;
+  } else if (result && typeof result === 'object'){
+    if (result.nodeType){ const g = mk(rotMarkup); g.appendChild(result); return g; }
+    if (result.node && result.node.nodeType){ const g = mk(rotMarkup); g.appendChild(result.node); return g; }
+    markup = result.svg || result.markup || result.html || null;
+    if (!markup) desc = result;
+  }
+  if (markup){
+    const holder = document.createElementNS(NS, 'g');
+    holder.innerHTML = markup;
+    if (holder.childNodes.length){ const g = mk(rotMarkup); g.appendChild(holder); return g; }
+  }
+  const g = mk(rotFallback);
+  drawShape(g, Object.assign({}, fb, desc || {}));
+  return g;
+}
+function drawShape(g, d){
+  if (d.shape === 'none') return;
+  const r = +d.r || 4, f = d.fill || 'var(--ink)', s = d.stroke || 'var(--halo)';
+  const w = d.width != null ? d.width : 1.4;
+  const base = { fill:f, stroke:s, 'stroke-width':w, 'stroke-linejoin':'round' };
+  let n;
+  switch (d.shape){
+    case 'square':  n = el('rect', Object.assign({ x:-r, y:-r, width:2*r, height:2*r, rx:r*0.22 }, base)); break;
+    case 'diamond': n = el('path', Object.assign({ d:'M0 ' + (-r*1.25) + 'L' + (r*1.25) + ' 0L0 ' + (r*1.25) + 'L' + (-r*1.25) + ' 0Z' }, base)); break;
+    case 'tri':     n = el('path', Object.assign({ d:'M0 ' + (-r*1.15) + 'L' + r + ' ' + (r*0.8) + 'L' + (-r) + ' ' + (r*0.8) + 'Z' }, base)); break;
+    case 'chevron': n = el('path', Object.assign({ d:'M0 ' + (-r*1.35) + 'L' + (r*0.86) + ' ' + (r*0.95) + 'L0 ' + (r*0.42) + 'L' + (-r*0.86) + ' ' + (r*0.95) + 'Z' }, base)); break;
+    default:        n = el('circle', Object.assign({ r:r }, base));
+  }
+  g.appendChild(n);
+}
+
+/* ---- state ---- */
+const S = {
+  net:null,
+  layers:{ base:true, routes:true, labels:true, islands:true, terminals:true },
+  speed:300, simMs:0, lastWall:0, selected:null,
+  K:1,                                   /* viewBox units per CSS px: keeps marks a constant screen size */
+  geoSource:'fallback: traced-routes.json + live DB rows', geoLive:false
+};
+const DWELL = { state_ferry:15, county_ferry:5, charter_boat:10 };   /* minutes, assumed */
+const SHORT = s => String(s)
+  .replace(/\s+(Distribution Center|collection yard|Works|landing|terminal).*$/i, '')
+  .replace(/\s+Island$/i, '')
+  .replace(/\s+ferry (terminal|landing).*$/i, '');
+
+const $ = s => document.querySelector(s);
+const G = {};
+
+/* ---- geodesic + path maths ---- */
+function hav(a, b){
+  const R = 6371.0088, p1 = a[0]*Math.PI/180, p2 = b[0]*Math.PI/180;
+  const dp = p2 - p1, dl = (b[1]-a[1])*Math.PI/180;
+  const h = Math.pow(Math.sin(dp/2),2) + Math.cos(p1)*Math.cos(p2)*Math.pow(Math.sin(dl/2),2);
+  return 2*R*Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function buildPath(wps){
+  const pts = wps.map(px), seg = [];
+  let total = 0;
+  for (let i = 0; i < wps.length - 1; i++){
+    const d = Math.max(hav(wps[i], wps[i+1]), 1e-9);
+    seg.push(d); total += d;
+  }
+  return { wps:wps, pts:pts, seg:seg, total:total };
+}
+function atFraction(P, t){
+  t = Math.min(1, Math.max(0, t));
+  let want = t * P.total, i = 0;
+  while (i < P.seg.length - 1 && want > P.seg[i]){ want -= P.seg[i]; i++; }
+  const u = P.seg[i] ? want / P.seg[i] : 0;
+  const a = P.pts[i] || P.pts[0], b = P.pts[i+1] || a;
+  const x = a[0] + (b[0]-a[0])*u, y = a[1] + (b[1]-a[1])*u;
+  const hdg = Math.atan2(b[0]-a[0], -(b[1]-a[1])) * 180 / Math.PI;   /* 0 deg = north */
+  return { x:x, y:y, hdg:hdg };
+}
+const dPath = pts => pts.map((p,i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('');
+
+/* ---- ingest: accepts the geography contract shape or the baked shape ---- */
+function ingest(raw){
+  const sites = (raw.sites || []).map(s => Object.assign({}, s, { id: s.id || s.site_id }));
+  const byId = {};
+  for (const s of sites) byId[s.id] = s;
+  const terminals = (raw.terminals || []).slice();
+  const routes = (raw.routes || []).map(r => Object.assign({}, r, {
+    from: r.from || r.origin_site, to: r.to || r.dest_site,
+    waypoints: (r.waypoints && r.waypoints.length > 1) ? r.waypoints.map(w => [+w[0], +w[1]]) : [],
+    is_verified: !!r.is_verified
+  }));
+
+  for (const r of routes){
+    const o = byId[r.from], d = byId[r.to];
+    if (!r.waypoints.length && o && d) r.waypoints = [[+o.lat, +o.lon], [+d.lat, +d.lon]];
+    if (!r.distance_basis){
+      r.distance_basis = r.waypoints.length > 2 ? 'sailed_track_traced' : 'great_circle_site_to_site';
+    }
+    r.P = buildPath(r.waypoints);
+    if (r.track_km == null) r.track_km = +r.P.total.toFixed(3);
+    if (r.straight_km == null && o && d) r.straight_km = +hav([+o.lat,+o.lon],[+d.lat,+d.lon]).toFixed(3);
+    if (r.distance_km == null) r.distance_km = r.track_km;
+    r.hasTrack = r.distance_basis === 'sailed_track_traced';
+    r.oName = o ? o.name : r.from;
+    r.dName = d ? d.name : r.to;
+    /* drayage stubs: site to the first/last water waypoint, when they are not the same place */
+    if (o && hav([+o.lat,+o.lon], r.P.wps[0]) > 0.15) r.drayFrom = [[+o.lat,+o.lon], r.P.wps[0]];
+    const last = r.P.wps[r.P.wps.length-1];
+    if (d && hav([+d.lat,+d.lon], last) > 0.15) r.drayTo = [last, [+d.lat,+d.lon]];
+    r.cm = +r.crossing_minutes || 10;
+    r.dw = DWELL[r.mode] != null ? DWELL[r.mode] : 10;
+    r.cycle = 2*r.cm + 2*r.dw;
+  }
+  routes.forEach((r, i) => { r.phase = (i / Math.max(1, routes.length)) * r.cycle; });
+  return { bbox:raw.bbox, islands:raw.islands || [], sites:sites, byId:byId, terminals:terminals, routes:routes };
+}
+
+/* ---- where a vessel is at a given simulated minute ---- */
+function vesselAt(r, minutes){
+  const tt = ((minutes + r.phase) % r.cycle + r.cycle) % r.cycle;
+  let dir, t, dwell = false, remain;
+  if (tt < r.cm){                               /* origin -> destination */
+    dir = 'out'; t = tt / r.cm; remain = r.cm - tt;
+  } else if (tt < r.cm + r.dw){                 /* berthed at destination */
+    dir = 'out'; t = 1; dwell = true; remain = r.cm + r.dw - tt;
+  } else if (tt < 2*r.cm + r.dw){               /* destination -> origin */
+    dir = 'back'; t = (tt - r.cm - r.dw) / r.cm; remain = 2*r.cm + r.dw - tt;
+  } else {                                      /* berthed at origin */
+    dir = 'back'; t = 1; dwell = true; remain = r.cycle - tt;
+  }
+  const pos = atFraction(r.P, dir === 'out' ? t : 1 - t);
+  return { dir:dir, t:t, dwell:dwell, remain:remain, x:pos.x, y:pos.y,
+           hdg: dir === 'out' ? pos.hdg : (pos.hdg + 180) % 360,
+           fromName: dir === 'out' ? r.oName : r.dName,
+           toName:   dir === 'out' ? r.dName : r.oName };
+}
+
+/* ---- static draw ---- */
+function drawStatic(){
+  const n = S.net, k = S.K;
+  ['islands','dray','routes','sites','terminals','labels','deco','hit'].forEach(key => clear(G[key]));
+
+  for (const is of n.islands){
+    const ring = (is.ring || is.polygon || is.coords || []).map(p => px(p));
+    if (ring.length < 3) continue;
+    const modelled = is.is_modelled !== false;
+    const st = normStroke(safe(() => STYLE.islandStyle(modelled)), FB.islandStyle(modelled));
+    G.islands.appendChild(el('path', { d: dPath(ring) + 'Z', fill: st.fill || 'none',
+      'fill-opacity': st.fillOpacity, stroke: st.stroke,
+      'stroke-width': (st.width || 1) * k, 'stroke-dasharray': scaleDash(st.dash, k),
+      'stroke-linejoin': st.linejoin || 'round' }));
+  }
+
+  for (const r of n.routes){
+    for (const seg of [r.drayFrom, r.drayTo]){
+      if (!seg) continue;
+      G.dray.appendChild(el('path', { d: dPath(seg.map(px)), fill:'none', stroke:'var(--ink-3)',
+        'stroke-width': 1.1*k, 'stroke-dasharray': (2.2*k).toFixed(2) + ' ' + (2.2*k).toFixed(2),
+        'stroke-linecap':'round', opacity:.8 }));
+    }
+  }
+
+  for (const r of n.routes){
+    const sel = S.selected === r.leg_id;
+    const st = routeStyleFor(r.mode, sel);
+    const g = el('g', { 'data-leg': r.leg_id });
+    /* style.js hands back the casing stroke it wants drawn underneath; use it when present */
+    const cas = st.casing !== undefined ? st.casing
+      : { stroke:'var(--halo)', width:(st.width || 2.4) + 2.6, opacity:.5, dash:null };
+    if (cas){
+      g.appendChild(el('path', { d: dPath(r.P.pts), fill:'none', stroke: cas.stroke,
+        'stroke-width': (cas.width || 4) * k, 'stroke-dasharray': scaleDash(cas.dash, k),
+        'stroke-linecap': cas.linecap || 'round', 'stroke-linejoin':'round',
+        opacity: cas.opacity != null ? cas.opacity : .6, class:'rcas',
+        'data-base-opacity': cas.opacity != null ? cas.opacity : .6 }));
+    }
+    g.appendChild(el('path', { d: dPath(r.P.pts), fill:'none', stroke: st.stroke,
+      'stroke-width': (st.width || 2.4) * k, 'stroke-dasharray': scaleDash(st.dash, k),
+      'stroke-linecap': st.linecap || 'round', 'stroke-linejoin':'round',
+      opacity: st.opacity != null ? st.opacity : .95, class:'rline' }));
+    G.routes.appendChild(g);
+  }
+
+  /* sites, with a dashed warning ring on any whose coordinate lands in open water */
+  const offIds = new Set((S._offshore || []).map(o => o.id));
+  for (const s of n.sites){
+    const p = px([s.lat, s.lon]);
+    if (offIds.has(s.id)){
+      const o = (S._offshore || []).find(x => x.id === s.id);
+      const w = el('circle', { cx:p[0], cy:p[1], r:9*k, fill:'none', stroke:'var(--unverified)',
+        'stroke-width':1.4*k, 'stroke-dasharray': (2.6*k).toFixed(2) + ' ' + (2.2*k).toFixed(2) });
+      const ttl = el('title');
+      ttl.textContent = s.id + ' sits ' + (o ? o.m : '?') + ' m offshore of every island ring';
+      w.appendChild(ttl);
+      G.sites.appendChild(w);
+    }
+    G.sites.appendChild(renderMark(safe(() => STYLE.siteMark(s.role)), FB.siteMark(s.role),
+      p[0], p[1], null, null, k));
+  }
+  for (const t of n.terminals){
+    const p = px([t.lat, t.lon]);
+    /* style.js draws the pier toward -y and asks the caller to rotate it to the
+       bearing from shore to open water; derive that from the route leaving here. */
+    const brg = seawardBearing(t);
+    G.terminals.appendChild(renderMark(safe(() => STYLE.terminalMark(t.kind)), FB.terminalMark(t.kind),
+      p[0], p[1], brg, null, k));
+  }
+
+  const fs = 11 * k;
+  for (const s of n.sites){
+    const p = px([s.lat, s.lon]);
+    const hub = s.role !== 'origin';
+    const t = el('text', { x: p[0] + 7*k, y: p[1] + 3.6*k,
+      'font-size': (hub ? fs : fs*0.85).toFixed(2),
+      fill: hub ? 'var(--ink)' : 'var(--ink-2)',
+      stroke:'var(--halo)', 'stroke-width': 3.2*k, 'stroke-linejoin':'round',
+      class: STYLE === FB ? null : (hub ? 'arch-label-land' : 'arch-label-land--minor') });
+    t.textContent = SHORT(s.name);
+    G.labels.appendChild(t);
+  }
+
+  drawDeco();
+  for (const r of n.routes){
+    const h = el('path', { d: dPath(r.P.pts), fill:'none', stroke:'transparent',
+      'stroke-width': 18*k, 'stroke-linecap':'round', style:'cursor:pointer' });
+    h.addEventListener('click', () => select(r.leg_id));
+    G.hit.appendChild(h);
+  }
+  /* SITES ARE NOW TARGETS, NOT DOTS. The hit circle goes in last so it sits
+     over the route hit paths: a site that shares a pixel with the leg leaving
+     it should open the site, because the leg is also reachable from its own
+     row in the list. */
+  for (const s of n.sites){
+    const p = px([s.lat, s.lon]);
+    const h = el('circle', { cx:p[0], cy:p[1], r: 11*k, fill:'transparent',
+      class:'sitehit', 'data-site': s.id, tabindex:'0', role:'button' });
+    const ttl = el('title');
+    ttl.textContent = 'Open ' + s.name + ' — its warehouse procedures, if it has any';
+    h.appendChild(ttl);
+    h.addEventListener('click', ev => { ev.stopPropagation(); openSite(s.id); });
+    h.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); openSite(s.id); }
+    });
+    G.hit.appendChild(h);
+  }
+  applyLayers();
+}
+const scaleDash = (d, k) => d
+  ? String(d).trim().split(/[\s,]+/).map(v => (+v * k).toFixed(2)).join(' ')
+  : null;
+
+/* routeStyle, asking style.js for its own selected treatment when it supports one */
+function routeStyleFor(mode, selected){
+  const fb = FB.routeStyle(mode);
+  let raw = safe(() => STYLE.routeStyle(mode, { selected: !!selected }));
+  if (raw == null) raw = safe(() => STYLE.routeStyle(mode));
+  const st = normStroke(raw, fb);
+  if (selected && STYLE === FB) st.width = (st.width || 2.4) * 1.9;
+  return st;
+}
+
+/* Bearing from a terminal toward open water, taken from the first route
+   waypoint that leaves it. Falls back to north when nothing is adjacent. */
+function seawardBearing(t){
+  const here = px([t.lat, t.lon]);
+  let best = null, bestD = Infinity;
+  for (const r of S.net.routes){
+    for (const idx of [0, r.P.pts.length - 1]){
+      const p = r.P.pts[idx];
+      if (!p) continue;
+      const d = Math.hypot(p[0]-here[0], p[1]-here[1]);
+      if (d < bestD && d < 60){                      /* ~3 km in viewBox units */
+        const nxt = r.P.pts[idx === 0 ? 1 : r.P.pts.length - 2];
+        if (nxt){ bestD = d; best = nxt; }
+      }
+    }
+  }
+  if (!best) return 0;
+  return Math.atan2(best[0]-here[0], -(best[1]-here[1])) * 180 / Math.PI;
+}
+
+/* ---- scale bar + north arrow: style.js first, else built in ---- */
+function drawDeco(){
+  const k = S.K;
+  const sbFn = STYLE.scaleBar || STYLE.scalebar;
+  const naFn = STYLE.northArrow || STYLE.northarrow;
+  /* The deco group is drawn at scale(k), so one local unit is k viewBox units,
+     i.e. MPP*k metres on the ground. maxWidth is in those same local units. */
+  const sb = sbFn ? safe(() => sbFn({ metersPerPixel: MPP * k, metresPerPixel: MPP * k,
+                                      maxWidth: Math.max(60, VW * 0.26 / k), nautical: true })) : null;
+  const na = naFn ? safe(() => naFn({ size: k })) : null;
+
+  const bx = VW - 22*k, by = VH - 36*k;
+  if (sb){
+    /* style.js anchors its bar at the left end of the 0 tick, so shift left by its width */
+    const probe = typeof sb === 'string' ? sb : '';
+    const m = probe.match(/width="([\d.]+)"/);
+    const wLocal = m ? +m[1] : 200;
+    G.deco.appendChild(renderMark(sb, { shape:'none' }, bx - wLocal * k, by - 10*k, null, null, k));
+  } else {
+    const kmPerUnit = MPP / 1000;
+    const kmLen = [20, 10, 5, 2, 1].find(t => t / kmPerUnit < VW * 0.30) || 1;
+    const w = kmLen / kmPerUnit;
+    const g = el('g', {});
+    g.appendChild(el('rect', { x: bx - w - 7*k, y: by - 14*k, width: w + 14*k, height: 22*k, rx: 4*k,
+      fill:'var(--surface)', opacity:.85, stroke:'var(--line)', 'stroke-width': k }));
+    g.appendChild(el('path', { d:'M' + (bx-w) + ' ' + (by-2.6*k) + 'V' + (by+2.6*k) +
+      'M' + (bx-w) + ' ' + by + 'H' + bx + 'M' + bx + ' ' + (by-2.6*k) + 'V' + (by+2.6*k),
+      stroke:'var(--ink)', 'stroke-width': 1.5*k, fill:'none' }));
+    const t = el('text', { x: bx - w/2, y: by - 5*k, 'font-size': (9*k).toFixed(2),
+      fill:'var(--ink-2)', 'text-anchor':'middle' });
+    t.textContent = kmLen + ' km';
+    g.appendChild(t);
+    G.deco.appendChild(g);
+  }
+
+  const nx = VW - 26*k, ny = 30*k;
+  if (na){
+    /* northArrow already scales itself by opts.size, so render it at scale 1 */
+    G.deco.appendChild(renderMark(na, { shape:'none' }, nx, ny, null, null, 1));
+  } else {
+    const g = el('g', { transform:'translate(' + nx + ',' + ny + ') scale(' + k + ')' });
+    g.appendChild(el('circle', { r:15, fill:'var(--surface)', opacity:.85, stroke:'var(--line)', 'stroke-width':1 }));
+    g.appendChild(el('path', { d:'M0 -11L4.4 5.4L0 2.2L-4.4 5.4Z', fill:'var(--ink)' }));
+    const t = el('text', { x:0, y:12.6, 'font-size':8, fill:'var(--ink-2)', 'text-anchor':'middle' });
+    t.textContent = 'N';
+    g.appendChild(t);
+    G.deco.appendChild(g);
+  }
+}
+
+/* ---- per-frame vessel draw ---- */
+function drawVessels(minutes){
+  clear(G.vessels);
+  const k = S.K;
+  for (const r of S.net.routes){
+    const v = vesselAt(r, minutes);
+    r._v = v;
+    const sel = S.selected === r.leg_id;
+    if (sel){
+      G.vessels.appendChild(el('circle', { cx:v.x, cy:v.y, r:13*k, fill:'none',
+        stroke:'var(--accent)', 'stroke-width':1.8*k, opacity:.85 }));
+    }
+    /* style.js rotates its own hull from the heading argument, so rotMarkup is null
+       and only the built-in chevron gets rotated here. A VesselWatch-style tag is
+       asked for on the selected hull only, to keep 14 of them legible. */
+    const opts = sel ? { label: r.leg_id } : {};
+    const g = renderMark(safe(() => STYLE.vesselMark(r.mode, v.hdg, sel, opts)),
+                         FB.vesselMark(r.mode, v.hdg, sel), v.x, v.y, null, v.hdg, k);
+    if (v.dwell) g.setAttribute('opacity', '.55');
+    G.vessels.appendChild(g);
+  }
+}
+
+/* ---- layers ---- */
+function applyLayers(){
+  $('#base').hidden = !S.layers.base;
+  const vis = (g, on) => { g.style.display = on ? '' : 'none'; };
+  vis(G.routes, S.layers.routes); vis(G.dray, S.layers.routes); vis(G.hit, S.layers.routes);
+  vis(G.labels, S.layers.labels);
+  vis(G.islands, S.layers.islands);
+  vis(G.terminals, S.layers.terminals);
+  document.querySelectorAll('[data-layer]').forEach(b =>
+    b.setAttribute('aria-pressed', String(!!S.layers[b.dataset.layer])));
+}
+
+/* ---- panel ---- */
+function buildCounts(){
+  const n = S.net;
+  const traced = n.routes.filter(r => r.hasTrack).length;
+  const straight = n.routes.length - traced;
+  const verified = n.routes.filter(r => r.is_verified).length;
+  $('#counts').innerHTML = [
+    ['Sites', n.sites.length], ['Legs', n.routes.length], ['Terminals', n.terminals.length],
+    ['Traced track', traced], ['Straight line', straight], ['Island rings', n.islands.length]
+  ].map(row => '<div><div class="n mono">' + row[1] + '</div><div class="k">' + row[0] + '</div></div>').join('');
+  /* buildNotice runs offshoreCheck and leaves the result on S._offshore for the map */
+  $('#verChip').textContent = verified + ' / ' + n.routes.length + ' verified';
+  $('#provline').textContent = n.routes.length + ' legs · ' + verified + ' verified · ' +
+    traced + ' on a traced track · ' + straight + ' on a straight line';
+  buildNotice(traced, straight, verified);
+}
+
+/* The honesty block is generated from the data that actually loaded, so it stays
+   true whether the fallbacks or the live files are in play. */
+function buildNotice(traced, straight, verified){
+  const n = S.net, L = [];
+  const drawn = n.routes.filter(r => r.P.wps.length > 2).length;
+  const geoRouted = n.routes.filter(r => r.geoBasis).length;
+
+  L.push('<li><b>' + (verified === 0 ? 'No leg is verified.' : verified + ' of ' + n.routes.length + ' legs are verified.') +
+    '</b> ' + (n.routes.length - verified) + ' of ' + n.routes.length + ' rows in <code>net.leg</code> carry ' +
+    '<code>is_verified = false</code>, and that column is what this page reports.</li>');
+
+  L.push('<li><b>Distance and drawn line are two different claims.</b> The chips below report ' +
+    '<code>distance_basis</code>, which is what <code>distance_km</code> was measured along: ' +
+    traced + ' legs use a traced sailed track (<code>sailed_track_traced</code>), ' +
+    straight + ' use a straight great-circle line between site coordinates ' +
+    '(<code>great_circle_site_to_site</code>). The <em>shape drawn on the chart</em> is a separate ' +
+    'thing, listed per leg as "Drawn geometry".</li>');
+
+  if (geoRouted){
+    L.push('<li><b>The chart geometry disagrees with the database, on purpose.</b> ' + geoRouted +
+      ' legs are drawn from <code>out/network/geography.json</code>, which routes them around land. ' +
+      'The straight-line legs are therefore <em>not</em> drawn straight, so the drawn length and ' +
+      '<code>distance_km</code> do not match. Both numbers are shown per leg; neither has been ' +
+      'written back to the database.</li>');
+    L.push('<li><b>Two sources disagree about verification.</b> <code>geography.json</code> marks its ' +
+      'ferry tracks verified against OSM way IDs, while <code>net.leg</code> still says ' +
+      '<code>is_verified = false</code>. This page shows the database value and does not quietly ' +
+      'adopt the more flattering one.</li>');
+  } else {
+    L.push('<li><b>The straight-line legs are drawn straight.</b> Some of them cross land, because a ' +
+      'great circle does not know where the land is. That error is shown, not smoothed away.</li>');
+  }
+
+  L.push('<li><b>Island outlines and terminal coordinates are approximations.</b> ' +
+    (n.islands.length ? n.islands.length + ' island rings are generalised coastlines; ' : '') +
+    'terminal coordinates are good to roughly 100 m. ' + offshoreSentence() + '</li>');
+
+  L.push('<li><b>Vessel motion is invented.</b> Crossing times are the modelled ' +
+    '<code>crossing_minutes</code> from <code>net.leg</code>; dwell, phase and position are a ' +
+    'simulation on this page, not AIS.</li>');
+
+  $('#noticeList').innerHTML = L.join('');
+}
+
+/* Which sites fall outside every island ring, and by how far. Computed here rather
+   than asserted, so it tracks whatever geography.json currently says. */
+function offshoreCheck(){
+  const n = S.net, out = [];
+  if (!n.islands.length) return out;
+  const rings = n.islands.map(i => (i.ring || i.polygon || i.coords || [])).filter(r => r.length > 2);
+  for (const s of n.sites){
+    const lat = +s.lat, lon = +s.lon;
+    let inAny = false, best = Infinity;
+    for (const r of rings){
+      if (pointInRing(lat, lon, r)){ inAny = true; break; }
+      const d = ringDistM(lat, lon, r);
+      if (d < best) best = d;
+    }
+    if (!inAny && best > 120) out.push({ id: s.id, name: s.name, m: Math.round(best) });
+  }
+  return out.sort((a, b) => b.m - a.m);
+}
+function pointInRing(lat, lon, ring){
+  let c = false;
+  for (let a = 0, b = ring.length - 1; a < ring.length; b = a++){
+    const y1 = +ring[a][0], x1 = +ring[a][1], y2 = +ring[b][0], x2 = +ring[b][1];
+    if ((y1 > lat) !== (y2 > lat) && lon < (x2 - x1) * (lat - y1) / ((y2 - y1) || 1e-12) + x1) c = !c;
+  }
+  return c;
+}
+function ringDistM(lat, lon, ring){
+  const kx = Math.cos(lat * Math.PI / 180) * 111320, ky = 110574;
+  let best = Infinity;
+  for (let a = 0; a < ring.length; a++){
+    const b = (a + 1) % ring.length;
+    const ax = (+ring[a][1] - lon) * kx, ay = (+ring[a][0] - lat) * ky;
+    const bx = (+ring[b][1] - lon) * kx, by = (+ring[b][0] - lat) * ky;
+    const dx = bx - ax, dy = by - ay;
+    const t = (dx || dy) ? Math.max(0, Math.min(1, -(ax*dx + ay*dy) / (dx*dx + dy*dy))) : 0;
+    const d = Math.hypot(ax + t*dx, ay + t*dy);
+    if (d < best) best = d;
+  }
+  return best;
+}
+function offshoreSentence(){
+  const off = offshoreCheck();
+  S._offshore = off;
+  if (!S.net.islands.length) return 'No island rings are loaded, so site placement has not been checked against a coastline.';
+  if (!off.length) return 'Every site coordinate falls on a modelled island.';
+  return 'Checked against those rings, ' + off.length + ' site ' +
+    (off.length === 1 ? 'coordinate falls' : 'coordinates fall') + ' in open water: ' +
+    off.map(o => '<b>' + esc(o.id) + '</b> by ' + o.m + '&nbsp;m').join(', ') +
+    '. Those are database coordinates, shown where they actually are rather than snapped to the nearest shore.';
+}
+function buildLegend(){
+  const modes = [];
+  for (const r of S.net.routes) if (modes.indexOf(r.mode) < 0) modes.push(r.mode);
+  const NAME = Object.assign(
+    { state_ferry:'State ferry', county_ferry:'County ferry', charter_boat:'Charter boat' },
+    STYLE.LABELS || {});
+  const NOTE = { charter_boat:' (no operator)' };
+  $('#legend').innerHTML = modes.map(m => {
+    const st = routeStyleFor(m, false);
+    return '<div class="row"><i style="border-top-color:' + st.stroke +
+      (st.dash ? ';border-top-style:dashed' : '') + '"></i>' +
+      (NAME[m] || m) + (NOTE[m] || '') + '</div>';
+  }).join('') +
+  '<div class="row"><i style="border-top-color:var(--ink-3);border-top-style:dotted"></i>Drayage (over land)</div>';
+}
+function buildList(){
+  const ul = $('#vlist');
+  ul.innerHTML = S.net.routes.map(r =>
+    '<li><button class="vrow" type="button" data-leg="' + r.leg_id + '" aria-pressed="false">' +
+      '<span class="l1"><span class="leg mono">' + r.leg_id + '</span>' +
+      '<span class="chip ' + (r.hasTrack ? 'track' : 'straight') + '">' +
+        (r.hasTrack ? 'traced' : 'straight') + '</span></span>' +
+      '<span class="l2"><span class="od" data-od>&hellip;</span>' +
+      '<span class="mono" data-eta>&mdash;</span></span>' +
+      '<span class="bar"><i style="width:0%"></i></span>' +
+    '</button></li>').join('');
+  ul.querySelectorAll('.vrow').forEach(b => b.addEventListener('click', () => select(b.dataset.leg)));
+}
+function updateList(){
+  const ul = $('#vlist');
+  let uw = 0;
+  for (const r of S.net.routes){
+    const v = r._v;
+    if (!v) continue;
+    if (!v.dwell) uw++;
+    const b = ul.querySelector('.vrow[data-leg="' + r.leg_id + '"]');
+    if (!b) continue;
+    b.querySelector('[data-od]').textContent = SHORT(v.fromName) + ' → ' + SHORT(v.toName);
+    b.querySelector('[data-eta]').textContent = v.dwell
+      ? 'berth ' + Math.ceil(v.remain) + 'm'
+      : 'ETA ' + fmtClock(S.simMs + v.remain * 60000, true);
+    b.querySelector('.bar i').style.width = (v.dwell ? 100 : v.t * 100).toFixed(1) + '%';
+    b.dataset.dwell = v.dwell ? '1' : '0';
+  }
+  $('#uwChip').textContent = uw + ' under way · ' + (S.net.routes.length - uw) + ' at berth';
+}
+function select(legId){
+  S.selected = (S.selected === legId) ? null : legId;
+  try {
+    /* leave the fragment alone while a site is open: #site= is the deep link
+       that matters more, and two writers of one fragment is a bug */
+    if (!D.open){
+      const h = S.selected ? '#' + S.selected : ' ';
+      if (location.hash.slice(1) !== (S.selected || '')) history.replaceState(null, '', h);
+    }
+  } catch(e){}
+  document.querySelectorAll('.vrow').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.leg === S.selected)));
+  for (const g of G.routes.children){
+    const on = g.dataset.leg === S.selected;
+    const line = g.querySelector('.rline');
+    if (!line) continue;
+    const base = S.net.routes.find(r => r.leg_id === g.dataset.leg);
+    const st = routeStyleFor(base ? base.mode : '', on);
+    const dim = S.selected && !on;
+    line.setAttribute('stroke', st.stroke);
+    line.setAttribute('stroke-width', ((st.width || 2.4) * S.K).toFixed(2));
+    line.setAttribute('opacity', dim ? '.3' : String(st.opacity != null ? st.opacity : .95));
+    /* the casing has to fade with its route, or the halo is all that is left of it */
+    const cas = g.querySelector('.rcas');
+    if (cas){
+      const b = +cas.getAttribute('data-base-opacity') || .6;
+      cas.setAttribute('opacity', (dim ? b * 0.3 : b).toFixed(3));
+    }
+  }
+  renderDetail();
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+function renderDetail(){
+  const d = $('#detail');
+  const r = S.net.routes.find(x => x.leg_id === S.selected);
+  if (!r){
+    d.className = 'empty';
+    d.textContent = 'Select a vessel, or tap a route on the chart, to see its leg, its distances and the provenance note recorded with it.';
+    return;
+  }
+  d.className = 'detail';
+  const basisWord = r.hasTrack
+    ? 'traced sailed track, terminal to terminal'
+    : 'straight great-circle line, site to site';
+  const num = v => v == null ? '—' : (+v).toFixed(3) + ' km';
+  d.innerHTML =
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<span class="chip ' + r.mode + '">' + String(r.mode).replace(/_/g,' ') + '</span>' +
+      '<span class="chip ' + (r.hasTrack ? 'track' : 'straight') + '">' + esc(r.distance_basis) + '</span>' +
+      '<span class="chip unver">' + (r.is_verified ? 'verified' : 'is_verified = false') + '</span>' +
+    '</div>' +
+    '<dl class="dl">' +
+      '<dt>Leg</dt><dd class="mono">' + esc(r.leg_id) + '</dd>' +
+      '<dt>Run</dt><dd>' + esc(r.oName) + ' &rarr; ' + esc(r.dName) + '</dd>' +
+      '<dt>distance_km</dt><dd class="mono">' + num(r.distance_km) + ' <span class="dim">(' + basisWord + ')</span></dd>' +
+      '<dt>Drawn track</dt><dd class="mono">' + num(r.track_km) + ' <span class="dim">over ' +
+        r.P.wps.length + ' points' +
+        (Math.abs((+r.track_km) - (+r.distance_km)) > 0.05
+          ? ', ' + (((+r.track_km) - (+r.distance_km)) > 0 ? '+' : '') +
+            ((+r.track_km) - (+r.distance_km)).toFixed(3) + ' km vs distance_km'
+          : '') + '</span></dd>' +
+      '<dt>Straight</dt><dd class="mono">' + num(r.straight_km) + ' <span class="dim">site to site</span></dd>' +
+      '<dt>Crossing</dt><dd class="mono">' + (+r.crossing_minutes).toFixed(0) + ' min</dd>' +
+      '<dt>Sailings</dt><dd class="mono">' + (r.sailings_per_day != null ? (+r.sailings_per_day).toFixed(0) + ' / day' : '—') + '</dd>' +
+      '<dt>Cancel rate</dt><dd class="mono">' + (r.cancellation_rate != null ? (+r.cancellation_rate*100).toFixed(2) + ' %' : '—') + '</dd>' +
+      '<dt>Dwell</dt><dd class="mono">' + r.dw + ' min <span class="dim">assumed by this page, not sourced</span></dd>' +
+    '</dl>' +
+    (r.geoBasis
+      ? '<p class="note" style="margin-bottom:8px"><strong>Drawn geometry.</strong> ' + esc(r.geoBasis) +
+        (r.geoVerified && !r.is_verified
+          ? ' <em>geography.json calls this leg verified; <code>net.leg</code> does not. ' +
+            'The chip above reports the database.</em>'
+          : '') + '</p>'
+      : '') +
+    (r.source_note ? '<p class="note"><strong>net.leg source_note.</strong> ' + esc(r.source_note) + '</p>' : '');
+}
+
+/* ---- clock ---- */
+const EPOCH = (function(){ const d = new Date(); d.setHours(6,0,0,0); return d.getTime(); })();
+function fmtClock(ms, short){
+  const d = new Date(EPOCH + ms), p = n => String(n).padStart(2,'0');
+  return short ? p(d.getHours()) + ':' + p(d.getMinutes())
+               : p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function setSpeed(v){
+  S.speed = v;
+  document.querySelectorAll('[data-speed]').forEach(b =>
+    b.setAttribute('aria-pressed', String(+b.dataset.speed === v)));
+  $('#clockD').textContent = v === 0 ? 'simulated · paused' : 'simulated · ' + v + '× real time';
+}
+let acc = 0;
+function tick(now){
+  if (!S.lastWall) S.lastWall = now;
+  const dt = Math.min(now - S.lastWall, 250);
+  S.lastWall = now;
+  S.simMs += dt * S.speed;
+  if (S.net){
+    drawVessels(S.simMs / 60000);
+    $('#clockT').textContent = fmtClock(S.simMs);
+    /* the site replay runs on the SAME clock as the vessels, so the speed
+       buttons and the pause apply to both without a second control */
+    if (D.open) drillTick(false);
+    acc += dt;
+    if (acc > 160){ acc = 0; updateList(); }
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---- responsive mark scale ---- */
+function measure(){
+  const w = $('#stage').getBoundingClientRect().width || VW;
+  const k = Math.max(0.8, Math.min(4.2, VW / w));
+  const changed = Math.abs(k - S.K) > 0.02;
+  S.K = k;
+  return changed;
+}
+
+/* ---- provenance chips ---- */
+function chips(){
+  $('#srcChips').innerHTML = [
+    '<span class="chip live">basemap: assets/basemap-osm-z11.png (real OSM raster)</span>',
+    '<span class="chip live">sites &amp; legs: live database, baked in</span>',
+    '<span class="chip ' + (S.geoLive ? 'live' : 'fb') + '">geography: ' + esc(S.geoSource) + '</span>',
+    '<span class="chip ' + (STYLE === FB ? 'fb' : 'live') + '">appearance: ' + esc(styleSource) + '</span>'
+  ].join('');
+}
+
+/* ---- wire the real inputs in when they land ---- */
+function mergeGeography(raw){
+  /* geography.json owns the shapes; the database owns the numbers. Keep both. */
+  const dbLeg = {};
+  for (const r of BAKED.routes) dbLeg[r.leg_id] = r;
+  const out = Object.assign({}, raw);
+  out.routes = (raw.routes || []).map(r => {
+    const db = dbLeg[r.leg_id];
+    if (!db) return r;
+    /* db first: net.leg owns distance_km, distance_basis and is_verified, and
+       geography.json's more flattering is_verified must not overwrite them. */
+    return Object.assign({}, db, {
+      waypoints: (r.waypoints && r.waypoints.length > 1) ? r.waypoints : db.waypoints,
+      track_km: r.track_km != null ? r.track_km : db.track_km,
+      straight_km: r.straight_km != null ? r.straight_km : db.straight_km,
+      geoBasis: r.basis || r.source || null,
+      geoVerified: r.is_verified === true
+    });
+  });
+  for (const db of BAKED.routes){
+    if (!out.routes.some(r => r.leg_id === db.leg_id)) out.routes.push(db);
+  }
+  out.sites = (raw.sites && raw.sites.length) ? raw.sites : BAKED.sites;
+  out.terminals = (raw.terminals && raw.terminals.length) ? raw.terminals : BAKED.terminals;
+  return out;
+}
+async function tryGeography(){
+  for (const url of ['../out/network/geography.json', 'out/network/geography.json']){
+    try {
+      const res = await fetch(url, { cache:'no-store' });
+      if (!res.ok) continue;
+      const raw = await res.json();
+      if (!raw || !Array.isArray(raw.routes) || !raw.routes.length) continue;
+      S.net = ingest(mergeGeography(raw));
+      S.geoLive = true;
+      S.geoSource = 'live: ' + url.replace(/^\.\.\//, '');
+      rebuild();
+      return true;
+    } catch(e){ /* not written yet, or fetch blocked on file:// */ }
+  }
+  return false;
+}
+async function tryStyle(){
+  for (const url of ['./style.js', 'style.js']){
+    try {
+      const m = await import(url);
+      if (!m || typeof m.routeStyle !== 'function') continue;
+      /* The module's marks are painted in --arch-* custom properties, so its token
+         stylesheet has to be in the document before anything it returns is drawn. */
+      if (typeof m.injectTokens === 'function') safe(() => m.injectTokens(document));
+      else if (typeof m.CSS === 'string'){
+        const s = document.createElement('style'); s.id = 'arch-style-tokens';
+        s.textContent = m.CSS; document.head.appendChild(s);
+      }
+      if (typeof m.fontLinkTags === 'function'){
+        safe(() => {
+          const holder = document.createElement('div');
+          holder.innerHTML = m.fontLinkTags();
+          holder.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+            if (/^https:\/\/fonts\.googleapis\.com\//.test(l.href) &&
+                !document.querySelector('link[href="' + l.getAttribute('href') + '"]')){
+              document.head.appendChild(l);
+            }
+          });
+        });
+      }
+      STYLE = {
+        routeStyle: m.routeStyle,
+        islandStyle: m.islandStyle || FB.islandStyle,
+        siteMark: m.siteMark || FB.siteMark,
+        terminalMark: m.terminalMark || FB.terminalMark,
+        vesselMark: m.vesselMark || FB.vesselMark,
+        scaleBar: m.scaleBar || m.scalebar || m.ScaleBar,
+        elevatorInset: m.elevatorInset || null,
+        elevatorRiser: m.elevatorRiser || null,
+        scaleBreakNote: m.scaleBreakNote || null,
+        SCALE_BREAK: m.SCALE_BREAK || null,
+        northArrow: m.northArrow || m.northarrow || m.NorthArrow,
+        LABELS: m.LABELS || null
+      };
+      styleSource = 'live: viz-macro/style.js';
+      rebuild();
+      return true;
+    } catch(e){ /* module not written yet, or blocked on file:// */ }
+  }
+  return false;
+}
+/* ---- the elevator panel -------------------------------------------------
+   Draws style.js's to-scale elevation and, crucially, PRINTS ITS OWN KEY and
+   the ratio between that key and the map's. The two diagrams are at scales
+   that differ by thousands of times, so a reader who carries the scale bar
+   down from the chart gets a wrong answer. kmPerPx is MEASURED off the
+   rendered Earth circle rather than recomputed from the module's internal
+   padding constants, so the key cannot drift away from the drawing it
+   describes - this project has been bitten three times by a typed number
+   that should have been a read one. */
+/* Tie the panel's height to the chart's, so a tall viewport cannot leave a
+   hole under the map. Re-run on resize because the chart is fluid. */
+function capPanelToChart(){
+  const box = document.querySelector('.grid > .mapcard');
+  const panel = document.querySelector('.grid > .card:not(.mapcard)');
+  if (!box || !panel) return;
+  if (window.matchMedia('(max-width:1020px)').matches){ panel.style.maxHeight=''; return; }
+  const h = box.getBoundingClientRect().height;
+  if (h > 200) panel.style.maxHeight = Math.round(h) + 'px';
+}
+window.addEventListener('resize', capPanelToChart);
+
+/* ---- keep the embedded model on the host's theme -----------------------
+   The Altitude Tax carries its own three-state theme logic, and inside a
+   frame it never sees the stamp this page puts on its own <html>. Left
+   alone it falls back to ITS default, which is light, so a dark host page
+   gets a white rectangle dropped into the middle of it.
+   The frame is same-origin (it is one of this artifact's own published
+   files), so the host can stamp it directly. Wrapped in try/catch because
+   if that ever stops being true the right outcome is a mistimed colour, not
+   a broken page. */
+function effectiveTheme(){
+  const stamp = document.documentElement.getAttribute('data-theme');
+  if (stamp === 'dark' || stamp === 'light') return stamp;
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function syncFrameTheme(){
+  const f = document.getElementById('elev3dFrame');
+  if (!f) return;
+  try {
+    const d = f.contentDocument;
+    if (d && d.documentElement) d.documentElement.setAttribute('data-theme', effectiveTheme());
+  } catch(e){ /* cross-origin one day: leave the frame to its own default */ }
+}
+(function wireFrameTheme(){
+  const f = document.getElementById('elev3dFrame');
+  if (!f) return;
+  f.addEventListener('load', syncFrameTheme);
+  syncFrameTheme();
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncFrameTheme); } catch(e){}
+})();
+
+function renderElevator(){
+  const host = document.getElementById('elevInsetHost');
+  if (!host) return;
+  const inset = STYLE.elevatorInset;
+  if (!inset){
+    host.innerHTML = '<p style="font-size:12.5px;color:var(--arch-ink-3,#8294a5);margin:0">'
+      + 'The elevation needs <code>viz-macro/style.js</code>, which did not load. '
+      + 'Serve this page over HTTP rather than opening the file directly.</p>';
+    return;
+  }
+  const W = 320;
+  let markup = '';
+  try { markup = inset({ width: W, title: false }); } catch(e){ markup = ''; }
+  if (!markup){ host.innerHTML = ''; return; }
+  host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Math.round(W*0.74)
+    + '" width="100%" role="img" aria-label="Elevation of the three-leg elevator: anchors at 48.5 degrees north, the equator and 48.5 degrees south converging on one geostationary terminus.">'
+    + markup + '</svg>';
+
+  /* measure the Earth radius the module actually drew */
+  let rPx = null;
+  host.querySelectorAll('circle').forEach(c => {
+    const r = parseFloat(c.getAttribute('r') || '0');
+    if (r > (rPx || 0)) rPx = r;
+  });
+  const EARTH_KM = 6371;
+  const kmPerPx = rPx ? EARTH_KM / rPx : null;
+
+  const sb = STYLE.SCALE_BREAK;
+  const note = STYLE.scaleBreakNote ? safe(() => STYLE.scaleBreakNote()) : null;
+  const key = document.getElementById('elevKey');
+  if (key){
+    key.innerHTML = kmPerPx
+      ? ('<b>Key for this panel only.</b> 1 px &asymp; ' + Math.round(kmPerPx).toLocaleString('en-US')
+         + ' km. Earth drawn at ' + rPx.toFixed(1) + ' px radius; the geostationary node sits at its true '
+         + '6.6 Earth radii from the centre, so this elevation is genuinely to scale rather than clamped.')
+      : '<b>Key unavailable</b> &mdash; could not measure the drawn Earth radius.';
+  }
+  const chip = document.getElementById('elevScaleChip');
+  const ratioEl = document.getElementById('elevRatio');
+  const kmPxEl = document.getElementById('elevKmPx');
+  const mppEl = document.getElementById('mapMpp');
+  if (mppEl) mppEl.textContent = MPP.toFixed(1);
+  if (kmPerPx){
+    if (kmPxEl) kmPxEl.textContent = Math.round(kmPerPx).toLocaleString('en-US');
+    const ratio = (kmPerPx * 1000) / MPP;
+    if (ratioEl) ratioEl.textContent = Math.round(ratio).toLocaleString('en-US');
+    if (chip) chip.textContent = 'this panel is ' + Math.round(ratio).toLocaleString('en-US')
+      + '\u00d7 coarser than the chart';
+  }
+  const nEl = document.getElementById('elevBreakNote');
+  if (nEl && note) nEl.textContent = note;
+  const offEl = document.getElementById('elevOffscreen');
+  if (offEl && sb) offEl.textContent = sb.offScreenFactor.toLocaleString('en-US') + ' chart widths';
+}
+
+/* =====================================================================
+   SITE DRILL-DOWN
+
+   Clicking a site opens its warehouse. Everything drawn below comes from
+   out/<site>/timeline.json, exported by
+       dotnet run --project sim/Archipelago.Sim -- timeline --site <id>
+   which runs the real operations and the real travel model inside one
+   transaction and ROLLS IT BACK. The page replays that capture, exactly as
+   it already replays crossing times for the vessels.
+
+   Three rules this code is written to:
+     * geometry is the slot master and the path graph, in TRUE METRES. No
+       coordinate here is typed, and px_m/py_m/pz_m are not in the file.
+     * every caption is assembled from values loaded at runtime.
+     * the drawing conventions that are NOT in the data - the cell size, the
+       floor split - are derived from measured spacings and named on screen.
+   ===================================================================== */
+
+const TL = Object.create(null);
+const D = {
+  id:null, tl:null, floor:1, g:null, open:false,
+  miss:Object.create(null), loading:Object.create(null),
+  occ:null, lastT:-1, feedSig:''
+};
+const PG = {};
+const Pxy = (x, y) => [x, -y];
+
+async function openSite(id){
+  if (D.open && D.id === id){ closeSite(); return; }
+  D.id = id; D.open = true;
+  $('#drill').hidden = false;
+  const s = S.net.byId[id] || { id:id, name:id };
+  $('#drillTitle').textContent = s.name || id;
+  $('#drillSub').textContent = 'loading ' + id + '/timeline.json…';
+  try { history.replaceState(null, '', '#site=' + encodeURIComponent(id)); } catch(e){}
+
+  if (!TL[id] && !D.miss[id]){
+    if (!D.loading[id]) D.loading[id] = fetchTimeline(id);
+    if (!await D.loading[id]) D.miss[id] = true;
+  }
+  if (D.id !== id) return;              /* another site was clicked while fetching */
+  if (D.miss[id]){ renderUnmodelled(s); return; }
+
+  D.tl = TL[id];
+  D.floor = 1;
+  D.g = planGeometry(D.tl);
+  D.occ = null; D.lastT = -1; D.feedSig = '';
+  renderSiteShell();
+  drawPlanStatic();
+  drillTick(true);
+}
+
+function closeSite(){
+  D.open = false; D.id = null; D.tl = null;
+  $('#drill').hidden = true;
+  try { if (location.hash.indexOf('#site=') === 0) history.replaceState(null, '', ' '); } catch(e){}
+}
+
+async function fetchTimeline(id){
+  for (const url of ['../out/' + id + '/timeline.json', 'out/' + id + '/timeline.json']){
+    try {
+      const res = await fetch(url, { cache:'no-store' });
+      if (!res.ok) continue;
+      const raw = await res.json();
+      if (!raw || !Array.isArray(raw.tasks) || !raw.geometry) continue;
+      raw._url = url.replace(/^\.\.\//, '');
+      TL[id] = raw;
+      return true;
+    } catch(e){ /* not exported, or fetch blocked on file:// */ }
+  }
+  return false;
+}
+
+/* A site that is on the chart but has no warehouse in the data. Saying so
+   precisely is more useful than an empty panel: the chart's sites come from
+   loc.site and net.leg, and a slot master exists only where
+   tools/generate_site.py has been run. */
+function renderUnmodelled(s){
+  const have = Object.keys(TL);
+  $('#drillTitle').textContent = (s.name || s.id) + '  —  ' + s.id;
+  $('#drillSub').textContent = (s.island ? s.island + ' — ' : '') + String(s.role || '').replace(/_/g, ' ');
+  $('#drillGrid').innerHTML =
+    '<div class="drillempty"><p><strong>' + esc(s.name || s.id) + ' has no warehouse in the data.</strong> ' +
+    'It is a network node: <code>loc.site</code> gives it a coordinate and <code>net.leg</code> gives it ' +
+    'sailings, and that is all it has. There is no slot master, no path graph and no operations, so there ' +
+    'is nothing underneath to open.</p>' +
+    '<p>A site gets an interior by being instantiated from the template — a parameters file under ' +
+    '<code>params/</code>, then <code>tools/generate_site.py</code>, <code>tools/load_site.py</code> and the ' +
+    'generated <code>load.sql</code>. <code>params/site-lop.json</code> is the worked example. ' +
+    (have.length
+      ? 'Sites with a timeline export loaded in this page: <strong>' + have.map(esc).join(', ') + '</strong>.'
+      : 'No site has a timeline export loaded — run <code>-- timeline</code>, and serve this page over ' +
+        'HTTP rather than opening the file, because <code>file://</code> blocks the fetch.') +
+    '</p></div>';
+}
+
+/* ---------------- derived plan geometry ----------------
+   The slot master carries positions and no shapes. A plan has to draw
+   something with an extent, so the two extents used are MEASURED off the
+   positions themselves - the pallet pitch along a rack face, and the
+   face-to-face spacing across a module - and both are printed under the
+   drawing. Nothing here is a number from the parameters file and nothing is
+   a number typed into this page. */
+function planGeometry(tl){
+  const col = {}; tl.geometry.slot_columns.forEach((c, i) => col[c] = i);
+  const slots = tl.geometry.slots.map(r => ({
+    id:r[col.slot_id], zone:r[col.zone_id], floor:r[col.floor], aisle:r[col.aisle],
+    side:r[col.side], bay:r[col.bay], lvl:r[col.lvl], pos:r[col.position],
+    x:r[col.x_m], y:r[col.y_m], z:r[col.z_m]
+  }));
+  const byId = new Map(slots.map(s => [s.id, s]));
+  const isRack = s => /^(RACK|PICK)/.test(s.zone);
+
+  const minGap = vals => {
+    const u = [...new Set(vals)].sort((a, b) => a - b);
+    let m = Infinity;
+    for (let i = 1; i < u.length; i++) m = Math.min(m, u[i] - u[i - 1]);
+    return isFinite(m) && m > 0 ? m : 1;
+  };
+  const rack = slots.filter(isRack);
+  const pitchX = minGap(rack.filter(s => s.aisle === rack[0].aisle && s.side === rack[0].side).map(s => s.x));
+  const pitchY = minGap(rack.map(s => s.y));
+  const dock = slots.filter(s => s.zone === 'DOCK');
+  const stage = slots.filter(s => s.zone === 'STAGE');
+
+  const nodes = tl.geometry.nodes.map(n => ({ id:n[0], kind:n[1], floor:n[2], x:n[3], y:n[4], z:n[5] }));
+  const b = tl.geometry.bbox_m;
+  const pad = Math.max(pitchX, pitchY, 1) * 2.4;
+
+  /* one plan cell per (floor, aisle, side, bay, position): the levels above it
+     stack into the same footprint, which is what gives the fill its depth */
+  const cells = new Map();
+  for (const s of rack){
+    const k = s.floor + '|' + s.aisle + '|' + s.side + '|' + s.bay + '|' + s.pos;
+    let c = cells.get(k);
+    if (!c){ c = { floor:s.floor, x:s.x, y:s.y, slots:[] }; cells.set(k, c); }
+    c.slots.push(s.id);
+  }
+  for (const c of cells.values()) for (const id of c.slots) byId.get(id).cell = c;
+
+  return {
+    slots:slots, byId:byId, nodes:nodes, cells:[...cells.values()], dock:dock, stage:stage,
+    pitchX:pitchX, pitchY:pitchY,
+    dockPitch: dock.length > 1 ? minGap(dock.map(s => s.y)) : pitchY * 2,
+    lanePitch: stage.length > 1 ? minGap(stage.map(s => s.y)) : pitchY * 2,
+    stageStep: stage.length > 1 ? minGap(stage.map(s => s.x)) : pitchX,
+    floors: [...new Set(slots.map(s => s.floor))].sort((a, b) => a - b),
+    ground: Math.min(...slots.map(s => s.floor)),
+    vb: { x:b.x0 - pad, y:-(b.y1 + pad), w:(b.x1 - b.x0) + 2 * pad, h:(b.y1 - b.y0) + 2 * pad }
+  };
+}
+
+function renderSiteShell(){
+  const tl = D.tl, r = tl.run, st = tl.stats, si = tl.site;
+  const s = S.net.byId[D.id] || { name:D.id };
+  const nf = v => (+v).toLocaleString('en-US');
+  const f3 = v => (+v).toFixed(3);
+
+  $('#drillTitle').textContent = (s.name || D.id) + '  —  ' + si.site_id;
+  $('#drillSub').innerHTML =
+    nf(si.slot_count) + ' slots on ' + si.floors + ' floor' + (si.floors === 1 ? '' : 's') +
+    ' &middot; ' + nf(si.rack_slots) + ' rack positions &middot; ' + si.node_count + ' path nodes, ' +
+    si.edge_count + ' edges &middot; ' + si.vrc_cars + ' lift car' + (si.vrc_cars === 1 ? '' : 's') +
+    ' &middot; replaying <code>' + esc(tl._url) + '</code>, a ' + (+r.horizon_h) +
+    ' h window that <strong>was rolled back</strong>';
+
+  /* floor buttons, from the floors the slot master has */
+  $('#drillFloors').innerHTML = D.g.floors.map(f =>
+    '<button type="button" data-floor="' + f + '" aria-pressed="' + (f === D.floor) + '">Floor ' + f + '</button>').join('');
+  $('#drillFloors').querySelectorAll('[data-floor]').forEach(b =>
+    b.addEventListener('click', () => {
+      D.floor = +b.dataset.floor;
+      $('#drillFloors').querySelectorAll('[data-floor]').forEach(x =>
+        x.setAttribute('aria-pressed', String(+x.dataset.floor === D.floor)));
+      drawPlanStatic(); drillTick(true);
+    }));
+
+  /* facts, every one of them read out of the file */
+  const rows = [
+    ['Params', '<code>' + esc(si.params_path) + '</code>'],
+    ['Run seed', r.run_seed],
+    ['Inbound', (+r.inbound_pallets_per_hour) + ' pallets/h declared, <b>' + (+r.realized_inbound_per_hour) +
+      '/h realized</b> from ' + r.realized_inbound_pallets + ' pallets at this seed'],
+    ['Pick stream', (+r.pick_pallets_per_hour) + ' pallets/h from ' + (+r.outbound_orders_per_hour) + ' orders/h'],
+    ['Fleet', r.fleet + ' trucks at ' + r.forklift_speed_m_s + ' m/s, ' +
+      r.pick_handling_s + ' s pick + ' + r.drop_handling_s + ' s drop'],
+    ['Dock', r.dock_doors + ' doors at ' + (+r.pallets_per_door_hour) + '/door-h, which is ' +
+      f3(r.dock_service_s) + ' s of door time per pallet'],
+    ['Lift rule', '<b>' + esc(r.lift_rule) + '</b> &mdash; ' + esc(r.lift_rule_name)]
+  ];
+  if (r.lift_service_s != null)
+    rows.push(['Lift service', f3(r.lift_service_s) + ' s per pallet per car']);
+  const cars = Object.keys(r.car_offered_load || {}).sort();
+  if (cars.length)
+    rows.push(['Offered load', cars.map(k => k + ' <b>' + (+r.car_offered_load[k]).toFixed(3) + '</b>').join(', ') +
+      ' of capacity ' + (cars.every(k => r.car_offered_load[k] < 1)
+        ? '<span class="dim">&mdash; every car under 1.0, so the queue is bounded</span>'
+        : '<span class="dim">&mdash; a car is over 1.0, so there is no steady state</span>')]);
+  rows.push(['Trips', st.trips + ' (' + st.putaway + ' putaway, ' + st.pick + ' pick), ' +
+    st.lift_crossings + ' crossing a lift, over ' + nf(st.edge_passes) + ' traced edge passes']);
+  rows.push(['Mean waits', 'truck ' + f3(st.mean_truck_wait_s) + ' s &middot; dock ' +
+    f3(st.mean_dock_wait_s) + ' s &middot; lift ' + f3(st.mean_lift_wait_s) + ' s &middot; aisle ' +
+    f3(st.mean_aisle_wait_s) + ' s (worst ' + f3(st.max_aisle_wait_s) + ' s)']);
+  const opening = new Set(tl.tasks.filter(t => t.type === 'pick').map(t => t.from_slot)).size;
+  rows.push(['Opening stock', '<b>' + nf(opening) + '</b> rack positions are drawn as full at t+0:00 ' +
+    '<span class="dim">&mdash; exactly the slots this window picks from. The pick stream assumes the ' +
+    'building was already holding stock, so an empty rack would make every pick a withdrawal from ' +
+    'nothing. ASSUMPTION, and the only state in the plan that is not an event.</span>']);
+  rows.push(['Oracles', 'PROV-01 ' + st.oracles.PROV_01 + ' &middot; PROV-02 ' + st.oracles.PROV_02 +
+    ' &middot; LEDG-01 ' + st.oracles.LEDG_01 + ' violations against this run’s own state']);
+  $('#drillFacts').innerHTML = '<dl>' +
+    rows.map(kv => '<dt>' + kv[0] + '</dt><dd>' + kv[1] + '</dd>').join('') + '</dl>';
+
+  /* the probe self-check: the page marking its own homework against the view */
+  const pc = probeCheck(tl);
+  const box = $('#probeBox');
+  box.className = 'probebox ' + (pc.ok ? 'pass' : 'fail');
+  box.innerHTML = '<b>' + (pc.ok
+      ? 'This replay agrees with the database'
+      : 'THIS REPLAY DISAGREES WITH THE DATABASE') + '</b><br>' +
+    (tl.probes || []).length + ' probe' + ((tl.probes || []).length === 1 ? '' : 's') +
+    ' set <code>ops.sim_clock</code> and read <code>wrk.v_in_flight</code> back; ' +
+    pc.n + ' in-flight row' + (pc.n === 1 ? '' : 's') + ' compared against this page’s own arithmetic. ' +
+    'Worst disagreement in <code>elapsed_fraction</code>: <b>' + (pc.n ? pc.max.toExponential(1) : '—') + '</b>' +
+    (pc.n ? '. The column is <code>numeric(6,5)</code>, so about 1e-5 is the stored precision.' : '.') +
+    ' <span class="dim">The view interpolates a straight line between two slots; the plan below draws the ' +
+    'routed path over <code>loc.path_edge</code>, which the view does not model. What is checked is the ' +
+    'clock arithmetic, which is the part they share.</span>';
+
+  /* the worked transaction */
+  const types = [...new Set(tl.ledger.map(l => l.tran_type))];
+  $('#chainBox').innerHTML = '<b>The procedures, as one real transaction</b> ' +
+    '<span class="dim">&mdash; ' + tl.ledger.length + ' <code>inv.movement</code> rows and ' +
+    tl.lineage.length + ' <code>prov.lineage</code> edges written by the operations against the real ' +
+    'schema, then rolled back. Tran types present: ' + types.map(esc).join(', ') + '.</span>' +
+    '<ol>' + tl.procedure_chain.map(c =>
+      '<li><b>' + esc(c.procedure) + '</b> &mdash; ' + esc(c.detail) + '</li>').join('') + '</ol>';
+
+  $('#drillNotes').innerHTML = '<b>Read this before you trust the picture.</b><ul>' +
+    tl.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>';
+
+  $('#planScale').innerHTML =
+    'True metres from <code>loc.slot</code> and <code>loc.path_node</code>. The plan spans ' +
+    (tl.geometry.bbox_m.x1 - tl.geometry.bbox_m.x0).toFixed(1) + ' &times; ' +
+    (tl.geometry.bbox_m.y1 - tl.geometry.bbox_m.y0).toFixed(1) + ' m. Each cell is drawn ' +
+    D.g.pitchX.toFixed(3) + ' &times; ' + D.g.pitchY.toFixed(3) + ' m — the pallet pitch along ' +
+    'a rack face and the face-to-face spacing across a module, both <em>measured from the slot positions ' +
+    'in this file</em>. The slot master carries no rack depth, so the cell is a drawing convention and ' +
+    'not a footprint.';
+
+  $('#planKey').innerHTML = [
+    ['var(--ink-3)', 'rack position, empty'],
+    ['var(--accent)', 'rack position, holding stock'],
+    ['var(--m-state)', 'dock door'],
+    ['var(--m-charter)', 'staging lane'],
+    ['var(--unverified)', 'lift car'],
+    ['var(--m-county)', 'forklift, putaway'],
+    ['var(--m-charter)', 'forklift, pick']
+  ].map(kv => '<span><i style="background:' + kv[0] + '"></i>' + kv[1] + '</span>').join('') +
+    '<span><i style="background:transparent;border:1.5px solid var(--unverified)"></i>queueing, not moving</span>';
+}
+
+function probeCheck(tl){
+  const byWq = new Map(tl.tasks.map(t => [t.wq_id, t]));
+  let max = 0, n = 0;
+  for (const pr of tl.probes || []) for (const row of pr.rows || []){
+    const tk = byWq.get(row.wq_id);
+    if (!tk) continue;
+    const f = Math.max(0, Math.min(1, (pr.at_s - tk.started_s) / tk.duration_s));
+    max = Math.max(max, Math.abs(f - row.elapsed_fraction));
+    n++;
+  }
+  return { n:n, max:max, ok: n > 0 && max < 1e-4 };
+}
+
+/* ---------------- static plan ---------------- */
+function drawPlanStatic(){
+  const g = D.g, tl = D.tl, f = D.floor;
+  const svg = $('#plan');
+  svg.setAttribute('viewBox', [g.vb.x, g.vb.y, g.vb.w, g.vb.h].map(v => v.toFixed(3)).join(' '));
+  ['Zone', 'Rack', 'Graph', 'Occ', 'Door', 'Truck', 'Text'].forEach(k => {
+    PG[k.toLowerCase()] = document.getElementById('p' + k);
+    clear(PG[k.toLowerCase()]);
+  });
+
+  /* the path graph for this floor, drawn under everything that moves on it */
+  for (const e of tl.geometry.edges){
+    if (e[2] === 'vrc_lift') continue;         /* a lift is vertical: no plan length */
+    const a = g.nodes[e[0]], b = g.nodes[e[1]];
+    if (!a || !b || a.floor !== f || b.floor !== f) continue;
+    const p = Pxy(a.x, a.y), q = Pxy(b.x, b.y);
+    PG.graph.appendChild(el('line', { x1:p[0], y1:p[1], x2:q[0], y2:q[1],
+      stroke:'var(--line-2)', 'stroke-width':'0.09', 'stroke-linecap':'round',
+      opacity: e[2] === 'aisle' ? '0.55' : '0.9' }));
+  }
+
+  /* rack positions */
+  for (const c of g.cells){
+    if (c.floor !== f) continue;
+    const p = Pxy(c.x, c.y);
+    PG.rack.appendChild(el('rect', {
+      x:(p[0] - g.pitchX / 2).toFixed(3), y:(p[1] - g.pitchY / 2).toFixed(3),
+      width:(g.pitchX * 0.9).toFixed(3), height:(g.pitchY * 0.9).toFixed(3),
+      rx:(g.pitchY * 0.14).toFixed(3), fill:'var(--ink-3)', opacity:'0.17' }));
+  }
+
+  /* dock doors and staging, both of which live on the ground floor only */
+  if (f === g.ground){
+    for (const d of g.dock){
+      const p = Pxy(d.x, d.y);
+      PG.zone.appendChild(el('rect', {
+        x:(p[0] - 0.5).toFixed(3), y:(p[1] - g.dockPitch * 0.38).toFixed(3),
+        width:'1.0', height:(g.dockPitch * 0.76).toFixed(3), rx:'0.2',
+        fill:'var(--m-state)', opacity:'0.22' }));
+    }
+    for (const s of g.stage){
+      const p = Pxy(s.x, s.y);
+      PG.zone.appendChild(el('rect', {
+        x:(p[0] - g.stageStep / 2).toFixed(3), y:(p[1] - g.lanePitch * 0.3).toFixed(3),
+        width:(g.stageStep * 0.88).toFixed(3), height:(g.lanePitch * 0.6).toFixed(3), rx:'0.12',
+        fill:'var(--m-charter)', opacity:'0.16' }));
+    }
+  }
+
+  /* lift cars: a lift has no plan length, so it is drawn as the car it is */
+  for (const n of g.nodes){
+    if (n.kind !== 'vrc' || n.floor !== f) continue;
+    const p = Pxy(n.x, n.y);
+    PG.zone.appendChild(el('rect', { x:(p[0] - 0.9).toFixed(3), y:(p[1] - 0.9).toFixed(3),
+      width:'1.8', height:'1.8', rx:'0.25', fill:'none',
+      stroke:'var(--unverified)', 'stroke-width':'0.16' }));
+    const t = el('text', { x:(p[0] + 1.3).toFixed(3), y:(p[1] + 0.35).toFixed(3),
+      'font-size':'1.0', fill:'var(--unverified)' });
+    t.textContent = n.id.replace(/^F\d+-/, '');
+    PG.text.appendChild(t);
+  }
+
+  /* zone labels, placed at their own slots' centroid so a label cannot drift
+     from the thing it names */
+  const groups = {};
+  for (const s of g.slots){
+    if (s.floor !== f) continue;
+    (groups[s.zone] = groups[s.zone] || []).push(s);
+  }
+  for (const z in groups){
+    const ss = groups[z];
+    const cx = ss.reduce((a, s) => a + s.x, 0) / ss.length;
+    const top = Math.max.apply(null, ss.map(s => s.y));
+    const p = Pxy(cx, top);
+    const t = el('text', { x:p[0].toFixed(3), y:(p[1] - g.pitchY * 1.3).toFixed(3),
+      'font-size':'0.95', fill:'var(--ink-3)', 'text-anchor':'middle' });
+    t.textContent = z + ' · ' + ss.length;
+    PG.text.appendChild(t);
+  }
+
+  /* scale bar, its length chosen from the extent and LABELLED WITH THE NUMBER
+     IT ACTUALLY IS rather than with a round one */
+  const want = g.vb.w / 5;
+  const step = Math.pow(10, Math.floor(Math.log10(want)));
+  const barM = [1, 2, 5, 10].map(m => m * step)
+    .reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
+  const bx = g.vb.x + g.vb.w * 0.02, by = g.vb.y + g.vb.h * 0.97;
+  PG.text.appendChild(el('line', { x1:bx.toFixed(3), y1:by.toFixed(3),
+    x2:(bx + barM).toFixed(3), y2:by.toFixed(3), stroke:'var(--ink-2)', 'stroke-width':'0.14' }));
+  const bt = el('text', { x:(bx + barM / 2).toFixed(3), y:(by - 0.5).toFixed(3),
+    'font-size':'0.95', fill:'var(--ink-2)', 'text-anchor':'middle' });
+  bt.textContent = barM.toFixed(barM < 1 ? 2 : 0) + ' m';
+  PG.text.appendChild(bt);
+}
+
+/* ---------------- the replay ----------------
+   The site window is shorter than the chart's day, so it loops. The loop is
+   over the DRAIN and not the arrival window: at these parameters the last
+   pallet lands after the last trailer has arrived, and cutting the replay at
+   the horizon would hide the tail the queue produces. */
+function timelineT(){
+  const span = Math.max(1, D.tl.run.drain_s);
+  return ((S.simMs / 1000) % span + span) % span;
+}
+
+function buildOccupancy(tl){
+  const ev = [];
+  const count = new Map();
+
+  /* THE RACK DOES NOT START EMPTY, AND IT WOULD BE WRONG TO DRAW IT THAT WAY.
+     The travel model's pick stream takes pallets out of rack slots that the
+     window never put anything into - it assumes the building was already
+     holding stock when the window opened, which is what a real shift does.
+     Drawing from zero made every pick a withdrawal from an empty slot and the
+     count went negative. So the opening state is taken to be exactly the set
+     of slots this window picks from: the model's own assumption, made visible
+     rather than hidden. It is an ASSUMPTION and it is the only state in this
+     drawing that is not an event. */
+  for (const t of tl.tasks)
+    if (t.type === 'pick') count.set(t.from_slot, (count.get(t.from_slot) || 0) + 1);
+
+  for (const t of tl.tasks){
+    if (t.type === 'putaway') ev.push([t.finished_s, t.to_slot, 1]);
+    else { ev.push([t.started_s, t.from_slot, -1]); ev.push([t.finished_s, t.to_slot, 1]); }
+  }
+  ev.sort((a, b) => a[0] - b[0]);
+  return { ev:ev, i:0, count:count, opening:count.size };
+}
+
+function drillTick(force){
+  if (!D.open || !D.tl || !D.g) return;
+  const tl = D.tl, g = D.g, t = timelineT();
+  if (!force && Math.abs(t - D.lastT) < 0.05) return;
+
+  /* occupancy is replayed forward and rebuilt on a loop rather than wound back */
+  if (!D.occ || t < D.lastT) D.occ = buildOccupancy(tl);
+  const occ = D.occ;
+  while (occ.i < occ.ev.length && occ.ev[occ.i][0] <= t){
+    const e = occ.ev[occ.i++];
+    occ.count.set(e[1], (occ.count.get(e[1]) || 0) + e[2]);
+  }
+  D.lastT = t;
+
+  /* --- stock in the rack, aggregated into plan cells --- */
+  clear(PG.occ);
+  const hits = new Map();
+  occ.count.forEach((n, slot) => {
+    if (n <= 0) return;
+    const s = g.byId.get(slot);
+    if (!s || !s.cell || s.cell.floor !== D.floor) return;
+    hits.set(s.cell, (hits.get(s.cell) || 0) + 1);
+  });
+  hits.forEach((n, c) => {
+    const p = Pxy(c.x, c.y);
+    PG.occ.appendChild(el('rect', {
+      x:(p[0] - g.pitchX / 2).toFixed(3), y:(p[1] - g.pitchY / 2).toFixed(3),
+      width:(g.pitchX * 0.9).toFixed(3), height:(g.pitchY * 0.9).toFixed(3),
+      rx:(g.pitchY * 0.14).toFixed(3), fill:'var(--accent)',
+      opacity:(0.32 + 0.68 * Math.min(1, n / c.slots.length)).toFixed(2) }));
+  });
+
+  /* --- doors in use: the pallet is on the apron, not yet on a truck --- */
+  clear(PG.door);
+  const hold = tl.run.dock_service_s;
+  if (D.floor === g.ground && hold > 0){
+    const busy = new Set();
+    for (const tk of tl.tasks){
+      if (!tk.dock_door) continue;
+      const a = tk.arrived_s + tk.dock_wait_s;
+      if (t >= a && t < a + hold) busy.add(tk.dock_door);
+    }
+    busy.forEach(id => {
+      const d = g.byId.get(id);
+      if (!d) return;
+      const p = Pxy(d.x, d.y);
+      PG.door.appendChild(el('rect', {
+        x:(p[0] - 0.5).toFixed(3), y:(p[1] - g.dockPitch * 0.38).toFixed(3),
+        width:'1.0', height:(g.dockPitch * 0.76).toFixed(3), rx:'0.2',
+        fill:'var(--m-state)', opacity:'0.9' }));
+    });
+  }
+
+  /* --- forklifts --- */
+  clear(PG.truck);
+  let moving = 0, queued = 0, onLift = 0;
+  for (const tk of tl.tasks){
+    if (t < tk.started_s || t >= tk.finished_s) continue;
+    const pos = truckAt(tk, t, g);
+    if (!pos) continue;
+    if (pos.lift) onLift++;
+    if (pos.queued) queued++; else moving++;
+    if (pos.floor !== D.floor) continue;
+    const colour = tk.type === 'putaway' ? 'var(--m-county)' : 'var(--m-charter)';
+    const c = el('circle', { cx:pos.x.toFixed(3), cy:(-pos.y).toFixed(3),
+      r:(g.pitchY * 0.5).toFixed(3),
+      fill: pos.queued ? 'var(--surface)' : colour,
+      stroke: pos.queued ? 'var(--unverified)' : 'var(--halo)',
+      'stroke-width':(g.pitchY * 0.16).toFixed(3) });
+    const ttl = el('title');
+    ttl.textContent = tk.type + '  ' + tk.from_slot + ' → ' + tk.to_slot +
+      (tk.car ? '  via ' + tk.car : '') +
+      (pos.queued ? '  — waiting for a ' + pos.kind : '') + '  — wq_id ' + tk.wq_id;
+    c.appendChild(ttl);
+    PG.truck.appendChild(c);
+  }
+
+  renderProcRow(tl, t, moving, queued, onLift);
+  renderFeed(tl, t);
+}
+
+/* Where one trip is at one instant, from its own traced edge passes. A gap
+   between one pass leaving an edge and the next entering one is the truck
+   standing still in a queue, which is the reason the passes are exported
+   instead of a single duration. */
+function truckAt(tk, t, g){
+  const R = tk.route, P = tk.passes;
+  if (!P || !P.length) return null;
+  const node = i => g.nodes[R[i]] || null;
+  if (t < P[0][1]){
+    const n = node(0);
+    return n && { x:n.x, y:n.y, floor:n.floor, queued:false, kind:'handling' };
+  }
+  for (let i = 0; i < P.length; i++){
+    const en = P[i][1], ex = P[i][2], kind = P[i][3];
+    if (t < ex){
+      const a = node(i), b = node(i + 1);
+      if (!a || !b) return null;
+      const u = Math.max(0, Math.min(1, (t - en) / Math.max(ex - en, 1e-9)));
+      if (kind === 'vrc_lift'){
+        /* a lift car has no plan displacement: the truck is at the car, and
+           which floor it is on is the only thing that changes */
+        const at = u < 0.5 ? a : b;
+        return { x:at.x, y:at.y, floor:at.floor, queued:false, kind:'lift', lift:true };
+      }
+      return { x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u,
+               floor:a.floor, queued:false, kind:kind };
+    }
+    if (i + 1 < P.length && t < P[i + 1][1]){
+      const n = node(i + 1);
+      return n && { x:n.x, y:n.y, floor:n.floor, queued:true, kind:P[i + 1][3] };
+    }
+  }
+  const n = node(R.length - 1);
+  return n && { x:n.x, y:n.y, floor:n.floor, queued:false, kind:'handling' };
+}
+
+function renderProcRow(tl, t, moving, queued, onLift){
+  const done = p => {
+    let n = 0;
+    for (const x of tl.tasks) if (x.type === p && x.finished_s <= t) n++;
+    return n;
+  };
+  const recv = new Set(), shipped = new Set();
+  for (const tk of tl.tasks){
+    if (tk.dock_door && tk.refk && t >= tk.arrived_s + tk.dock_wait_s + tl.run.dock_service_s) recv.add(tk.refk);
+    if (tk.type === 'pick' && tk.refk && t >= tk.finished_s) shipped.add(tk.refk);
+  }
+  const cells = [
+    ['receive', recv.size, 'receipts off the trailer'],
+    ['putaway', done('putaway'), 'pallets into rack'],
+    ['pick', done('pick'), 'pallets to staging'],
+    ['kit', null, 'no location in the slot master'],
+    ['ship', shipped.size, 'orders fully staged'],
+    ['in flight', moving + ' / ' + queued, 'moving / queueing, ' + onLift + ' on a car']
+  ];
+  $('#procRow').innerHTML = cells.map(c =>
+    '<div><div class="n ' + (c[1] === null ? 'none' : 'live') + '">' +
+    (c[1] === null ? '—' : (typeof c[1] === 'number' ? c[1].toLocaleString('en-US') : c[1])) +
+    '</div><div class="k">' + c[0] + '</div><div class="k">' + c[2] + '</div></div>').join('');
+  $('#feedChip').textContent = 't+' + fmtT(t) + ' of ' + fmtT(tl.run.drain_s);
+}
+
+function renderFeed(tl, t){
+  if (!tl._events) tl._events = buildEvents(tl);
+  const upto = [];
+  for (const e of tl._events){
+    if (e.t > t) break;
+    upto.push(e);
+  }
+  const show = upto.slice(-40).reverse();
+  const sig = show.length ? show[0].t + '|' + show.length : 'empty';
+  if (sig === D.feedSig) return;
+  D.feedSig = sig;
+  $('#feed').innerHTML = show.length
+    ? show.map(e => '<li><span class="t mono">' + fmtT(e.t) + '</span>' +
+        '<span class="p p-' + e.p + '">' + e.p + '</span>' +
+        '<span class="d mono">' + esc(e.d) + '</span></li>').join('')
+    : '<li><span class="t mono">' + fmtT(t) + '</span><span class="p dim">idle</span>' +
+      '<span class="d">nothing has completed yet in this window</span></li>';
+}
+
+const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+/* Every event below is derived from a time the model produced. Nothing is
+   placed on the clock to make the feed look busy. */
+function buildEvents(tl){
+  const ev = [];
+  const hold = tl.run.dock_service_s;
+  const byIn = new Map(), byOut = new Map();
+  for (const tk of tl.tasks){
+    if (tk.dock_door && tk.refk){
+      const at = tk.arrived_s + tk.dock_wait_s + hold;
+      const cur = byIn.get(tk.refk);
+      if (!cur) byIn.set(tk.refk, { t:at, door:tk.dock_door, n:1 });
+      else { cur.n++; if (at < cur.t){ cur.t = at; cur.door = tk.dock_door; } }
+    }
+    if (tk.type === 'pick' && tk.refk)
+      byOut.set(tk.refk, Math.max(byOut.get(tk.refk) || 0, tk.finished_s));
+  }
+  byIn.forEach((v, ref) =>
+    ev.push({ t:v.t, p:'receive', d:ref + ' · ' + v.n + ' pallets off the trailer at ' + v.door }));
+  for (const tk of tl.tasks)
+    ev.push({ t:tk.finished_s, p:tk.type,
+      d:tk.from_slot + ' → ' + tk.to_slot + (tk.car ? ' · ' + tk.car : '') +
+        (tk.lift_wait_s > 1 ? ' · ' + tk.lift_wait_s.toFixed(0) + 's for the car' : '') });
+  byOut.forEach((at, ref) =>
+    ev.push({ t:at, p:'ship', d:ref + ' · every line staged, ready to load' }));
+  ev.sort((a, b) => a.t - b.t);
+  return ev;
+}
+
+function rebuild(){
+  measure();
+  renderElevator();
+  capPanelToChart();
+  buildCounts(); buildLegend(); buildList(); drawStatic();
+  /* Fill the rows now rather than waiting for a frame: with the clock paused,
+     or under prefers-reduced-motion, that frame may never do any work. */
+  drawVessels(S.simMs / 60000);
+  updateList();
+  $('#clockT').textContent = fmtClock(S.simMs);
+  const sel = S.selected; S.selected = null; if (sel) select(sel); else renderDetail();
+  chips();
+}
+
+/* ---- boot ---- */
+function boot(){
+  ['Islands','Dray','Routes','Sites','Terminals','Vessels','Labels','Deco','Hit']
+    .forEach(n => { G[n.toLowerCase()] = document.getElementById('g' + n); });
+
+  S.net = ingest(BAKED);
+  if (window.innerWidth < 640) S.layers.labels = false;
+  /* #LEG-ID deep-links to one leg, #site=SITE-ID opens one site */
+  const frag = decodeURIComponent(location.hash.slice(1) || '');
+  const wantSite = frag.indexOf('site=') === 0 ? frag.slice(5) : null;
+  if (!wantSite && frag && S.net.routes.some(r => r.leg_id === frag)) S.selected = frag;
+  rebuild();
+  if (wantSite) openSite(wantSite);
+
+  $('#drillClose').addEventListener('click', closeSite);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && D.open) closeSite(); });
+
+  document.querySelectorAll('[data-speed]').forEach(b =>
+    b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
+  setSpeed(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300);
+
+  document.querySelectorAll('[data-layer]').forEach(b =>
+    b.addEventListener('click', () => {
+      S.layers[b.dataset.layer] = !S.layers[b.dataset.layer];
+      applyLayers();
+    }));
+
+  try { const t = localStorage.getItem('vw-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch(e){}
+  syncFrameTheme();
+  $('#themeBtn').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('vw-theme', next); } catch(e){}
+    syncFrameTheme();
+  });
+
+  new ResizeObserver(() => { if (measure()){ const s = S.selected; drawStatic(); S.selected = null; if (s) select(s); } })
+    .observe($('#stage'));
+
+  $('#base').addEventListener('error', () => {
+    S.layers.base = false; applyLayers();
+    $('#srcChips').insertAdjacentHTML('afterbegin', '<span class="chip fb">basemap raster failed to load</span>');
+  });
+
+  requestAnimationFrame(tick);
+
+  /* poll for the other two agents' files; stop once both are in */
+  let tries = 0, needGeo = true, needStyle = true;
+  const poll = async () => {
+    if (needGeo && await tryGeography()) needGeo = false;
+    if (needStyle && await tryStyle()) needStyle = false;
+    if ((needGeo || needStyle) && ++tries < 90) setTimeout(poll, 4000);
+  };
+  poll();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+{
+  "_comment": [
+    "Invariants as declarative data. Nothing in this file is an assertion",
+    "embedded in application code, and application code must not contain any",
+    "check that is not listed here.",
+    "",
+    "SCOPE IS THE LOAD-BEARING FIELD, and it comes from shearline's central",
+    "commitment: an interruption is a step in the plan, not an error handler.",
+    "",
+    "  snapshot   - true of the database at rest. A snapshot oracle can see a",
+    "               violation by querying one point in time.",
+    "  transition - true of the CHANGE between two states. A duplicate receipt",
+    "               produces a perfectly legal snapshot; it is wrong only",
+    "               relative to the transition that produced it. No snapshot",
+    "               oracle can structurally detect one, which is why the",
+    "               conservation invariants below are transition-scoped.",
+    "",
+    "Any invariant whose scope is 'transition' CANNOT be validated by a",
+    "constraint, a trigger, or a nightly report. It needs the before-state,",
+    "the after-state, and the identity of the operation between them.",
+    "",
+    "EXEMPTIONS ARE A TRUST BOUNDARY, not a convenience. An exemption says",
+    "'conservation legitimately does not hold here because material enters or",
+    "leaves the modeled universe'. Every exemption must name the real-world",
+    "event that justifies it. An exemption added to make a test pass is a bug."
+  ],
+  "version": 1,
+  "phase": 1,
+  "invariants": [
+    {
+      "id": "CONS-01",
+      "statement": "For any inter-site transfer, onhand[origin] + intransit[origin->destination] + onhand[destination] is unchanged across the transition.",
+      "scope": "transition",
+      "phase": 2,
+      "enforced_by": "procedure_only",
+      "check": "Compare the three-part sum before and after. A single query cannot do this; the harness supplies both states.",
+      "exemptions": [
+        {
+          "event": "inbound_receipt_from_non_ferry_island",
+          "why": "Material enters the modeled universe here. Raw material arriving by chartered boat from Sinclair, Burrows, Waldron, Blakely, Cypress, Decatur, Center or Obstruction has no prior onhand record because the origin is outside the network."
+        },
+        {
+          "event": "production_at_guemes",
+          "why": "Components are consumed and a finished good is created. Unit count legitimately does not conserve; the BOM relationship conserves instead, and CONS-05 checks that."
+        },
+        {
+          "event": "consumption",
+          "why": "Material leaves the modeled universe at final distribution."
+        }
+      ],
+      "violated_if_interrupted": [
+        "transfer dispatch: stock decremented at origin, in-transit row not yet written",
+        "transfer receipt: in-transit row closed, destination stock not yet incremented"
+      ],
+      "severity": "fatal"
+    },
+    {
+      "id": "CONS-02",
+      "statement": "Every unit in transit is attributable to exactly one sailing.",
+      "scope": "snapshot",
+      "phase": 2,
+      "enforced_by": "schema_and_procedure",
+      "check": "SELECT * FROM net.in_transit WHERE sailing_id IS NULL OR qty <= 0;",
+      "notes": "In-transit is a first-class record with a sailing identity. It is deliberately NOT a status flag on an inventory line, because a flag cannot answer 'which boat is it on' and cannot survive the boat being cancelled.",
+      "severity": "fatal"
+    },
+    {
+      "id": "CONS-03",
+      "statement": "A sailing's manifested quantity equals the sum of its in-transit rows.",
+      "scope": "snapshot",
+      "phase": 2,
+      "enforced_by": "procedure_only",
+      "check": "SELECT s.sailing_id FROM net.sailing s LEFT JOIN net.in_transit t ON t.sailing_id = s.sailing_id GROUP BY s.sailing_id, s.manifest_qty HAVING ISNULL(SUM(t.qty),0) <> s.manifest_qty;",
+      "severity": "error"
+    },
+    {
+      "id": "IDEM-01",
+      "statement": "Acknowledging a sailing twice produces exactly one receipt.",
+      "scope": "transition",
+      "phase": 2,
+      "enforced_by": "schema_and_procedure",
+      "check": "Unique constraint on (sailing_id, leg_seq) in the receipt table makes the second attempt a no-op rather than a second effect. The transition check is that the second call leaves state byte-identical.",
+      "notes": "This is the invariant most likely to be violated by a retry after a crash, and the one a snapshot oracle is least able to see: two receipts of 40 units look exactly like one receipt of 80.",
+      "violated_if_interrupted": [
+        "receipt apply: effect written, acknowledgement not yet recorded, sender resends"
+      ],
+      "severity": "fatal"
+    },
+    {
+      "id": "IDEM-02",
+      "statement": "Replaying any host or inter-site message by its idempotency key produces no second effect.",
+      "scope": "transition",
+      "phase": 1,
+      "enforced_by": "schema_and_procedure",
+      "check": "Unique on the message key; state after the replay equals state before it.",
+      "severity": "fatal"
+    },
+    {
+      "id": "VAR-01",
+      "statement": "At any point in time, total units in the network reconcile: sum(onhand) + sum(intransit) == sum(received) - sum(consumed) - sum(shrink).",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "procedure_only",
+      "check": "The variance report. Built from day one, not added when numbers stop matching.",
+      "notes": "Shrink is a named term on the right-hand side rather than a residual. If shrink is computed as whatever makes the equation balance, the equation cannot detect anything.",
+      "severity": "error"
+    },
+    {
+      "id": "LEDG-01",
+      "statement": "Every change to on-hand quantity has a corresponding movement-ledger row, and the signed deltas reconcile to the change.",
+      "scope": "transition",
+      "phase": 1,
+      "enforced_by": "procedure_only",
+      "check": "Sum of ledger deltas for a slot over an interval equals the net change in that slot's quantity over the same interval.",
+      "violated_if_interrupted": [
+        "any write that updates on-hand before inserting the ledger row"
+      ],
+      "severity": "fatal"
+    },
+    {
+      "id": "LEDG-02",
+      "statement": "The count-variance ledger is disjoint from the movement ledger.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "schema_only",
+      "check": "Separate tables. A cycle-count adjustment is not a movement and must never appear as one.",
+      "notes": "Deferred feature, designed now. Mixing them means a count variance inflates throughput statistics and a recount looks like a transfer.",
+      "severity": "error"
+    },
+    {
+      "id": "SLOT-01",
+      "statement": "Every occupied slot exists in the slot master.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "schema_only",
+      "check": "Foreign key from on-hand to the slot master. Stated here anyway so a harness that disables constraints still checks it.",
+      "notes": "This is the architecture rule expressed as an invariant: if a slot is not in the data it does not exist, and therefore nothing can be in it and nothing will be rendered for it.",
+      "severity": "fatal"
+    },
+    {
+      "id": "SLOT-02",
+      "statement": "No slot holds more pallet positions than its capacity.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "procedure_only",
+      "check": "SELECT slot_id FROM inv.slot_occupancy GROUP BY slot_id HAVING COUNT(*) > (SELECT positions FROM loc.slot WHERE slot_id = slot_id);",
+      "severity": "error"
+    },
+    {
+      "id": "SLOT-03",
+      "statement": "A slot's geometry components are consistent with the site parameters that generated it.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "procedure_only",
+      "check": "floor <= floors, aisle <= aisles_per_floor, bay <= bays_per_aisle, level <= levels_per_bay, position within positions_per_bay_level, all read from params/site-01.json.",
+      "notes": "Catches the failure where the parameters file is edited and the slot master is not regenerated. The scene and the data diverge silently otherwise.",
+      "severity": "error"
+    },
+    {
+      "id": "FLOW-01",
+      "statement": "Inter-floor pallet moves in any hour do not exceed the modeled VRC throughput.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "procedure_only",
+      "check": "Count moves crossing a floor boundary per hour; compare against vrc count x throughput x availability from the parameters.",
+      "notes": "A constraint, not a correctness property - but if the simulation ever exceeds it, the simulation is wrong and every throughput conclusion drawn from it is void.",
+      "severity": "error"
+    },
+    {
+      "id": "HU-01",
+      "statement": "The handling-unit hierarchy is acyclic, and a child's location matches its parent's.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "schema_and_procedure",
+      "check": "Recursive CTE for the cycle; join child to parent for the location match.",
+      "severity": "error"
+    },
+    {
+      "id": "UOM-01",
+      "statement": "Every quantity is expressed in a unit that converts to the item's base unit.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "schema_only",
+      "check": "Foreign key to the unit-of-measure table with a positive conversion factor.",
+      "notes": "Designed now so the deferred features do not require migration. A network that moves material between sites in different units and reconciles conservation in raw counts will balance incorrectly and look correct.",
+      "severity": "fatal"
+    },
+    {
+      "id": "PROV-01",
+      "statement": "Every on-hand row descends from at least one prov.source row.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "procedure_only",
+      "check": "SELECT si.* FROM inv.stored_item si WHERE NOT EXISTS (SELECT 1 FROM prov.v_origin o WHERE o.stored_item_id = si.stored_item_id);",
+      "scope_justification": [
+        "SNAPSHOT, and the reasoning is the test the scope field exists to apply:",
+        "can ONE query at ONE point in time produce a WITNESS?",
+        "",
+        "Here it can. An on-hand row with no ancestor is not a legal state at any",
+        "instant. Nothing in the modeled universe may hold material whose entry",
+        "was never recorded, so the violating row is visible at rest and the row",
+        "itself is the witness. No before-state is needed, and no knowledge of",
+        "which operation produced it is needed.",
+        "",
+        "The tempting argument for 'transition' is that the violation is CAUSED",
+        "by a transition - a receipt that wrote stock and no source row - and",
+        "that is true. But it is equally true of SLOT-01 and GRAIN-01, and both",
+        "of those are snapshot. What makes CONS-01 and IDEM-02 transition-scoped",
+        "is not that a transition caused them; it is that the resulting state is",
+        "INDISTINGUISHABLE FROM A LEGAL ONE. Two receipts of 40 look exactly like",
+        "one receipt of 80. An orphaned on-hand row looks like nothing legal at",
+        "all.",
+        "",
+        "The row deliberately is NOT filtered to actual_qty > 0. A component",
+        "consumed into a kit sits at zero and its origin must still be",
+        "answerable - that is the entire point of prov.lineage - so a zero-",
+        "quantity row with no ancestor is as much a violation as a full one.",
+        "",
+        "WHAT THIS SCOPE THEREFORE DOES NOT COVER, stated so nobody reads more",
+        "into a passing result than is in it: that the recorded descent is the",
+        "TRUE descent. A kit that consumed lot A and recorded lot B satisfies",
+        "PROV-01 perfectly. That is transition-scoped, it needs the before-state",
+        "and the identity of the operation, and it is not checked anywhere yet."
+      ],
+      "notes": "Enforced by no constraint and enforceable by none. A foreign key can require prov.lineage.child_stored_item_id to exist, which is the wrong direction; the requirement that every stored_item HAVE an edge is an existence condition over another table and PostgreSQL has no such constraint. PROV-03, not yet written, is the transition-scoped companion: the quantity a kit consumed equals the sum of the lineage contributions it recorded, across the transition. A second kit of the same components is indistinguishable from one kit of twice as much in any snapshot, which is exactly why that one cannot live here.",
+      "severity": "error"
+    },
+    {
+      "id": "PROV-02",
+      "statement": "The lineage graph is acyclic: no on-hand row is its own ancestor.",
+      "scope": "snapshot",
+      "phase": 1,
+      "enforced_by": "procedure_only",
+      "check": "Recursive walk of prov.lineage from every child to its parents, carrying a visited set. Any row whose next node is already in the set closes a cycle.",
+      "scope_justification": [
+        "SNAPSHOT, by the same test, and this is the easier call: a cycle is a",
+        "property of the RESTING GRAPH. Once A descends from B and B descends",
+        "from A, both edges sit in the table and one recursive query over them",
+        "returns the row that closes the loop. Nothing about the before-state,",
+        "and nothing about which INSERT came second, is needed to see it.",
+        "",
+        "This matches HU-01, which is the same shape - an acyclic hierarchy -",
+        "and is scoped snapshot for the same reason.",
+        "",
+        "NO CONSTRAINT ENFORCES IT, and db/004's own comment on prov.lineage",
+        "says so. The table carries no_self_descent, which blocks A -> A and",
+        "only A -> A. A -> B -> A satisfies every constraint in the schema and",
+        "makes any recursive walk of the genealogy non-terminating, so the",
+        "failure surfaces as prov.v_origin hitting its depth guard rather than",
+        "as an error anyone can read. That is why the oracle carries its own",
+        "visited set and its own ceiling: an oracle that inherited the bug it",
+        "is looking for would hang instead of reporting."
+      ],
+      "notes": "A cycle cannot arise from the operations as written: Receive roots on a source, and Putaway, Pick and Kit all attach a NEW child to an EXISTING parent, so a row cannot be created after its own descendant. The invariant is therefore a check on FUTURE operations - split, transfer_in, any repair script - rather than on current ones. It is written now for the reason LEDG-02 was: an invariant added after the numbers stop matching cannot tell you when they started.",
+      "severity": "fatal"
+    },
+    {
+      "id": "PLAN-01",
+      "statement": "No operational table references plan.*, and every plan.candidate_score names a baseline_site_id that exists.",
+      "scope": "snapshot",
+      "phase": 2,
+      "enforced_by": "procedure_only",
+      "check": "Two queries. First, scan pg_constraint for any foreign key whose referenced table is in schema plan and whose referencing table is not; zero rows. Second, zero candidate_score rows whose baseline is null-but-required or names a missing site.",
+      "scope_justification": [
+        "Snapshot, because both halves are fully visible at one instant: the first in the catalog, the second in the finished rows. No before-state and no operation identity is needed, which is what would make it transition-scoped.",
+        "procedure_only because the first clause is a statement about the SHAPE of the schema, and no constraint inside a schema can make that statement about itself. A CHECK cannot forbid a foreign key that does not exist yet."
+      ],
+      "notes": "The first clause is the one that matters and it is deliberately a CATALOG check rather than a data check. It fires the moment someone adds a convenience foreign key from an operational table to a speculative parcel, which is exactly how a planning scratchpad turns into a second source of truth. The second clause exists because the incumbent's coordinate was itself a decision taken on 2026-12-23 and marked ASSUMPTION, so a score that does not name what it was differenced against is uninterpretable.",
+      "severity": "fatal"
+    },
+    {
+      "id": "PLAN-03",
+      "statement": "Terminal traffic shares sum to 1.0.",
+      "scope": "snapshot",
+      "phase": 2,
+      "enforced_by": "procedure_only",
+      "check": "SELECT the sum of plan.terminal.traffic_share; zero rows when it is within tolerance of 1.0.",
+      "scope_justification": [
+        "Snapshot, because the whole statement is visible in the resting table at any instant.",
+        "procedure_only because it is a statement ACROSS ROWS and no CHECK constraint can see more than the row it is attached to. This is the same structural reason GRAIN-01 needed a unique constraint rather than a CHECK, inverted: here there is no constraint form at all."
+      ],
+      "notes": "Shares that do not sum to 1 silently RESCALE every siting score, so two runs stop being comparable without anything looking wrong. The sweep showed the split is the parameter that decides the siting answer, which makes a silent rescale of it the most damaging quiet failure in this area.",
+      "severity": "fatal"
+    }
+  ],
+  "enforced_by_legend": {
+    "schema_only": "A constraint catches it. No procedure logic required.",
+    "procedure_only": "Nothing in the schema prevents it. This is where an interruption does damage that no constraint will catch - the interesting set.",
+    "schema_and_procedure": "Belt and braces: the constraint is the backstop, the procedure is the contract."
+  }
+}

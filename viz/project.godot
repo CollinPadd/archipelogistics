@@ -1,0 +1,30 @@
+; archipelago — site renderer (mock)
+;
+; Godot 4.x project. Deliberately minimal: one scene, one script, no assets.
+; Every piece of geometry is instanced from the slot master emitted by
+; tools/generate_site.py. There is no hand-authored geometry in this project
+; and there must never be any — if a slot is not in the data it is not in the
+; scene.
+
+config_version=5
+
+[application]
+
+config/name="archipelago-site"
+config/description="Renders a site from its slot master. Geometry is generated, never modeled."
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+environment/defaults/default_clear_color=Color(0.07, 0.08, 0.1, 1)
+
+; No [input] actions are declared on purpose. The camera reads raw mouse
+; events in _unhandled_input, so there is no InputMap to keep in sync, and
+; the InputEvent serialisation format in this file is easy to get wrong.

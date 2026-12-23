@@ -1,0 +1,132 @@
+{
+ "deltas": [
+  {
+   "leg_id": "CHTR-BLK-LOP",
+   "mode": "charter_boat",
+   "db_distance_km": 5.153,
+   "track_km": 4.845,
+   "delta_km": -0.308,
+   "waypoints": 3,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CHTR-BUR-FID",
+   "mode": "charter_boat",
+   "db_distance_km": 4.46,
+   "track_km": 7.167,
+   "delta_km": 2.707,
+   "waypoints": 8,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CHTR-CEN-LOP",
+   "mode": "charter_boat",
+   "db_distance_km": 9.617,
+   "track_km": 10.081,
+   "delta_km": 0.464,
+   "waypoints": 5,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CHTR-CYP-FID",
+   "mode": "charter_boat",
+   "db_distance_km": 9.187,
+   "track_km": 9.404,
+   "delta_km": 0.217,
+   "waypoints": 5,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CHTR-DEC-LOP",
+   "mode": "charter_boat",
+   "db_distance_km": 8.482,
+   "track_km": 9.597,
+   "delta_km": 1.115,
+   "waypoints": 8,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CHTR-OBS-LOP",
+   "mode": "charter_boat",
+   "db_distance_km": 5.184,
+   "track_km": 4.926,
+   "delta_km": -0.258,
+   "waypoints": 2,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CHTR-SIN-FID",
+   "mode": "charter_boat",
+   "db_distance_km": 11.956,
+   "track_km": 11.685,
+   "delta_km": -0.271,
+   "waypoints": 4,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CHTR-WAL-ORC",
+   "mode": "charter_boat",
+   "db_distance_km": 13.312,
+   "track_km": 17.007,
+   "delta_km": 3.695,
+   "waypoints": 12,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CTY-FID-GUE",
+   "mode": "county_ferry",
+   "db_distance_km": 1.84,
+   "track_km": 1.0,
+   "delta_km": -0.84,
+   "waypoints": 3,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "CTY-GUE-FID",
+   "mode": "county_ferry",
+   "db_distance_km": 1.84,
+   "track_km": 1.0,
+   "delta_km": -0.84,
+   "waypoints": 3,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "WSF-LOP-FID",
+   "mode": "state_ferry",
+   "db_distance_km": 17.404,
+   "track_km": 18.702,
+   "delta_km": 1.298,
+   "waypoints": 39,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "WSF-ORC-FID",
+   "mode": "state_ferry",
+   "db_distance_km": 22.93,
+   "track_km": 23.908,
+   "delta_km": 0.978,
+   "waypoints": 37,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "WSF-SHW-FID",
+   "mode": "state_ferry",
+   "db_distance_km": 21.107,
+   "track_km": 22.883,
+   "delta_km": 1.776,
+   "waypoints": 39,
+   "land_crossings": 0
+  },
+  {
+   "leg_id": "WSF-SJI-FID",
+   "mode": "state_ferry",
+   "db_distance_km": 30.804,
+   "track_km": 30.568,
+   "delta_km": -0.236,
+   "waypoints": 58,
+   "land_crossings": 0
+  }
+ ],
+ "land_crossings": {},
+ "file_bytes": 115719
+}

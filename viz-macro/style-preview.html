@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>archipelago — macro map visual system</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+
+<style>
+/* Page chrome only. Every colour that MEANS something comes from style.js. */
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body {
+  margin: 0; padding: 0 0 80px;
+  background: var(--arch-surface-sunk);
+  color: var(--arch-ink);
+  font-family: var(--arch-font-sans);
+  font-size: 14px; line-height: 1.5;
+}
+header {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--arch-surface); border-bottom: 1px solid var(--arch-border);
+  padding: 14px 24px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap;
+}
+header h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .01em; }
+header .sub { font-size: 12px; color: var(--arch-ink-muted); font-family: var(--arch-font-mono); }
+.spacer { flex: 1; }
+button {
+  font: 500 12px var(--arch-font-sans); padding: 5px 11px; cursor: pointer;
+  background: var(--arch-surface); color: var(--arch-ink);
+  border: 1px solid var(--arch-border); border-radius: 4px;
+}
+button[aria-pressed="true"] { background: var(--arch-ink); color: var(--arch-surface); border-color: var(--arch-ink); }
+
+section { margin: 28px 24px 0; }
+h2 {
+  font-size: 13px; font-weight: 600; margin: 0 0 4px;
+  text-transform: uppercase; letter-spacing: .09em; color: var(--arch-ink);
+}
+h2 .n { font-family: var(--arch-font-mono); color: var(--arch-ink-faint); margin-right: 8px; font-weight: 400; }
+.note { font-size: 12.5px; color: var(--arch-ink-muted); max-width: 76ch; margin: 0 0 14px; }
+.note b { color: var(--arch-ink); font-weight: 600; }
+.panel {
+  background: var(--arch-surface); border: 1px solid var(--arch-border);
+  border-radius: 6px; padding: 16px; overflow: auto;
+}
+.panel--water { background: var(--arch-water); }
+.panel--land  { background: var(--arch-land); }
+.row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.cap {
+  font: 400 10px var(--arch-font-mono); color: var(--arch-ink-muted);
+  text-align: center; display: block; margin-top: 4px; white-space: nowrap;
+}
+.cap b { color: var(--arch-ink); font-weight: 500; }
+.cell { display: flex; flex-direction: column; align-items: center; }
+table { border-collapse: collapse; font-size: 11.5px; width: 100%; }
+th, td { text-align: left; padding: 4px 9px; border-bottom: 1px solid var(--arch-border); }
+th { font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--arch-ink-muted); }
+td.num { font-family: var(--arch-font-mono); font-variant-numeric: tabular-nums; }
+.ok   { color: #137a3b; font-weight: 600; }
+.warn { color: #9a5b00; font-weight: 600; }
+.bad  { color: var(--arch-alert); font-weight: 600; }
+:root[data-theme="dark"] .ok, html.dk .ok { color: #58d98a; }
+:root[data-theme="dark"] .warn, html.dk .warn { color: #ffbe63; }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; border: 1px solid rgba(128,128,128,.45); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.hide { display: none !important; }
+svg { display: block; overflow: visible; }
+.cvd { filter: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>archipelago — macro map visual system</h1>
+  <span class="sub" id="meta">viz-macro/style.js</span>
+  <span class="spacer"></span>
+  <button id="t-light"  aria-pressed="false">Light</button>
+  <button id="t-dark"   aria-pressed="false">Dark</button>
+  <button id="t-system" aria-pressed="true">System</button>
+</header>
+
+<!-- ============================================================ -->
+<section id="s-vessels">
+  <h2><span class="n">1</span>Vessels — mode, heading, selection</h2>
+  <p class="note">
+    Mode is carried by <b>hull silhouette</b>, not by colour. Heading is stated three times: hull
+    asymmetry, the pale bow wedge filling the whole forward end, and a <b>detached chevron off the
+    bow</b> — the cue that survives down to 10&nbsp;px, and the reason the state ferry can afford to be
+    an accurate double-ender. The chevron replaced a forward course line after looking at this page:
+    a hull with a long stick on it reads as a thumbtack, not a boat. Shown over water and over land to
+    prove the halo works on both.
+  </p>
+  <div class="grid2">
+    <div class="panel panel--water"><div class="row" id="v-water"></div></div>
+    <div class="panel panel--land"><div class="row" id="v-land"></div></div>
+  </div>
+
+  <h2 style="margin-top:22px"><span class="n">1b</span>Heading legibility, all 8 points</h2>
+  <p class="note">A state ferry and a charter boat at 45° increments. If heading is readable here it is readable on the chart.</p>
+  <div class="panel panel--water"><div class="row" id="v-head"></div></div>
+
+  <h2 style="margin-top:22px"><span class="n">1c</span>Size ladder — the 14&nbsp;px test</h2>
+  <p class="note">
+    True pixel sizes, no magnification. The brief says <b>legibility at 14&nbsp;px wins over detail</b>.
+    Hull length at scale 1.0 is 19&nbsp;px for the state ferry and 11.6&nbsp;px for a charter boat;
+    the 0.75 column is the honest worst case.
+  </p>
+  <div class="panel panel--water"><div class="row" id="v-size"></div></div>
+
+  <h2 style="margin-top:22px"><span class="n">1d</span>Selected, and with a label tag</h2>
+  <p class="note">
+    Selection adds a ring, a heavier halo, a solid course line and an arrowhead — four changes, only one
+    of which is colour. The tag counter-rotates so it stays horizontal at any heading.
+  </p>
+  <div class="panel panel--water"><div class="row" id="v-sel"></div></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-sites">
+  <h2><span class="n">2</span>Sites — role by silhouette, one accent spent on the terminus</h2>
+  <p class="note">
+    Role is carried entirely by shape and drawn in ink. Only
+    <b>consolidation&nbsp;+&nbsp;distribution</b> — FID-01, the warehouse at Anacortes — takes an accent,
+    because hierarchy should be spent once. It is the only double-ringed mark, the only one with
+    convergence ticks, and the only one with a building in it.
+  </p>
+  <div class="grid2">
+    <div class="panel panel--water"><div class="row" id="site-row"></div></div>
+    <div class="panel panel--water"><div class="row" id="site-sel"></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-terminals">
+  <h2><span class="n">3</span>Terminals — the chart pier, rotated to face open water</h2>
+  <p class="note">
+    A terminal is not a site: it holds no inventory and has no slot master. One infrastructure ink for all
+    four kinds so terminals never compete with vessels. <b>charter_dock is dashed</b> because no charter
+    operator is under contract — the style says "hypothetical" without a word of text.
+  </p>
+  <div class="panel panel--land"><div class="row" id="term-row"></div></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-routes">
+  <h2><span class="n">4</span>Routes — dash first, width second, hue third</h2>
+  <p class="note">
+    Collapse every colour and the six route types are still six route types. Each is drawn with its casing
+    (the halo underneath) so it survives crossing land and crossing another route.
+  </p>
+  <div class="grid2">
+    <div class="panel panel--water"><svg id="route-svg" width="420" height="210"></svg></div>
+    <div class="panel"><svg id="island-svg" width="420" height="210"></svg></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-furniture">
+  <h2><span class="n">5</span>Chart furniture — scale bar and north arrow</h2>
+  <p class="note">
+    The scale bar carries <b>kilometres and nautical miles together</b>. The source data is in km and a
+    mariner quotes nmi; showing one without the other invites exactly the silent unit error this project
+    has already been bitten by once. The north arrow takes no default magnetic declination — the
+    declination at Anacortes is real, time-varying and <b>not sourced anywhere in this project</b>, so the
+    magnetic needle only appears if someone passes a sourced value.
+  </p>
+  <div class="panel"><div class="row" id="furn-row" style="gap:40px"></div></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-elevator">
+  <h2><span class="n">6</span>The elevator — two frames, one declared break</h2>
+  <p class="note">
+    GEO is <b>35,786&nbsp;km</b>; this chart is about <b>50&nbsp;km</b> wide. At the map's own scale the
+    terminus is roughly <b>716 map-widths</b> off the top of the screen, and two of the three legs are not
+    on this hemisphere at all. So the riser rises a fixed number of <b>screen pixels</b> — never a
+    projected distance — and is physically <b>discontinuous</b> at the standard drafting break symbol,
+    with the removed length printed beside it. The real three-leg geometry goes in a second frame that
+    <b>is</b> to scale and says so. Everything off-scale additionally wears the off-scale dash.
+  </p>
+  <div class="grid2">
+    <div class="panel panel--water"><svg id="elev-svg" width="420" height="260"></svg></div>
+    <div class="panel"><svg id="inset-svg" width="420" height="260"></svg></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-context">
+  <h2><span class="n">7</span>Everything together — does the system cohere?</h2>
+  <p class="note">
+    A sketch at roughly chart scale: water, a modelled island and an unmodelled one, routes with casings,
+    boats under way, the terminus at Anacortes with its riser, furniture and legend. Island outlines here
+    are placeholders owned by the geography agent — only the <b>styling</b> is mine.
+  </p>
+  <div class="panel" style="padding:0"><svg id="ctx-svg" width="900" height="520"></svg></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s-cvd">
+  <h2><span class="n">8</span>Colour-vision check — simulated, and measured in-page</h2>
+  <p class="note">
+    Node is not installed, so there is no palette validator to run. Instead the check runs <b>here</b>:
+    the strips below are the real marks under Viénot–Brettel–Mollon dichromat matrices and greyscale, and
+    the table underneath computes WCAG contrast against the water each mark sits on, plus pairwise CIE-Lab
+    separation under each deficiency. See the caveats printed below the table.
+  </p>
+  <div id="cvd-strips"></div>
+  <div class="panel" style="margin-top:16px">
+    <h3 style="font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.07em;color:var(--arch-ink-muted)">Contrast against background</h3>
+    <table id="contrast-table"></table>
+    <h3 style="font-size:12px;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.07em;color:var(--arch-ink-muted)">Closest mode pairs under each deficiency (CIE76 ΔE)</h3>
+    <table id="de-table"></table>
+    <p class="note" id="cvd-caveats" style="margin-top:14px"></p>
+  </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="sim-protan"><feColorMatrix type="matrix" values="
+    0.567 0.433 0 0 0   0.558 0.442 0 0 0   0 0.242 0.758 0 0   0 0 0 1 0"/></filter>
+  <filter id="sim-deutan"><feColorMatrix type="matrix" values="
+    0.625 0.375 0 0 0   0.700 0.300 0 0 0   0 0.300 0.700 0 0   0 0 0 1 0"/></filter>
+  <filter id="sim-tritan"><feColorMatrix type="matrix" values="
+    0.950 0.050 0 0 0   0 0.433 0.567 0 0   0 0.475 0.525 0 0   0 0 0 1 0"/></filter>
+  <filter id="sim-gray"><feColorMatrix type="saturate" values="0"/></filter>
+</defs></svg>
+
+<script type="module">
+import * as S from './style.js';
+
+/* ---------------------------------------------------------------- setup */
+S.injectTokens(document);
+
+const qs = new URLSearchParams(location.search);
+
+/* theme */
+function setTheme(mode) {
+  if (mode === 'system') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', mode);
+  for (const m of ['light', 'dark', 'system'])
+    document.getElementById('t-' + m).setAttribute('aria-pressed', String(m === mode));
+  document.documentElement.classList.toggle('dk', mode === 'dark');
+  requestAnimationFrame(runValidator);
+}
+for (const m of ['light', 'dark', 'system'])
+  document.getElementById('t-' + m).addEventListener('click', () => setTheme(m));
+setTheme(qs.get('theme') || 'system');
+
+/* screenshot helpers: ?only=<section id>, ?zoom=<n> */
+if (qs.get('only')) {
+  const keep = qs.get('only');
+  document.querySelectorAll('section').forEach(s => { if (s.id !== keep) s.classList.add('hide'); });
+}
+if (qs.get('zoom')) {
+  const z = parseFloat(qs.get('zoom'));
+  document.querySelectorAll('section').forEach(s => {
+    s.style.transform = `scale(${z})`; s.style.transformOrigin = 'top left';
+    s.style.width = (100 / z) + '%';
+  });
+}
+
+const svgNS = 'http://www.w3.org/2000/svg';
+/** Wrap one mark in its own little <svg> box with a caption. */
+function cell(markSvg, caption, w = 86, h = 74, cx = null, cy = null) {
+  const d = document.createElement('div');
+  d.className = 'cell';
+  d.innerHTML =
+    `<svg width="${w}" height="${h}"><g transform="translate(${cx ?? w / 2},${cy ?? h / 2})">${markSvg}</g></svg>` +
+    `<span class="cap">${caption}</span>`;
+  return d;
+}
+
+/* ------------------------------------------------------- 1. vessels */
+for (const host of ['v-water', 'v-land']) {
+  const el = document.getElementById(host);
+  for (const mode of S.VESSEL_MODES) {
+    el.appendChild(cell(S.vesselMark(mode, 35, false), `<b>${mode}</b>`));
+  }
+}
+
+/* 1b headings */
+{
+  const el = document.getElementById('v-head');
+  for (const h of [0, 45, 90, 135, 180, 225, 270, 315]) {
+    el.appendChild(cell(S.vesselMark('state_ferry', h, false), `${h}°`, 62, 70));
+  }
+  for (const h of [0, 90, 180, 270]) {
+    el.appendChild(cell(S.vesselMark('charter_boat', h, false), `charter ${h}°`, 62, 70));
+  }
+}
+
+/* 1c size ladder */
+{
+  const el = document.getElementById('v-size');
+  for (const mode of ['state_ferry', 'county_ferry', 'charter_boat', 'barge']) {
+    for (const s of [0.75, 1, 1.4, 2]) {
+      const px = Math.round(({ state_ferry: 19, county_ferry: 13.2, charter_boat: 11.6, barge: 15 })[mode] * s);
+      el.appendChild(cell(S.vesselMark(mode, 30, false, { size: s }),
+        `${mode.split('_')[0]}<br>${px}px`, 60, 76));
+    }
+  }
+}
+
+/* 1d selected + tags */
+{
+  const el = document.getElementById('v-sel');
+  for (const mode of S.VESSEL_MODES) {
+    el.appendChild(cell(S.vesselMark(mode, 20, true), `<b>${mode}</b><br>selected`, 92, 86));
+  }
+  el.appendChild(cell(S.vesselMark('state_ferry', 70, false, { label: 'MV Samish' }),
+    'label tag, hdg 70°', 190, 86, 40, 43));
+  el.appendChild(cell(S.vesselMark('county_ferry', 250, true, { label: 'MV Guemes' }),
+    'tag + selected, hdg 250°', 190, 86, 40, 43));
+}
+
+/* ------------------------------------------------------- 2. sites */
+{
+  const a = document.getElementById('site-row');
+  const b = document.getElementById('site-sel');
+  for (const role of S.SITE_ROLES) {
+    const short = role.replace('consolidation_and_distribution', 'cons + dist').replace(/_/g, ' ');
+    a.appendChild(cell(S.siteMark(role), `<b>${short}</b>`, 108, 78));
+    b.appendChild(cell(S.siteMark(role, { selected: true }), `${short}<br>selected`, 108, 84));
+  }
+  a.appendChild(cell(S.siteMark('consolidation_and_distribution', { label: 'FID-01' }),
+    '<b>with label</b>', 120, 86, 60, 34));
+}
+
+/* ------------------------------------------------------- 3. terminals */
+{
+  const el = document.getElementById('term-row');
+  for (const kind of S.TERMINAL_KINDS) {
+    el.appendChild(cell(S.terminalMark(kind), `<b>${kind}</b>`, 100, 72, 50, 52));
+    el.appendChild(cell(`<g transform="rotate(55)">${S.terminalMark(kind)}</g>`,
+      `rotated 55°`, 86, 72, 43, 52));
+  }
+  el.appendChild(cell(S.terminalMark('state_ferry', { selected: true, label: 'WSF-ANA' }),
+    '<b>selected + label</b>', 120, 80, 60, 48));
+}
+
+/* ------------------------------------------------------- 4. routes */
+{
+  const svg = document.getElementById('route-svg');
+  let y = 18, out = '';
+  for (const mode of S.VESSEL_MODES) {
+    const s = S.routeStyle(mode);
+    const d = `M18,${y} C120,${y - 16} 190,${y + 16} 268,${y}`;
+    out += `<path d="${d}" ${s.casing.attrs}/><path d="${d}" ${s.attrs}/>` +
+           `<text class="arch-label-furniture" x="280" y="${y + 4}">${mode}</text>`;
+    y += 30;
+  }
+  /* a selected route, for comparison */
+  const sel = S.routeStyle('state_ferry', { selected: true });
+  out += `<path d="M18,${y} C120,${y - 14} 190,${y + 14} 268,${y}" ${sel.casing.attrs}/>` +
+         `<path d="M18,${y} C120,${y - 14} 190,${y + 14} 268,${y}" ${sel.attrs}/>` +
+         `<text class="arch-label-furniture" x="280" y="${y + 4}">state_ferry · selected</text>`;
+  svg.innerHTML = out;
+}
+
+/* islands */
+{
+  const svg = document.getElementById('island-svg');
+  const blob = (dx, dy) => `M${dx + 10},${dy + 60} C${dx + 4},${dy + 28} ${dx + 36},${dy + 6} ${dx + 72},${dy + 12} ` +
+    `C${dx + 112},${dy + 18} ${dx + 150},${dy + 4} ${dx + 162},${dy + 34} ` +
+    `C${dx + 172},${dy + 62} ${dx + 136},${dy + 86} ${dx + 96},${dy + 82} ` +
+    `C${dx + 56},${dy + 78} ${dx + 18},${dy + 92} ${dx + 10},${dy + 60} Z`;
+  const m = S.islandStyle(true), u = S.islandStyle(false), w = S.waterStyle();
+  svg.innerHTML =
+    `<rect width="420" height="210" ${w.attrs}/>` +
+    `<path d="${blob(10, 10)}" ${m.attrs}/>` +
+    `<text class="arch-label-land" x="100" y="60" text-anchor="middle">Modelled</text>` +
+    `<text class="arch-label-furniture" x="196" y="52">has a loc.site row</text>` +
+    `<path d="${blob(10, 112)}" ${u.attrs}/>` +
+    `<text class="arch-label-land arch-label-land--minor" x="100" y="162" text-anchor="middle">Unmodelled</text>` +
+    `<text class="arch-label-furniture" x="196" y="155">dotted coast, flatter fill</text>` +
+    `<text class="arch-label-water" x="210" y="200" text-anchor="middle">R O S A R I O   S T R A I T</text>`;
+}
+
+/* ------------------------------------------------------- 5. furniture */
+{
+  const el = document.getElementById('furn-row');
+  const mk = (inner, cap, w, h, tx, ty) => {
+    const d = document.createElement('div'); d.className = 'cell';
+    d.innerHTML = `<svg width="${w}" height="${h}"><g transform="translate(${tx},${ty})">${inner}</g></svg>` +
+                  `<span class="cap">${cap}</span>`;
+    return d;
+  };
+  el.appendChild(mk(S.scaleBar({ metersPerPixel: 60 }), 'scale bar · 60 m/px', 290, 80, 14, 30));
+  el.appendChild(mk(S.scaleBar({ metersPerPixel: 420 }), 'scale bar · 420 m/px', 290, 80, 14, 30));
+  el.appendChild(mk(S.northArrow(), 'north arrow', 76, 80, 38, 42));
+  el.appendChild(mk(S.northArrow({ declinationDeg: 15.5 }), 'with declination (demo only —<br>not a sourced value)', 110, 80, 40, 42));
+}
+
+/* ------------------------------------------------------- 6. elevator */
+{
+  const svg = document.getElementById('elev-svg');
+  const w = S.waterStyle();
+  svg.innerHTML =
+    `<rect width="420" height="260" ${w.attrs}/>` +
+    `<path d="M0,215 C70,198 150,206 230,196 C310,186 380,198 420,190 L420,260 L0,260 Z" ${S.islandStyle(true).attrs}/>` +
+    `<text class="arch-label-land" x="66" y="243">Fidalgo</text>` +
+    `<g transform="translate(150,200)">${S.elevatorRiser({ height: 168 })}</g>` +
+    `<g transform="translate(150,200)">${S.siteMark('consolidation_and_distribution', { label: 'FID-01 Anacortes' })}</g>`;
+}
+{
+  const svg = document.getElementById('inset-svg');
+  svg.innerHTML = `<g transform="translate(8,6)">${S.elevatorInset({ width: 330 })}</g>`;
+  const cap = document.createElement('div');
+  cap.className = 'cap';
+  cap.style.cssText = 'text-align:left;white-space:normal;margin-top:8px;max-width:400px';
+  cap.textContent = S.scaleBreakNote();
+  svg.parentElement.appendChild(cap);
+}
+
+/* ------------------------------------------------------- 7. context */
+{
+  const svg = document.getElementById('ctx-svg');
+  const w = S.waterStyle();
+  const isl = (d, modelled) => `<path d="${d}" ${S.islandStyle(modelled).attrs}/>`;
+  /* placeholder outlines — the geography agent owns the real ones */
+  const orcas = 'M150,60 C210,40 300,46 320,78 C338,108 300,116 286,142 C274,166 236,160 210,150 C178,138 150,120 142,96 C136,78 138,66 150,60 Z';
+  const lopez = 'M230,210 C280,196 318,214 324,248 C330,284 300,320 262,326 C226,332 206,306 208,272 C210,242 214,216 230,210 Z';
+  const cyp   = 'M430,120 C456,110 474,130 472,158 C470,184 450,196 436,188 C420,178 416,138 430,120 Z';
+  const fid   = 'M556,286 C618,266 700,276 726,312 C750,346 726,398 676,408 C624,418 566,398 552,356 C542,324 544,292 556,286 Z';
+  const guemes= 'M576,214 C618,202 668,210 672,236 C676,262 640,274 608,268 C580,262 564,224 576,214 Z';
+
+  const routes = [
+    ['state_ferry',  'M232,120 C340,160 470,250 686,344'],
+    ['state_ferry',  'M266,300 C380,320 520,336 686,346'],
+    ['county_ferry', 'M626,256 C644,286 668,318 684,338'],
+    ['charter_boat', 'M452,156 C520,200 600,270 684,336'],
+    ['charter_boat', 'M330,352 C440,356 560,354 684,348'],
+    ['barge',        'M120,430 C280,424 470,392 682,354'],
+    ['truck',        'M700,374 C716,404 736,418 770,414'],
+  ];
+  let out = `<rect width="900" height="520" ${w.attrs}/>`;
+  out += isl(orcas, true) + isl(lopez, true) + isl(cyp, false) + isl(fid, true) + isl(guemes, true);
+  /* casings first, then strokes — the whole point of routeStyle().casing */
+  for (const [m, d] of routes) out += `<path d="${d}" ${S.routeStyle(m).casing.attrs}/>`;
+  for (const [m, d] of routes) out += `<path d="${d}" ${S.routeStyle(m).attrs}/>`;
+
+  out += `<text class="arch-label-land" x="232" y="104" text-anchor="middle">Orcas</text>`;
+  out += `<text class="arch-label-land" x="266" y="268" text-anchor="middle">Lopez</text>`;
+  out += `<text class="arch-label-land arch-label-land--minor" x="446" y="152" text-anchor="middle">Cypress</text>`;
+  out += `<text class="arch-label-land" x="634" y="382" text-anchor="middle">Fidalgo</text>`;
+  out += `<text class="arch-label-land arch-label-land--minor" x="620" y="238" text-anchor="middle">Guemes</text>`;
+  out += `<text class="arch-label-water" x="430" y="470" text-anchor="middle">R O S A R I O   S T R A I T</text>`;
+
+  /* terminals, sites */
+  out += `<g transform="translate(676,336) rotate(-125)">${S.terminalMark('state_ferry')}</g>`;
+  out += `<g transform="translate(630,258) rotate(160)">${S.terminalMark('county_ferry')}</g>`;
+  out += `<g transform="translate(232,122) rotate(150)">${S.terminalMark('charter_dock')}</g>`;
+
+  out += `<g transform="translate(232,112)">${S.siteMark('collection', { label: 'ORC-01' })}</g>`;
+  out += `<g transform="translate(266,292)">${S.siteMark('collection', { label: 'LOP-01' })}</g>`;
+  out += `<g transform="translate(450,152)">${S.siteMark('origin')}</g>`;
+  out += `<g transform="translate(606,238)">${S.siteMark('manufacture', { label: 'GUE-01' })}</g>`;
+
+  /* the elevator, growing out of the terminus. Placed clear of Guemes so
+     the riser never crosses another island -- a real siting constraint for
+     the page agent, not just a tidy demo. */
+  out += `<g transform="translate(700,346)">${S.elevatorRiser({ height: 250, climberT: 0.5 })}</g>`;
+  out += `<g transform="translate(700,346)">${S.siteMark('consolidation_and_distribution', { label: 'FID-01 · Anacortes' })}</g>`;
+
+  /* boats under way, headings along their legs */
+  out += `<g transform="translate(392,198)">${S.vesselMark('state_ferry', 128)}</g>`;
+  out += `<g transform="translate(500,330)">${S.vesselMark('state_ferry', 94, true, { label: 'MV Samish' })}</g>`;
+  out += `<g transform="translate(652,296)">${S.vesselMark('county_ferry', 148)}</g>`;
+  out += `<g transform="translate(556,232)">${S.vesselMark('charter_boat', 138)}</g>`;
+  out += `<g transform="translate(360,404)">${S.vesselMark('barge', 74)}</g>`;
+  out += `<g transform="translate(742,406)">${S.vesselMark('truck', 72)}</g>`;
+
+  /* furniture + legend */
+  out += `<g transform="translate(262,486)">${S.scaleBar({ metersPerPixel: 58, maxWidth: 150 })}</g>`;
+  out += `<g transform="translate(852,60)">${S.northArrow()}</g>`;
+  out += `<g transform="translate(18,306)"><rect x="-8" y="-16" width="200" height="196" rx="5" ` +
+         `fill="var(--arch-surface)" stroke="var(--arch-border)" opacity="0.94"/>` +
+         `<text x="2" y="0" font-family="var(--arch-font-sans)" font-size="11" font-weight="600" fill="var(--arch-ink)">LEGEND</text>`;
+  let ly = 24;
+  for (const m of ['state_ferry', 'county_ferry', 'charter_boat', 'barge']) { out += S.legendRow('vessel', m, { y: ly }); ly += 25; }
+  for (const r of ['collection', 'manufacture']) { out += S.legendRow('site', r, { y: ly }); ly += 25; }
+  out += `<g transform="translate(20,${ly + 4})">${S.siteMark('consolidation_and_distribution', { size: 0.8 })}</g>` +
+         `<text class="arch-label-site" x="44" y="${ly}">Consolidation +</text>` +
+         `<text class="arch-label-site" x="44" y="${ly + 13}">distribution (terminus)</text>`;
+  out += `</g>`;
+
+  out += `<text class="arch-label-furniture" x="520" y="70" fill="var(--arch-break)">` +
+         `▲ riser not to scale — ${S.SCALE_BREAK.geoAltitudeKm.toLocaleString('en-US')} km removed</text>`;
+  svg.innerHTML = out;
+}
+
+/* ------------------------------------------------------- 8. CVD check */
+const SIMS = [
+  ['none', 'normal trichromat'],
+  ['sim-deutan', 'deuteranopia (~6% of men)'],
+  ['sim-protan', 'protanopia (~2% of men)'],
+  ['sim-tritan', 'tritanopia (rare)'],
+  ['sim-gray', 'greyscale / monochrome print'],
+];
+{
+  const host = document.getElementById('cvd-strips');
+  for (const [filt, name] of SIMS) {
+    const d = document.createElement('div');
+    d.className = 'panel panel--water';
+    d.style.marginBottom = '10px';
+    let inner = '';
+    let x = 44;
+    for (const m of S.VESSEL_MODES) { inner += `<g transform="translate(${x},26)">${S.vesselMark(m, 45)}</g>`; x += 52; }
+    x += 16;
+    for (const r of S.SITE_ROLES) { inner += `<g transform="translate(${x},26)">${S.siteMark(r)}</g>`; x += 44; }
+    x += 16;
+    for (const m of S.VESSEL_MODES) {
+      const s = S.routeStyle(m);
+      inner += `<path d="M${x},12 L${x + 34},40" ${s.casing.attrs}/><path d="M${x},12 L${x + 34},40" ${s.attrs}/>`;
+      x += 40;
+    }
+    d.innerHTML =
+      `<svg width="${x + 20}" height="56" ${filt === 'none' ? '' : `style="filter:url(#${filt})"`}>` +
+      `<text class="arch-label-furniture" x="0" y="30">${name.split(' ')[0]}</text>${inner}</svg>` +
+      `<div class="cap" style="text-align:left;margin-top:6px">${name}</div>`;
+    host.appendChild(d);
+  }
+}
+
+/* ---- the validator: runs in the page, because Node is not installed ---- */
+function hexToRgb(h) {
+  const m = h.replace('#', '');
+  return [0, 2, 4].map(i => parseInt(m.slice(i, i + 2), 16));
+}
+function srgbToLin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function relLum([r, g, b]) { return 0.2126 * srgbToLin(r) + 0.7152 * srgbToLin(g) + 0.0722 * srgbToLin(b); }
+function contrast(a, b) {
+  const [l1, l2] = [relLum(hexToRgb(a)), relLum(hexToRgb(b))].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+const MAT = {
+  none:   [1,0,0, 0,1,0, 0,0,1],
+  deutan: [0.625,0.375,0, 0.700,0.300,0, 0,0.300,0.700],
+  protan: [0.567,0.433,0, 0.558,0.442,0, 0,0.242,0.758],
+  tritan: [0.950,0.050,0, 0,0.433,0.567, 0,0.475,0.525],
+};
+function simulate(hex, key) {
+  const m = MAT[key], [r, g, b] = hexToRgb(hex);
+  const o = [
+    m[0] * r + m[1] * g + m[2] * b,
+    m[3] * r + m[4] * g + m[5] * b,
+    m[6] * r + m[7] * g + m[8] * b,
+  ].map(v => Math.max(0, Math.min(255, v)));
+  return o;
+}
+function rgbToLab(rgb) {
+  let [r, g, b] = rgb.map(srgbToLin);
+  let x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+  let y = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 1.00000;
+  let z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : (7.787 * t + 16 / 116);
+  [x, y, z] = [f(x), f(y), f(z)];
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+function dE76(a, b) {
+  const [l1, a1, b1] = rgbToLab(a), [l2, a2, b2] = rgbToLab(b);
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+}
+
+function runValidator() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+    (!document.documentElement.getAttribute('data-theme') &&
+      matchMedia('(prefers-color-scheme: dark)').matches);
+  const theme = dark ? 'dark' : 'light';
+  const T = S.TOKENS[theme];
+  document.getElementById('meta').textContent =
+    `viz-macro/style.js · validating the ${theme} palette`;
+
+  /* contrast against the surface each mark sits on */
+  /* `kind` matters: a 3:1 threshold is the right test for a MARK against
+     its background, and the wrong test for land against water. A chart's
+     land and water are separated by hue and by the coastline stroke, not
+     by luminance — a paper chart measures about 1.3:1 too. The row is
+     still printed, because hiding a number you have decided not to meet
+     is how a palette quietly rots. */
+  const rows = [];
+  for (const m of S.VESSEL_MODES) {
+    const hex = T['mode-' + m.replace(/_/g, '-')];
+    for (const [bgName, bg] of [['water', T.water], ['land', T.land]]) {
+      rows.push(['mark', m, bgName, hex, bg, contrast(hex, bg)]);
+    }
+  }
+  rows.push(['mark', 'site ink', 'water', T.site, T.water, contrast(T.site, T.water)]);
+  rows.push(['mark', 'terminus ring', 'terminus fill', T['terminus-ring'], T['terminus-fill'], contrast(T['terminus-ring'], T['terminus-fill'])]);
+  rows.push(['mark', 'elevator', 'water', T.elevator, T.water, contrast(T.elevator, T.water)]);
+  rows.push(['mark', 'ink', 'surface', T.ink, T.surface, contrast(T.ink, T.surface)]);
+  rows.push(['mark', 'ink-muted', 'surface', T['ink-muted'], T.surface, contrast(T['ink-muted'], T.surface)]);
+  rows.push(['basemap', 'land', 'water', T.land, T.water, contrast(T.land, T.water)]);
+  rows.push(['basemap', 'coastline', 'water', T.coast, T.water, contrast(T.coast, T.water)]);
+  rows.push(['basemap', 'coastline', 'land', T.coast, T.land, contrast(T.coast, T.land)]);
+
+  const cls = (k, v) => k === 'basemap' ? 'ok' : v >= 3 ? 'ok' : v >= 2 ? 'warn' : 'bad';
+  const verdict = (k, v) => k === 'basemap'
+    ? 'n/a — coastline carries it'
+    : v >= 4.5 ? 'AA text' : v >= 3 ? 'AA non-text' : v >= 2 ? 'thin' : 'FAIL';
+  document.getElementById('contrast-table').innerHTML =
+    '<tr><th>mark</th><th>against</th><th>colours</th><th>ratio</th><th>target 3:1?</th></tr>' +
+    rows.map(([k, a, b, c1, c2, v]) =>
+      `<tr><td>${a}</td><td>${b}</td>` +
+      `<td><span class="sw" style="background:${c1}"></span><span class="sw" style="background:${c2}"></span>` +
+      `<span class="num" style="font-size:10px;color:var(--arch-ink-faint)">${c1} / ${c2}</span></td>` +
+      `<td class="num">${v.toFixed(2)}:1</td><td class="${cls(k, v)}">${verdict(k, v)}</td></tr>`).join('');
+
+  /* closest mode pairs under each deficiency */
+  const hexes = S.VESSEL_MODES.map(m => [m, T['mode-' + m.replace(/_/g, '-')]]);
+  let out = '<tr><th>vision</th><th>closest pair</th><th>ΔE</th><th>2nd closest</th><th>ΔE</th><th>read</th></tr>';
+  for (const key of ['none', 'deutan', 'protan', 'tritan']) {
+    const pairs = [];
+    for (let i = 0; i < hexes.length; i++)
+      for (let j = i + 1; j < hexes.length; j++)
+        pairs.push([hexes[i][0], hexes[j][0],
+          dE76(simulate(hexes[i][1], key), simulate(hexes[j][1], key))]);
+    pairs.sort((a, b) => a[2] - b[2]);
+    const [p1, p2] = pairs;
+    const c = p1[2] >= 25 ? 'ok' : p1[2] >= 12 ? 'warn' : 'bad';
+    const read = p1[2] >= 25 ? 'hue separates them'
+      : p1[2] >= 12 ? 'hue is weak — silhouette + fill carry it'
+      : 'hue is GONE — silhouette + fill are the only channels';
+    out += `<tr><td>${key}</td><td>${p1[0]} / ${p1[1]}</td><td class="num">${p1[2].toFixed(1)}</td>` +
+      `<td>${p2[0]} / ${p2[1]}</td><td class="num">${p2[2].toFixed(1)}</td><td class="${c}">${read}</td></tr>`;
+  }
+  document.getElementById('de-table').innerHTML = out;
+
+  document.getElementById('cvd-caveats').innerHTML =
+    '<b>What this check does not prove.</b> ' +
+    'The dichromat matrices are the Viénot–Brettel–Mollon linear approximation applied in sRGB space, ' +
+    'not in linear light — standard practice for a visual sanity check, and wrong by a few ΔE. ' +
+    'ΔE is CIE76, not CIE2000, so it overstates separation in saturated blues — the state-ferry / ' +
+    'county-ferry pair is exactly where that bias lands, so treat their number as an upper bound. ' +
+    'Anomalous trichromacy (deuteranomaly, the common case) is not simulated at all; only full dichromacy is. ' +
+    'Nothing here tests a real display, a real printer, or a real person. ' +
+    'This is why <b>no mark in this system relies on hue</b>: the greyscale strip above is the one that matters, ' +
+    'and every mark must still be identifiable there.';
+}
+runValidator();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', runValidator);
+</script>
+</body>
+</html>

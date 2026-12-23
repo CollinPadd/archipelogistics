@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    TARGET FRAMEWORK: net10.0, not the net8.0 the handoff plan named.
+
+    Two facts forced this and neither is a design preference:
+      1. Only the .NET 10 runtime is installed on this machine (10.0.5).
+      2. ../../shearline targets net10.0 in all five of its project files.
+
+    archipelago exists to be shearline's system under test, and a net8.0
+    project cannot reference a net10.0 library. Building against net8.0 would
+    have produced something that compiles today and cannot be wired to the
+    harness at all, which is the one thing this project is for.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RootNamespace>Archipelago.Sim</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- No ORM, per the settled decision. Raw SQL against the real schema. -->
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      ADDED 2026-12-23 with the timeline export.
+
+      TravelRun.BuildWorkload and TravelRun.LoadSlots are internal, and
+      Batch.cs carries a note explaining that it made its own types public
+      instead because "Archipelago.Tests has no InternalsVisibleTo and
+      Archipelago.Sim.csproj is not this session's file to edit". It is this
+      session's file, so the gap is closed properly rather than worked around
+      a second time: the workload builder is the thing under test, and a test
+      that rebuilt it would be testing its own copy.
+
+      This grants nothing to anything but the test project.
+    -->
+    <InternalsVisibleTo Include="Archipelago.Tests" />
+  </ItemGroup>
+
+</Project>

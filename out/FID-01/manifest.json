@@ -1,0 +1,21 @@
+{
+ "site_id": "FID-01",
+ "param_sha256_12": "3da2aa4c41b1",
+ "presentation_applied": true,
+ "presentation_factors": {
+  "vertical": 3.0,
+  "aisle": 2.2,
+  "rack": 1.0
+ },
+ "slots": 1728,
+ "operational_slots": 74,
+ "graph_nodes": 138,
+ "graph_edges": 142,
+ "extent_true_m": {
+  "x": 43.7,
+  "y": 15.7,
+  "z": 13.4
+ },
+ "extent_presentation_z_m": 29.4,
+ "validation_problems": []
+}
