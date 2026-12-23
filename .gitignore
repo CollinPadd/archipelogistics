@@ -28,3 +28,6 @@ pgdata/
 # of the same .dll/.exe/.pdb bin/obj already ignores, just at a different
 # path. Reproducible from `dotnet build`; never belongs in the repo.
 out/_batchdriver/
+
+# Blender auto-backup of the previous save.
+*.blend1
