@@ -53,6 +53,20 @@ public static class TimelineRun
     /// <summary>Tolerance for every reconciliation below, in seconds.</summary>
     private const double Eps = 1e-6;
 
+    /// <summary>
+    /// The followed lot's trips are numbered from here, far above any workload
+    /// sequence, so they sort after the background on every tie and can be
+    /// told apart from it without a flag on <see cref="Job"/>.
+    /// </summary>
+    private const long FollowSeq = 1_000_000;
+
+    /// <summary>The kit's duration as params declares it, or null with the reason it is missing.</summary>
+    private sealed record KitTime(double? Seconds, double? KitsPerStationHour, string? Basis, string Note);
+
+    private sealed record FollowResult(
+        List<Job> Trips, long[] WqIds, List<object> Probes, double At,
+        double KitStart, double KitEnd, KitTime Kit, double ShipAt, ChainPlan Plan);
+
     public static int Execute(string[] args)
     {
         var hours = ArgDouble(args, "--hours", 2.0);
@@ -146,21 +160,87 @@ public static class TimelineRun
         var workload = TravelRun.BuildWorkload(p, demand, graph, slotNodes, travel,
             rackSlots, dockSlots, stageSlots, balanceTies: false, candidates);
 
+        var horizonSeconds = hours * 3600.0;
+
         // The scheduler is built here rather than through TravelRun.Run because
         // the trace has to be attached to the CLONE that is actually run. Every
         // other argument is what `travel` and `rules` pass.
-        var sch = new Scheduler(travel, p.ForkliftCount, liftPerCar, p.DockServiceSeconds, rule);
-        foreach (var template in workload)
+        Scheduler RunWith(List<Job> extra)
         {
-            var job = template.CloneFresh();
-            job.Trace = new List<Job.EdgePass>();
-            sch.Submit(job);
+            var s = new Scheduler(travel, p.ForkliftCount, liftPerCar, p.DockServiceSeconds, rule);
+            foreach (var template in workload.Concat(extra))
+            {
+                var job = template.CloneFresh();
+                job.Trace = new List<Job.EdgePass>();
+                s.Submit(job);
+            }
+            s.Run();
+            return s;
         }
-        sch.Run();
 
-        var jobs = sch.Completed.OrderBy(j => j.StartedAt).ThenBy(j => j.Seq).ToList();
-        var horizonSeconds = hours * 3600.0;
-        var drain = jobs.Count == 0 ? 0 : jobs.Max(j => j.FinishedAt);
+        // ------------------------------------- the followed lot
+        //
+        // THE PROCEDURE CHAIN HAD NO CLOCK. It runs against the schema and
+        // writes genuine ledger rows, but the operations compute no path and
+        // no time, so a page that wanted to show "this lot was received, put
+        // away, picked, kitted, shipped" on the plan had nothing to place it
+        // with except invention. So the chain's own forklift moves are driven
+        // through THIS run, as real trips among the background traffic: they
+        // queue at the same doors, wait for the same fleet and ride the same
+        // lift cars, and their times are the model's and nobody else's.
+        //
+        // Dependencies are respected by construction. A putaway cannot start
+        // before its pallet is off the trailer, a pick not before the putaway
+        // lands, the kit not before both picks, the pick to the shipping lane
+        // not before the kit. The run is repeated once per link, each time
+        // adding the next trips at the instant the previous ones finished; in
+        // a discrete-event run a job arriving at t cannot change anything
+        // before t, so the earlier trips must come out IDENTICAL, and that is
+        // checked by exact equality rather than assumed.
+        var plan = PlanChain(cx, tx, site, dockSlots, stageSlots);
+        var followAt = ArgDouble(args, "--follow-at", horizonSeconds * 0.25);
+        var kit = ReadKitSeconds(paramsPath);
+        Job Follow(long n, string type, string refType, string refKey, string item,
+                   string from, string to, double at, string? door = null) =>
+            TravelRun.MakeJob(FollowSeq + n, type, refType, refKey, from, to, at, graph, slotNodes, travel,
+                ' ', candidates, dockDoorSlot: door, item: item);
+        static Job Done(Scheduler s, long seq) => s.Completed.Single(j => j.Seq == seq);
+
+        var extra = new List<Job>
+        {
+            Follow(1, "putaway", "inbound", "FOLLOW-A", "RAW-ALLOY", plan.DoorA, plan.RackA, followAt, plan.DoorA),
+            Follow(2, "putaway", "inbound", "FOLLOW-B", "RAW-COMP", plan.DoorB, plan.RackB, followAt, plan.DoorB),
+        };
+        var s1 = RunWith(extra);
+        extra.Add(Follow(3, "pick", "outbound", "FOLLOW-A", "RAW-ALLOY", plan.RackA, plan.StgA,
+            Done(s1, FollowSeq + 1).FinishedAt));
+        extra.Add(Follow(4, "pick", "outbound", "FOLLOW-B", "RAW-COMP", plan.RackB, plan.StgB,
+            Done(s1, FollowSeq + 2).FinishedAt));
+        var s2 = RunWith(extra);
+        var kitStart = Math.Max(Done(s2, FollowSeq + 3).FinishedAt, Done(s2, FollowSeq + 4).FinishedAt);
+        var kitEnd = kitStart + (kit.Seconds ?? 0);
+        extra.Add(Follow(5, "pick", "outbound", "FOLLOW-K", "FAB-TANK", plan.StgKit, plan.StgShip, kitEnd));
+        var sch = RunWith(extra);
+
+        foreach (var (before, after, upto) in new[] { (s1, s2, 2), (s2, sch, 4) })
+            for (var n = 1; n <= upto; n++)
+            {
+                var a = Done(before, FollowSeq + n);
+                var b = Done(after, FollowSeq + n);
+                if (a.StartedAt != b.StartedAt || a.FinishedAt != b.FinishedAt || a.DockWait != b.DockWait ||
+                    a.TruckWait != b.TruckWait || a.LiftWait != b.LiftWait || a.AisleWait != b.AisleWait)
+                    return Fail(w, $"followed trip {n} moved when a later trip was added: the run is not causal " +
+                                   "and the followed lot's times cannot be trusted");
+            }
+
+        var all = sch.Completed.OrderBy(j => j.StartedAt).ThenBy(j => j.Seq).ToList();
+        var jobs = all.Where(j => j.Seq < FollowSeq).ToList();
+        var followed = all.Where(j => j.Seq >= FollowSeq).OrderBy(j => j.Seq).ToList();
+        var shipAt = followed[^1].FinishedAt;
+        var drain = all.Count == 0 ? 0 : all.Max(j => j.FinishedAt);
+        w.WriteLine($"followed lot      {followed.Count} trips through the same run from t+{F(followAt)} s " +
+                    $"({string.Join(", ", followed.Select(j => $"{j.TaskType} {j.FromSlot}->{j.ToSlot}"))}); " +
+                    $"kit {F(kitStart)}-{F(kitEnd)} s, shipped at {F(shipAt)} s; earlier trips identical on every re-run");
         w.WriteLine($"trips             {jobs.Count} completed " +
                     $"({jobs.Count(j => j.TaskType == "putaway")} putaway, {jobs.Count(j => j.TaskType == "pick")} pick); " +
                     $"last finishes at {F(drain / 3600.0)} h against a {F(hours)} h arrival window");
@@ -172,11 +252,23 @@ public static class TimelineRun
         // have to hold for every single trip, or the waypoints the page draws
         // are not the instants the model computed.
         var worstTail = 0.0; var worstWait = 0.0; var worstHead = 0.0;
-        foreach (var j in jobs)
+        foreach (var j in all)
         {
             var trace = j.Trace ?? throw new InvalidOperationException($"trip {j.Seq} ran untraced");
             if (trace.Count != j.Path.Count)
                 return Fail(w, $"trip {j.Seq} drove {j.Path.Count} edges but traced {trace.Count}");
+
+            // A trip between two positions of ONE staging lane drives no edge:
+            // the lane is one path node. It is still a forklift trip, charged a
+            // truck and both handlings, and that is all it can be charged.
+            if (trace.Count == 0)
+            {
+                var bare = Math.Abs(j.FinishedAt - (j.StartedAt + travel.PickHandling + travel.DropHandling));
+                worstTail = Math.Max(worstTail, bare);
+                if (j.AisleWait + j.LiftWait > 0)
+                    return Fail(w, $"trip {j.Seq} drove no edge but was charged a queue wait");
+                continue;
+            }
 
             // (1) the last edge is left exactly DropHandling before the finish
             var tail = Math.Abs(j.FinishedAt - (trace[^1].ExitSeconds + travel.DropHandling));
@@ -207,7 +299,7 @@ public static class TimelineRun
             }
         }
         w.WriteLine($"trace reconciles  drop-handling residual {worstTail:0.000000} s, " +
-                    $"queue-wait residual {worstWait:0.000000} s over {jobs.Sum(j => j.Trace!.Count)} edge passes");
+                    $"queue-wait residual {worstWait:0.000000} s over {all.Sum(j => j.Trace!.Count)} edge passes");
         if (worstTail > Eps || worstWait > 1e-6)
             return Fail(w, "the trace and the servers disagree about where the time went");
 
@@ -217,11 +309,13 @@ public static class TimelineRun
         {
             var liftService = travel.HoldSeconds(graph.AllEdges.First(TravelModel.IsLift));
             var span = Math.Max(drain, horizonSeconds);
-            foreach (var g in jobs.Where(j => j.ChosenCar != ' ').GroupBy(j => j.ChosenCar))
+            // Over EVERY trip the cars carried, the followed lot's included:
+            // the cars carried them, so they are offered load.
+            foreach (var g in all.Where(j => j.ChosenCar != ' ').GroupBy(j => j.ChosenCar))
                 carLoad[g.Key] = g.Count() * liftService / span;
             foreach (var kv in carLoad.OrderBy(k => k.Key))
                 w.WriteLine($"  VRC{kv.Key} offered load   {kv.Value:0.000} of capacity " +
-                            $"({jobs.Count(j => j.ChosenCar == kv.Key)} traversals over {F(span / 3600.0)} h)");
+                            $"({all.Count(j => j.ChosenCar == kv.Key)} traversals over {F(span / 3600.0)} h)");
         }
 
         // ------------------------------------- what the servers actually did
@@ -362,7 +456,89 @@ public static class TimelineRun
         Exec(cx, tx, "UPDATE wrk.work_q SET status = 'complete' WHERE site_id = @s", ("s", site));
 
         // ------------------------------------- the procedure chain
-        var chain = RunProcedureChain(cx, tx, site, dockSlots, stageSlots, w);
+        var chain = RunProcedureChain(cx, tx, site, plan, w);
+
+        // ------------------------------------- tie the followed trips to the ledger
+        //
+        // Each followed trip is matched to the work-queue row the OPERATION
+        // wrote for the same move, by tran_type and both slots, and the match
+        // has to be exactly one row or the export stops. The page then joins a
+        // trip to its ledger rows on wq_id and nothing else.
+        var followWq = new long[followed.Count];
+        for (var i = 0; i < followed.Count; i++)
+        {
+            var j = followed[i];
+            var ids = new List<long>();
+            using (var cmd = new NpgsqlCommand(
+                @"SELECT DISTINCT wq_id FROM inv.movement
+                   WHERE site_id = @s AND tran_type = @t AND from_slot = @f AND to_slot = @to AND wq_id IS NOT NULL", cx, tx))
+            {
+                cmd.Parameters.AddWithValue("s", site);
+                cmd.Parameters.AddWithValue("t", j.TaskType);
+                cmd.Parameters.AddWithValue("f", j.FromSlot);
+                cmd.Parameters.AddWithValue("to", j.ToSlot);
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) ids.Add(r.GetInt64(0));
+            }
+            if (ids.Count != 1)
+                return Fail(w, $"followed trip {j.TaskType} {j.FromSlot}->{j.ToSlot} matches {ids.Count} ledger work-queue rows, not one");
+            followWq[i] = ids[0];
+        }
+
+        // The operations stamped their work-queue rows with now() and a
+        // placeholder duration. Overwrite them with the model's instants, so
+        // the followed lot is in wrk.work_q exactly as the background is, and
+        // ask the view where each one is at the middle of its trip. A page
+        // that draws the followed lot somewhere else is wrong, and it can tell.
+        for (var i = 0; i < followed.Count; i++)
+            Exec(cx, tx, "UPDATE wrk.work_q SET started_utc = @st, duration_s = @d WHERE wq_id = @id",
+                ("st", anchor.AddSeconds(followed[i].StartedAt)),
+                ("d", Math.Max(1, (int)Math.Round(followed[i].FinishedAt - followed[i].StartedAt))),
+                ("id", followWq[i]));
+        var followProbes = new List<object>();
+        for (var i = 0; i < followed.Count; i++)
+        {
+            var j = followed[i];
+            // At the instant the trip ENTERS ITS LAST EDGE: a time the model
+            // produced and the page did not choose, so the fraction the view
+            // returns is not 0.5 by construction. A trip that drives no edge
+            // (one staging lane) is probed at its midpoint, the only instant
+            // it has.
+            var dur = Math.Max(1, (int)Math.Round(j.FinishedAt - j.StartedAt));
+            var atS = j.Trace!.Count > 0 ? j.Trace[^1].EnterSeconds : j.StartedAt + dur / 2.0;
+            var at = anchor.AddSeconds(atS);
+            Exec(cx, tx,
+                @"UPDATE wrk.work_q SET status = CASE
+                      WHEN started_utc <= @t AND started_utc + (duration_s * interval '1 second') > @t
+                      THEN 'in_progress' ELSE 'complete' END
+                   WHERE site_id = @s", ("t", at), ("s", site));
+            Exec(cx, tx, "DELETE FROM ops.sim_clock");
+            Exec(cx, tx,
+                @"INSERT INTO ops.sim_clock (now_utc, set_by, note)
+                  VALUES (@t, 'sim/timeline', 'followed-lot probe; rolled back with the run')", ("t", at));
+            using var cmd = new NpgsqlCommand(
+                @"SELECT elapsed_fraction, from_x, from_y, from_z, to_x, to_y, to_z
+                    FROM wrk.v_in_flight WHERE wq_id = @id", cx, tx);
+            cmd.Parameters.AddWithValue("id", followWq[i]);
+            using var r = cmd.ExecuteReader();
+            if (!r.Read())
+                return Fail(w, $"wrk.v_in_flight does not return followed trip wq_id {followWq[i]} while it is in flight");
+            var ef = (double)r.GetDecimal(0);
+            followProbes.Add(new
+            {
+                wq_id = followWq[i],
+                at_s = Math.Round(atS, 3),
+                clock_utc = at,
+                elapsed_fraction = ef,
+                x_m = Lerp(r, 1, 4, ef), y_m = Lerp(r, 2, 5, ef), z_m = Lerp(r, 3, 6, ef),
+            });
+        }
+        Exec(cx, tx, "DELETE FROM ops.sim_clock");
+        Exec(cx, tx, "UPDATE wrk.work_q SET status = 'complete' WHERE site_id = @s", ("s", site));
+        w.WriteLine($"followed probes   wrk.v_in_flight returned all {followProbes.Count} followed trips as each entered its last edge " +
+                    $"(wq_id {string.Join(", ", followWq)})");
+
+        var follow = new FollowResult(followed, followWq, followProbes, followAt, kitStart, kitEnd, kit, shipAt, plan);
 
         // ------------------------------------- the oracles, against this state
         var prov01 = Prov.Prov01Violations(cx, tx);
@@ -380,7 +556,7 @@ public static class TimelineRun
         var geometry = LoadGeometry(cx, tx, site);
         var json = Build(site, paramsPath, declared, p, hours, horizonSeconds, drain, anchor,
                          ruleKey, ruleName, zoning, carLoad, graph, slotNodes, travel,
-                         jobs, wqIds, demand, geometry, chain, probes,
+                         jobs, wqIds, demand, geometry, chain, probes, follow,
                          prov01, prov02, ledg01, servers, byKind.Cast<object>().ToList());
 
         var outDir = Path.Combine(SiteParams.RepoRoot(), "out", site);
@@ -445,17 +621,14 @@ public static class TimelineRun
     /// LOCATION, is the one thing this site cannot supply — see the note the
     /// export carries about it.
     /// </summary>
-    private static ChainResult RunProcedureChain(
-        NpgsqlConnection cx, NpgsqlTransaction tx, string site,
-        List<string> dockSlots, List<string> stageSlots, TextWriter w)
-    {
-        const string client = "ORBL";
-        const string actor = "sim/timeline";
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
-        var seamBefore = Seam.Crossings;
-        var steps = new List<object>();
+    /// <summary>Where the chain happens: chosen once, used by the followed trips and by the operations.</summary>
+    private sealed record ChainPlan(
+        int TopFloor, string DoorA, string DoorB, string RackA, string RackB,
+        string StgA, string StgB, string StgKit, string StgShip);
 
+    private static ChainPlan PlanChain(NpgsqlConnection cx, NpgsqlTransaction tx, string site,
+        List<string> dockSlots, List<string> stageSlots)
+    {
         // The highest floor this site has, read from the slot master. On FID-01
         // that is floor 2 and the putaway therefore crosses a lift; on a
         // single-floor site it is floor 1 and the same chain runs with no lift
@@ -470,12 +643,28 @@ public static class TimelineRun
         if (dockSlots.Count == 0 || stageSlots.Count < 4)
             throw new InvalidOperationException($"{site} has no dock door or too few staging positions for a kit");
 
-        var doorA = dockSlots[0];
-        var doorB = dockSlots[Math.Min(1, dockSlots.Count - 1)];
-        var stgA = stageSlots[0];
-        var stgB = stageSlots[1];
-        var stgKit = stageSlots[2];
-        var stgShip = stageSlots[3];
+        return new ChainPlan(topFloor, dockSlots[0], dockSlots[Math.Min(1, dockSlots.Count - 1)],
+            racks[0], racks[1], stageSlots[0], stageSlots[1], stageSlots[2], stageSlots[3]);
+    }
+
+    private static ChainResult RunProcedureChain(
+        NpgsqlConnection cx, NpgsqlTransaction tx, string site, ChainPlan plan, TextWriter w)
+    {
+        const string client = "ORBL";
+        const string actor = "sim/timeline";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+        var seamBefore = Seam.Crossings;
+        var steps = new List<object>();
+
+        var topFloor = plan.TopFloor;
+        var racks = new List<string> { plan.RackA, plan.RackB };
+        var doorA = plan.DoorA;
+        var doorB = plan.DoorB;
+        var stgA = plan.StgA;
+        var stgB = plan.StgB;
+        var stgKit = plan.StgKit;
+        var stgShip = plan.StgShip;
 
         var ordA = $"TL-IN-A-{stamp}";
         var ordB = $"TL-IN-B-{stamp}";
@@ -723,15 +912,18 @@ public static class TimelineRun
         string ruleKey, string ruleName, IReadOnlyDictionary<int, char> zoning,
         IReadOnlyDictionary<char, double> carLoad, PathGraph graph, SlotNodeMap slotNodes,
         TravelModel travel, List<Job> jobs, long[] wqIds, DemandSchedule demand,
-        Geometry geom, ChainResult chain, List<object> probes,
+        Geometry geom, ChainResult chain, List<object> probes, FollowResult follow,
         long prov01, long prov02, long ledg01,
         List<object> servers, List<object> serversByKind)
     {
         var repoRoot = SiteParams.RepoRoot();
         var tasks = new List<object>(jobs.Count);
-        for (var i = 0; i < jobs.Count; i++)
+        for (var i = 0; i < jobs.Count; i++) tasks.Add(TaskJson(jobs[i], wqIds[i]));
+
+        // One serialisation for every trip, so a followed trip and a background
+        // trip cannot drift into two formats the page has to read differently.
+        object TaskJson(Job j, long wqId)
         {
-            var j = jobs[i];
 
             // The node chain the truck actually drove. loc.path_edge stores
             // each corridor once and undirected, so the direction of travel is
@@ -759,10 +951,10 @@ public static class TimelineRun
                     t.Kind, t.Queued ? 1 : 0,
                 });
 
-            tasks.Add(new
+            return new
             {
                 seq = j.Seq,
-                wq_id = wqIds[i],
+                wq_id = wqId,
                 type = j.TaskType,
                 ref_type = j.RefType,
                 refk = j.RefKey,
@@ -782,7 +974,7 @@ public static class TimelineRun
                 lift_service_s = Math.Round(j.LiftService, 3),
                 route,
                 passes,
-            });
+            };
         }
 
         var putaways = jobs.Where(j => j.TaskType == "putaway").ToList();
@@ -888,6 +1080,38 @@ public static class TimelineRun
             lineage = chain.Lineage,
             probes,
 
+            // THE FOLLOWED LOT. The chain's own forklift moves, driven through
+            // the same run as `tasks`, each joined to its ledger rows by wq_id.
+            follow = new
+            {
+                at_s = Math.Round(follow.At, 3),
+                at_basis = "CHOSEN, not data: --follow-at, default a quarter of the horizon. The trailers " +
+                           "carrying RAW-ALLOY and RAW-COMP arrive at both doors at this instant.",
+                doors = new[] { follow.Plan.DoorA, follow.Plan.DoorB },
+                trips = follow.Trips.Select((j, i) => TaskJson(j, follow.WqIds[i])).ToList(),
+                probes = follow.Probes,
+                kit = new
+                {
+                    start_s = Math.Round(follow.KitStart, 3),
+                    end_s = Math.Round(follow.KitEnd, 3),
+                    seconds = follow.Kit.Seconds,
+                    kits_per_station_hour = follow.Kit.KitsPerStationHour,
+                    basis = follow.Kit.Basis,
+                    note = follow.Kit.Note,
+                    slot = follow.Plan.StgKit,
+                },
+                ship = new
+                {
+                    at_s = Math.Round(follow.ShipAt, 3),
+                    slot = follow.Plan.StgShip,
+                    note = "The ship row is written when the pick to the shipping lane lands. Loading the " +
+                           "trailer is not modelled by the travel model, so the ship has an instant and no duration.",
+                },
+                origin_note = "prov.v_origin is a query answered after the components are at zero. It is not an " +
+                              "event and has no time.",
+                causal_reruns = 3,
+            },
+
             notes = new[]
             {
                 "ROLLED BACK. Every row this file reports was written inside one transaction that was " +
@@ -920,6 +1144,13 @@ public static class TimelineRun
                 "ASSUMPTION. Everything in `demand` is unsourced, as params/*.json says. The arrival " +
                 "process is Poisson, which is less bursty than real ferry-fed arrivals, so queueing " +
                 "here is a lower bound on the real site's.",
+
+                "THE FOLLOWED LOT IS REAL TRAFFIC. `follow.trips` are the chain's own forklift moves, run " +
+                "in the same scheduler as `tasks`: they queue at the same doors, wait for the same fleet " +
+                "and ride the same cars, so `tasks` is the background AS PERTURBED BY THEM. `stats` counts " +
+                "`tasks` only; servers, car load and the drain include both. Their start instant is chosen " +
+                "(follow.at_s); everything after it is the model's. The kit's duration is params' " +
+                "kits_per_station_hour, which params marks ASSUMPTION; the kit has no location (see above).",
             },
         };
     }
@@ -978,6 +1209,27 @@ public static class TimelineRun
             map[module] = car[^1];
         }
         return map;
+    }
+
+    /// <summary>
+    /// How long one kit takes at one station, from params' kitting block: one
+    /// kit is 3600 / kits_per_station_hour seconds. Read, not assumed; if the
+    /// block is absent the kit gets no duration and the export says so.
+    /// </summary>
+    private static KitTime ReadKitSeconds(string paramsPath)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(paramsPath));
+        if (doc.RootElement.TryGetProperty("kitting", out var k) &&
+            k.TryGetProperty("kits_per_station_hour", out var rate) &&
+            rate.TryGetDouble(out var perHour) && perHour > 0)
+        {
+            var basis = k.TryGetProperty("kits_per_station_hour_basis", out var b) ? b.GetString() : null;
+            return new KitTime(3600.0 / perHour, perHour, basis,
+                $"one kit at one station = 3600 / kits_per_station_hour = 3600 / {F(perHour)} s, " +
+                $"from params kitting ({basis ?? "no basis given"})");
+        }
+        return new KitTime(null, null, null,
+            "MISSING: params declares no kitting.kits_per_station_hour, so the kit is given no duration");
     }
 
     private static List<string> Slots(NpgsqlConnection cx, NpgsqlTransaction tx, string sql,

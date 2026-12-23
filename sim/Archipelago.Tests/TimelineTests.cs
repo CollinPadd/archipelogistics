@@ -216,6 +216,63 @@ public sealed class TimelineTests
     }
 
     /// <summary>
+    /// THE FOLLOWED LOT RESTS ON THIS. The timeline export drives the procedure
+    /// chain's own moves through the run one dependency at a time, re-running
+    /// with each next trip arriving when the previous one finished. That is
+    /// only sound if a trip arriving at t cannot change anything before t.
+    ///
+    /// Both halves, by exact equality: every trip that finished before the new
+    /// arrival is bit-identical, and so is the trip the new one waited for,
+    /// even though the new one arrives at the very instant it finishes.
+    /// </summary>
+    [Fact]
+    public void A_trip_added_later_does_not_move_anything_before_it()
+    {
+        using var h = new TxHarness();
+        var f = Build(h);
+        var rack = TravelRun.LoadSlots(h.Cx, h.Tx, Site, "s.zone_id NOT IN ('DOCK','STAGE') AND s.floor = 2");
+        var dock = TravelRun.LoadSlots(h.Cx, h.Tx, Site, "s.zone_id = 'DOCK'");
+        var stage = TravelRun.LoadSlots(h.Cx, h.Tx, Site, "s.zone_id = 'STAGE'");
+
+        Scheduler Run(params Job[] extra)
+        {
+            var sch = new Scheduler(f.Travel, f.P.ForkliftCount, liftPerCar: true, f.P.DockServiceSeconds);
+            foreach (var t in f.Workload.Concat(extra)) sch.Submit(t.CloneFresh());
+            sch.Run();
+            return sch;
+        }
+
+        var at = Hours * 3600.0 / 2;
+        var put = TravelRun.MakeJob(1_000_001, "putaway", "inbound", "T-A", dock[0], rack[0], at,
+            f.Graph, f.Slots, f.Travel, ' ', dockDoorSlot: dock[0]);
+        var before = Run();
+        var one = Run(put);
+        var putDone = one.Completed.Single(j => j.Seq == put.Seq);
+        var pick = TravelRun.MakeJob(1_000_002, "pick", "outbound", "T-A", rack[0], stage[0], putDone.FinishedAt,
+            f.Graph, f.Slots, f.Travel, ' ');
+        var two = Run(put, pick);
+
+        var after = one.Completed.ToDictionary(j => j.Seq);
+        var early = before.Completed.Where(j => j.FinishedAt < at).ToList();
+        Assert.NotEmpty(early);
+        foreach (var a in early)
+        {
+            var b = after[a.Seq];
+            Assert.Equal(a.StartedAt, b.StartedAt);
+            Assert.Equal(a.FinishedAt, b.FinishedAt);
+            Assert.Equal(a.LiftWait, b.LiftWait);
+            Assert.Equal(a.DockWait, b.DockWait);
+        }
+
+        var again = two.Completed.Single(j => j.Seq == put.Seq);
+        Assert.Equal(putDone.StartedAt, again.StartedAt);
+        Assert.Equal(putDone.FinishedAt, again.FinishedAt);
+        Assert.Equal(putDone.LiftWait, again.LiftWait);
+        Assert.Equal(putDone.TruckWait, again.TruckWait);
+        Assert.True(two.Completed.Single(j => j.Seq == pick.Seq).StartedAt >= putDone.FinishedAt);
+    }
+
+    /// <summary>
     /// The fleet bound is visible in the trace, which is what makes the plan's
     /// forklift count honest: at no instant may more trips be between their
     /// start and their finish than there are trucks to drive them.

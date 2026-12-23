@@ -627,6 +627,40 @@ LOP-01 at a quarter the scale — 7.4 m of doors against 5.6 m of storage. It is
 the template, not a quirk of site-01**, which is a much stronger argument that the door clustering is a
 generator artefact rather than a real building's layout. That question still needs the owner.
 
+### THE DRILL-DOWN FOLLOWS ONE LOT THROUGH ITS PROCEDURES — 2026-12-23 (later session)
+
+Full write-up in `docs/site-drilldown.md`, section *Following one lot*. In short:
+
+- **The chain had no clock.** `procedure_chain`, `ledger` and `lineage` carried no time and no route, and
+  their `wq_id`s were not in `tasks`. So `TimelineRun.cs` now drives the chain's own five forklift moves
+  through **the same scheduler run** as the background, re-running once per dependency. Earlier trips
+  must come out bit-identical, the exporter checks this, and a new test,
+  `A_trip_added_later_does_not_move_anything_before_it`, states it. Each trip is joined to its ledger
+  rows on `wq_id`, its `wrk.work_q` row is stamped with the model's instants, and `wrk.v_in_flight` is
+  probed at each trip's last-edge entry. Exported as the new `follow` section, which is additive. The
+  contract string is unchanged.
+- **The page** (`viz-macro/index.html`) has a lot picker, ◀ Step / Play / Step ▶, the arrow keys and a
+  new scrub with numbered step ticks. **There was no scrub before, despite the brief.** It also has a
+  numbered caption, the lot in `--follow` (an alias of `--basis-straight`) with other traffic dimmed,
+  a floor that follows the load through the lift hop, and the kit drawn as parents feeding the child
+  from `prov.lineage`. Times that aren't in the data are printed as such: the trailer instant is
+  *chosen* (`--follow-at`), the kit's 600 s is params' `ASSUMPTION`, ship has no duration, and origin
+  has no time.
+- **Cost:** `tasks` is now the background as perturbed by the followed lot. Six trips moved at each
+  site, all after the followed arrival. At FID-01, VRC1 load went from 0.601 to 0.655. No `travel` or
+  `sweep` figure is affected.
+- **Also fixed:** opening a no-warehouse site and then a real one left no plan to draw into.
+- **Seen, not designed:** at FID-01 the RAW-COMP putaway waits **103 s for VRC1** behind the RAW-ALLOY
+  putaway from the same instant, because static zoning sends all of A1 to one car.
+- Verified: invariants 25 blocks / 0 violated, **104 tests passed**, both exports reconcile at 0.000000 s
+  with nothing persisted, followed-lot probe disagreement 2.7e-6. The page was driven in headless Chrome
+  over CDP for both sites and both themes, with no script errors.
+- **Shell gotcha on this desktop:** a VS Code terminal opened before the user-level variables were set
+  has no `ARCHIPELAGO_DSN` (76 tests fail on "not set") and no PostgreSQL `bin` on PATH (psycopg can't
+  find libpq, and `check_invariants.py` says "psycopg not installed"). Restart VS Code, or export both.
+- **Not done:** the video files are still uncommitted, as before. `viz-macro/index.html` also gained a
+  concept-video card (`.story` section) from another writer during this session; it was left as found.
+
 ### THE NETWORK CHART IS INTERACTIVE — clicking a site opens its warehouse, 2026-12-23
 
 Full write-up in `docs/site-drilldown.md`. The short version for a fresh session:

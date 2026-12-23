@@ -288,6 +288,62 @@ ul.feed .d{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space
 .drillempty{padding:16px 14px;font-size:.78rem;color:var(--ink-2);grid-column:1/-1}
 .drillempty strong{color:var(--ink)}
 
+/* ---------------- following one lot ----------------
+   The followed lot has one colour of its own, an alias of an existing token
+   so both themes already carry it. Everything else on the plan dims. */
+:root{--follow:var(--basis-straight)}
+.followbar{margin-bottom:9px;display:flex;flex-direction:column;gap:6px}
+.fbrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.74rem}
+.fbpick{display:inline-flex;gap:6px;align-items:center;font-weight:600;color:var(--ink-2)}
+.fbpick select{font:inherit;font-weight:500;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line-2);border-radius:7px;padding:3px 6px;max-width:300px}
+.fbbtns{display:inline-flex;gap:4px}
+.fbt{margin-left:auto;color:var(--ink-3);font-size:.7rem}
+.fbscrub{position:relative;padding-bottom:13px}
+.fbscrub input{width:100%;margin:0;accent-color:var(--follow)}
+.fbticks{position:absolute;left:0;right:0;bottom:0;height:13px}
+.fbticks button{position:absolute;transform:translateX(-50%);min-width:15px;height:13px;padding:0 3px;
+  border:0;border-radius:4px;font-size:.58rem;line-height:13px;font-weight:700;cursor:pointer;
+  background:var(--surface-3);color:var(--ink-2)}
+.fbticks button.cur{background:var(--follow);color:var(--accent-ink)}
+.fbticks button.done{color:var(--follow)}
+.fcap{margin-bottom:8px;min-height:3.4em;background:var(--surface);border:1px solid var(--line);
+  border-left:4px solid var(--follow);border-radius:8px;padding:7px 10px;font-size:.74rem}
+.fcap:empty{display:none}
+.fcap .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.fcap .num{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;
+  background:var(--follow);color:var(--accent-ink);font-weight:800;font-size:.8rem}
+.fcap .proc{font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:.72rem;color:var(--follow)}
+.fcap .mv{font-weight:600}
+.fcap .st{margin-top:3px;color:var(--ink-2)}
+.fcap .st b{color:var(--ink)}
+.fcap .miss,.fsteps .miss{color:var(--warn);font-weight:600}
+ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in srgb,var(--follow) 7%,var(--surface))}
+.fsteps{border-bottom:1px solid var(--line)}
+.fsteps h3{margin:0;padding:9px 11px 4px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.fsteps .sub{padding:0 11px 7px;font-size:.66rem;color:var(--ink-3)}
+.fsteps ol{list-style:none;margin:0;padding:0}
+.fsteps li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:6px 11px;
+  border-top:1px solid var(--line);font-size:.7rem;cursor:pointer}
+.fsteps li:hover{background:var(--surface-2)}
+.fsteps li .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;
+  border:1.5px solid var(--follow);color:var(--follow);font-weight:800;font-size:.66rem}
+.fsteps li.done .n{background:color-mix(in srgb,var(--follow) 22%,transparent)}
+.fsteps li.cur{background:color-mix(in srgb,var(--follow) 11%,var(--surface))}
+.fsteps li.cur .n{background:var(--follow);color:var(--accent-ink)}
+.fsteps li .p{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:.64rem}
+.fsteps li .w{color:var(--ink-3);font-size:.64rem;margin-left:6px}
+.fsteps li .m{color:var(--ink-2)}
+.fsteps li .lg{margin-top:2px;font-size:.62rem;color:var(--ink-3);line-height:1.45}
+.fsteps li .lg code{font-size:.62rem}
+.fsteps li:not(.cur) .lg{display:none}
+.flineage{padding:9px 11px;border-bottom:1px solid var(--line);font-size:.7rem}
+.flineage:empty{display:none}
+.flineage b{font-size:.67rem;text-transform:uppercase;letter-spacing:.05em}
+.flineage svg{display:block;width:100%;height:auto;margin-top:6px}
+.flineage .dim{color:var(--ink-3)}
+
+
 </style>
 </head>
 <body>
@@ -379,6 +435,24 @@ ul.feed .d{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space
   </div>
   <div class="drillgrid" id="drillGrid">
     <div class="planwrap">
+      <div class="followbar" id="followBar" role="group" aria-label="Follow one lot through its procedures">
+        <div class="fbrow">
+          <label class="fbpick">Follow
+            <select id="fLot" aria-label="Lot to follow"></select>
+          </label>
+          <span class="fbbtns">
+            <button type="button" id="fPrev" title="Previous step (Left arrow)">&#9664; Step</button>
+            <button type="button" id="fPlay" title="Play or pause the site clock">Play</button>
+            <button type="button" id="fNext" title="Next step (Right arrow)">Step &#9654;</button>
+          </span>
+          <span class="fbt mono" id="fT">t+0:00</span>
+        </div>
+        <div class="fbscrub">
+          <input type="range" id="fScrub" min="0" max="1" step="1" value="0" aria-label="Site clock, seconds into the window">
+          <div class="fbticks" id="fTicks" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="fcap" id="fCap" aria-live="polite"></div>
       <div class="planstage">
         <svg class="plan" id="plan" role="img" aria-labelledby="planTitle">
           <title id="planTitle">Plan of the site in true metres, drawn from the slot master and the path graph.</title>
@@ -388,6 +462,7 @@ ul.feed .d{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space
           <g id="pOcc"></g>
           <g id="pDoor"></g>
           <g id="pTruck"></g>
+          <g id="pFollow"></g>
           <g id="pText"></g>
         </svg>
       </div>
@@ -395,6 +470,8 @@ ul.feed .d{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space
       <div class="planscale" id="planScale"></div>
     </div>
     <div class="drillside">
+      <div class="fsteps" id="fSteps"></div>
+      <div class="flineage" id="fLineage"></div>
       <div class="procrow" id="procRow"></div>
       <div class="feedhd"><h3>Work as it happens</h3><span class="chip" id="feedChip">&nbsp;</span></div>
       <ul class="feed" id="feed"></ul>
@@ -1472,7 +1549,9 @@ const TL = Object.create(null);
 const D = {
   id:null, tl:null, floor:1, g:null, open:false,
   miss:Object.create(null), loading:Object.create(null),
-  occ:null, lastT:-1, feedSig:''
+  occ:null, lastT:-1, feedSig:'',
+  /* following one lot */
+  fLot:null, fPin:null, fPinT:0, autoFloor:true, scrubbing:false, lastSpeed:60, gridHTML:''
 };
 const PG = {};
 const Pxy = (x, y) => [x, -y];
@@ -1493,13 +1572,25 @@ async function openSite(id){
   if (D.id !== id) return;              /* another site was clicked while fetching */
   if (D.miss[id]){ renderUnmodelled(s); return; }
 
+  /* the no-warehouse view replaces the grid; put the plan back */
+  if (!document.getElementById('plan')) $('#drillGrid').innerHTML = D.gridHTML;
+
   D.tl = TL[id];
   D.floor = 1;
   D.g = planGeometry(D.tl);
   D.occ = null; D.lastT = -1; D.feedSig = '';
+  D.fLot = null; D.fPin = null; D.autoFloor = true;
   renderSiteShell();
+  renderFollowShell();
   drawPlanStatic();
-  drillTick(true);
+  /* Open on the story: the clock goes to step 1 of the first lot and plays at
+     60x, slow enough to read a caption. The vessels share the clock, so they
+     move with it. Reduced motion stays paused. */
+  const first = FW.steps.find(st => st.t0 != null);
+  if (first){
+    setSiteT(first.t0);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setSpeed(60);
+  } else drillTick(true);
 }
 
 function closeSite(){
@@ -1622,6 +1713,7 @@ function renderSiteShell(){
   $('#drillFloors').querySelectorAll('[data-floor]').forEach(b =>
     b.addEventListener('click', () => {
       D.floor = +b.dataset.floor;
+      D.autoFloor = false;            /* the viewer chose a floor: stop following the load's */
       $('#drillFloors').querySelectorAll('[data-floor]').forEach(x =>
         x.setAttribute('aria-pressed', String(+x.dataset.floor === D.floor)));
       drawPlanStatic(); drillTick(true);
@@ -1666,8 +1758,10 @@ function renderSiteShell(){
   /* the probe self-check: the page marking its own homework against the view */
   const pc = probeCheck(tl);
   const box = $('#probeBox');
-  box.className = 'probebox ' + (pc.ok ? 'pass' : 'fail');
-  box.innerHTML = '<b>' + (pc.ok
+  const fpc = followProbeCheck(tl);
+  const allOk = pc.ok && (!fpc || fpc.ok);
+  box.className = 'probebox ' + (allOk ? 'pass' : 'fail');
+  box.innerHTML = '<b>' + (allOk
       ? 'This replay agrees with the database'
       : 'THIS REPLAY DISAGREES WITH THE DATABASE') + '</b><br>' +
     (tl.probes || []).length + ' probe' + ((tl.probes || []).length === 1 ? '' : 's') +
@@ -1675,6 +1769,13 @@ function renderSiteShell(){
     pc.n + ' in-flight row' + (pc.n === 1 ? '' : 's') + ' compared against this page’s own arithmetic. ' +
     'Worst disagreement in <code>elapsed_fraction</code>: <b>' + (pc.n ? pc.max.toExponential(1) : '—') + '</b>' +
     (pc.n ? '. The column is <code>numeric(6,5)</code>, so about 1e-5 is the stored precision.' : '.') +
+    (function(){
+      const fp = followProbeCheck(tl);
+      if (!fp) return ' <b>Followed lot: not checked</b> &mdash; this export has no <code>follow</code> section.';
+      return '<br>Followed lot: <b>' + fp.n + '</b> of its trips stamped into <code>wrk.work_q</code> and read back ' +
+        'as each entered its last edge; worst disagreement <b>' + (fp.n ? fp.max.toExponential(1) : '—') + '</b>' +
+        (fp.ok ? '.' : ' &mdash; <b>DISAGREES</b>.');
+    })() +
     ' <span class="dim">The view interpolates a straight line between two slots; the plan below draws the ' +
     'routed path over <code>loc.path_edge</code>, which the view does not model. What is checked is the ' +
     'clock arithmetic, which is the part they share.</span>';
@@ -1707,7 +1808,8 @@ function renderSiteShell(){
     ['var(--m-charter)', 'staging lane'],
     ['var(--unverified)', 'lift car'],
     ['var(--m-county)', 'forklift, putaway'],
-    ['var(--m-charter)', 'forklift, pick']
+    ['var(--m-charter)', 'forklift, pick'],
+    ['var(--follow)', 'the followed lot (numbered by step)']
   ].map(kv => '<span><i style="background:' + kv[0] + '"></i>' + kv[1] + '</span>').join('') +
     '<span><i style="background:transparent;border:1.5px solid var(--unverified)"></i>queueing, not moving</span>';
 }
@@ -1730,7 +1832,7 @@ function drawPlanStatic(){
   const g = D.g, tl = D.tl, f = D.floor;
   const svg = $('#plan');
   svg.setAttribute('viewBox', [g.vb.x, g.vb.y, g.vb.w, g.vb.h].map(v => v.toFixed(3)).join(' '));
-  ['Zone', 'Rack', 'Graph', 'Occ', 'Door', 'Truck', 'Text'].forEach(k => {
+  ['Zone', 'Rack', 'Graph', 'Occ', 'Door', 'Truck', 'Follow', 'Text'].forEach(k => {
     PG[k.toLowerCase()] = document.getElementById('p' + k);
     clear(PG[k.toLowerCase()]);
   });
@@ -1820,6 +1922,516 @@ function drawPlanStatic(){
   PG.text.appendChild(bt);
 }
 
+/* ---------------- following one lot through its procedures ----------------
+   The site's ledger says WHAT happened to a lot and in which order; the
+   export's `follow` section says WHEN and BY WHICH ROUTE, because the chain's
+   own forklift moves were driven through the same run as the background
+   traffic and joined to their ledger rows by wq_id. This block only reads
+   those two things. A time, a slot or a quantity that is not in them is
+   printed as missing, never filled in. */
+const FW = { lots:[], steps:[], sig:'', capSig:'', listSig:'' };
+
+const PROC_LABEL = { receipt:'receive', putaway:'putaway', pick:'pick', kit:'kit', ship:'ship', origin:'origin' };
+const nq = v => (+v).toLocaleString('en-US');
+const carOf = id => (String(id).match(/VRC\d+/) || [null])[0];
+
+function ledgerMoves(tl){
+  const moves = [], byKey = new Map();
+  for (const r of tl.ledger || []){
+    const k = r.wq_id != null ? 'w' + r.wq_id : 'm' + r.movement_id;
+    let m = byKey.get(k);
+    if (!m){
+      m = { key:k, wq:r.wq_id, rows:[], tran:r.tran_type.indexOf('kit_') === 0 ? 'kit' : r.tran_type };
+      byKey.set(k, m); moves.push(m);
+    }
+    m.rows.push(r);
+  }
+  for (const m of moves){
+    m.lots = new Set(m.rows.map(r => r.lot_code));
+    const out = m.rows.filter(r => r.qty_delta < 0), inn = m.rows.filter(r => r.qty_delta > 0);
+    m.outIds = out.map(r => r.stored_item_id);       /* stock leaving a stored item */
+    m.inIds = inn.map(r => r.stored_item_id);        /* stock arriving in one */
+    m.from = (m.rows.find(r => r.from_slot) || {}).from_slot || null;
+    m.to = (m.rows.find(r => r.to_slot) || {}).to_slot || null;
+  }
+  return moves;
+}
+
+/* Lots in the order the ledger first names them. */
+function followLots(tl){
+  const seen = new Map();
+  for (const r of tl.ledger || []){
+    if (!r.lot_code || seen.has(r.lot_code)) continue;
+    seen.set(r.lot_code, { lot:r.lot_code, item:r.item_number, first:r });
+  }
+  return [...seen.values()];
+}
+
+/* The numbered steps for one lot. A lot that is consumed by a kit is followed
+   INTO the lot the kit produced - which is what following a load means - and
+   the lineage panel shows the hand-over. */
+function followSteps(tl, lot){
+  const F = tl.follow || null, run = tl.run;
+  const trips = F ? F.trips : [];
+  const byWq = new Map(trips.map(t => [t.wq_id, t]));
+  const chain = tl.procedure_chain || [];
+  const chainFor = name => chain.find(c => c.procedure === name) || null;
+  const steps = [];
+  let cur = lot, kitted = false;
+
+  for (const m of ledgerMoves(tl)){
+    if (!m.lots.has(cur)) continue;
+    const st = { move:m, proc:m.tran, trip:null, t0:null, t1:null, notime:null, lift:null, afterKit:kitted };
+    const row0 = m.rows[0];
+    if (m.tran === 'receipt'){
+      st.trip = trips.find(t => t.dock_door === m.to && t.item === row0.item_number) || null;
+      if (st.trip){
+        st.t0 = st.trip.arrived_s;
+        st.t1 = st.trip.arrived_s + st.trip.dock_wait_s + run.dock_service_s;
+      }
+      st.chain = chainFor('receive');
+    } else if (m.tran === 'putaway' || m.tran === 'pick'){
+      st.trip = byWq.get(m.wq) || null;
+      if (st.trip){
+        const t = st.trip;
+        st.t0 = t.dock_door ? t.arrived_s + t.dock_wait_s + run.dock_service_s : t.arrived_s;
+        st.t1 = t.finished_s;
+        const P = t.passes || [];
+        for (let i = 0; i < P.length; i++){
+          if (P[i][3] !== 'vrc_lift') continue;
+          const a = D.g.nodes[t.route[i]], b = D.g.nodes[t.route[i + 1]];
+          const prevExit = i > 0 ? P[i - 1][2] : t.started_s + run.pick_handling_s;
+          st.lift = { car:carOf(a && a.id) || t.car, from:a && a.floor, to:b && b.floor,
+                      wait:Math.max(0, P[i][1] - prevExit), service:P[i][2] - P[i][1] };
+        }
+      }
+      st.chain = chainFor(kitted ? 'ship' : m.tran);
+    } else if (m.tran === 'kit'){
+      if (F && F.kit){ st.t0 = F.kit.start_s; st.t1 = F.kit.end_s; }
+      st.chain = chainFor('kit');
+      const prod = m.rows.find(r => r.tran_type === 'kit_produce');
+      if (prod && prod.lot_code !== cur) cur = prod.lot_code;
+      kitted = true;
+    } else if (m.tran === 'ship'){
+      if (F && F.ship){ st.t0 = st.t1 = F.ship.at_s; }
+      st.chain = chainFor('ship');
+    } else {
+      st.chain = null;
+    }
+    steps.push(st);
+  }
+  const org = chainFor('origin');
+  if (org){
+    const last = steps[steps.length - 1];
+    steps.push({ move:null, proc:'origin', trip:null, t0:last ? last.t0 : null, t1:last ? last.t1 : null,
+                 notime:(F && F.origin_note) || 'a query, not an event: it has no time', chain:org });
+  }
+  steps.forEach((s, i) => { s.n = i + 1; });
+  return steps;
+}
+
+/* Which step is current at t. Stepping PINS an index so that two steps sharing
+   an instant (the ship and the origin query) can both be shown; playing or
+   scrubbing away from the pinned instant releases it. Origin is reached only
+   by stepping, because it is not an event and has no time to arrive at. */
+function followIndex(t){
+  if (D.fPin != null && Math.abs(t - D.fPinT) < 0.5) return D.fPin;
+  D.fPin = null;
+  let k = -1;
+  FW.steps.forEach((s, i) => { if (s.proc !== 'origin' && s.t0 != null && s.t0 <= t) k = i; });
+  return k;
+}
+
+/* Where the followed load is at t, and what it is doing, in words built only
+   from the trip's own fields. */
+function followState(st, t){
+  const g = D.g, run = D.tl.run, F = D.tl.follow;
+  const at = id => { const s = g.byId.get(id); return s ? { x:s.x, y:s.y, floor:s.floor } : null; };
+  const secs = v => (+v).toFixed(0) + ' s';
+  if (!st){
+    const first = FW.steps[0];
+    const p = first && first.move ? at(first.move.to) : null;
+    return { pos:p, text: first && first.t0 != null
+      ? 'Not here yet: the trailer reaches <b>' + esc(first.move.to) + '</b> at <b>t+' + fmtT(first.t0) +
+        '</b>' + (F ? ' <span class="dim">(an instant chosen for the export, not data)</span>' : '')
+      : '<span class="miss">This export has no time for the first step.</span>' };
+  }
+  const m = st.move, tk = st.trip;
+  if (st.proc === 'origin'){
+    return { pos:at((F && F.ship && F.ship.slot) || (m && m.to)), text:esc(st.chain.detail) +
+      ' <span class="dim">&mdash; ' + esc(String(st.notime).replace(/\.$/, '')) + '.</span>' };
+  }
+  if (st.t0 == null){
+    return { pos:at(m.to || m.from), text:'<span class="miss">No time for this step in the export</span>' +
+      (D.tl.follow ? '' : ' &mdash; it has no <code>follow</code> section; re-run <code>-- timeline</code>.') };
+  }
+  if (st.proc === 'receipt'){
+    const doorFree = tk.arrived_s + tk.dock_wait_s;
+    return { pos:at(m.to), text: t < doorFree
+      ? 'Trailer at <b>' + esc(m.to) + '</b>, queued for the door: <b>' + secs(t - tk.arrived_s) + '</b> of ' + secs(tk.dock_wait_s)
+      : 'Coming off the trailer at <b>' + esc(m.to) + '</b>: ' + secs(Math.min(t, st.t1) - doorFree) + ' of ' +
+        secs(run.dock_service_s) + ' of door time per pallet <span class="dim">(' + (+run.pallets_per_door_hour) +
+        ' pallets/door-h, from params)</span>' };
+  }
+  if (st.proc === 'kit'){
+    const k = F.kit;
+    return { pos:at(k.slot), text:(k.seconds == null
+        ? '<span class="miss">Kit duration missing</span>: ' + esc(k.note)
+        : 'Kitting: <b>' + secs(Math.min(Math.max(t - k.start_s, 0), k.seconds)) + '</b> of ' + secs(k.seconds) +
+          ' <span class="dim">(' + esc(k.note) + ')</span>') +
+      '. <span class="dim">The slot master has no kitting location; this is the STAGE slot the chain kitted into.</span>' };
+  }
+  if (st.proc === 'ship'){
+    return { pos:at(m.from), text:'Shipped from <b>' + esc(m.from) + '</b> at t+' + fmtT(st.t0) +
+      '. <span class="dim">' + esc(F.ship.note) + '</span>' };
+  }
+
+  /* a forklift trip */
+  const P = tk.passes || [];
+  if (t < tk.started_s){
+    return { pos:at(tk.from_slot), text:'Waiting for a forklift at <b>' + esc(tk.from_slot) + '</b>: ' +
+      secs(t - st.t0) + ' of ' + secs(tk.started_s - st.t0) + ' <span class="dim">(fleet of ' + run.fleet + ')</span>' };
+  }
+  if (t >= tk.finished_s){
+    return { pos:at(tk.to_slot), text:'Landed at <b>' + esc(tk.to_slot) + '</b> at t+' + fmtT(tk.finished_s) };
+  }
+  if (!P.length){
+    return { pos:at(t < tk.started_s + run.pick_handling_s ? tk.from_slot : tk.to_slot),
+      text:'Forklift handling only: <b>' + esc(tk.from_slot) + '</b> and <b>' + esc(tk.to_slot) +
+        '</b> are one path node, so the model drives no edge &mdash; ' +
+        run.pick_handling_s + ' s pick + ' + run.drop_handling_s + ' s drop.' };
+  }
+  const pos = truckAt(tk, t, g);
+  let text;
+  if (t < P[0][1]) text = 'Lifting the pallet at <b>' + esc(tk.from_slot) + '</b>: ' + run.pick_handling_s + ' s pick handling';
+  else if (t >= P[P.length - 1][2]) text = 'Setting down at <b>' + esc(tk.to_slot) + '</b>: ' + run.drop_handling_s + ' s drop handling';
+  else {
+    for (let i = 0; i < P.length; i++){
+      const en = P[i][1], ex = P[i][2], kind = P[i][3];
+      if (t >= en && t < ex){
+        if (kind === 'vrc_lift'){
+          const a = g.nodes[tk.route[i]], b = g.nodes[tk.route[i + 1]];
+          text = '<b>Lift hop</b> on <b>' + esc(carOf(a.id) || tk.car) + '</b>, floor ' + a.floor + ' &rarr; ' + b.floor +
+            ': ' + secs(t - en) + ' of ' + secs(ex - en) + ' car service';
+        } else text = 'Driving: <b>' + esc(kind.replace(/_/g, ' ')) + '</b>, edge ' + (i + 1) + ' of ' + P.length;
+        break;
+      }
+      if (i + 1 < P.length && t >= ex && t < P[i + 1][1]){
+        const nk = P[i + 1][3];
+        const what = nk === 'vrc_lift' ? 'the lift car ' + esc(carOf(g.nodes[tk.route[i + 1]].id) || tk.car) : 'a single-width aisle';
+        text = '<b>Queued</b> for ' + what + ': ' + secs(t - ex) + ' of ' + secs(P[i + 1][1] - ex) + ' waited';
+        break;
+      }
+    }
+  }
+  return { pos:pos, text:text || 'Moving', lift:pos && pos.lift };
+}
+
+function setSiteT(t){
+  if (!D.tl) return;
+  const span = Math.max(1, D.tl.run.drain_s);
+  const base = Math.floor(S.simMs / 1000 / span) * span;
+  S.simMs = (base + Math.max(0, Math.min(span - 0.001, t))) * 1000;
+  D.occ = null; D.lastT = -1;
+  $('#clockT').textContent = fmtClock(S.simMs);
+  drawVessels(S.simMs / 60000);
+  drillTick(true);
+}
+
+function goStep(i){
+  if (!FW.steps.length) return;
+  i = Math.max(0, Math.min(FW.steps.length - 1, i));
+  const st = FW.steps[i];
+  if (st.t0 == null) return;
+  if (S.speed) D.lastSpeed = S.speed;
+  setSpeed(0);
+  D.autoFloor = true;
+  D.fPin = i; D.fPinT = st.t0;
+  setSiteT(st.t0);
+}
+
+function chooseLot(lot){
+  D.fLot = lot || null;
+  FW.steps = D.fLot ? followSteps(D.tl, D.fLot) : [];
+  FW.listSig = ''; FW.capSig = '';
+  D.fPin = null; D.autoFloor = true;
+  D.tl._events = null; D.feedSig = '';
+  renderFollowTicks();
+  drillTick(true);
+}
+
+/* The lot picker, filled from the ledger. */
+function renderFollowShell(){
+  const tl = D.tl;
+  FW.lots = followLots(tl);
+  const sel = $('#fLot');
+  sel.innerHTML = FW.lots.map(l => {
+    const r = l.first;
+    const where = r.tran_type === 'receipt' ? ' into ' + r.to_slot : r.tran_type === 'kit_produce' ? ' made by the kit' : '';
+    return '<option value="' + esc(l.lot) + '">' + esc(l.item + ' · ' + l.lot + where) + '</option>';
+  }).join('') + '<option value="">Nothing — all traffic at full strength</option>';
+  if (D.fLot == null && FW.lots.length) D.fLot = FW.lots[0].lot;
+  sel.value = D.fLot || '';
+  $('#fScrub').max = String(Math.ceil(tl.run.drain_s));
+  FW.steps = D.fLot ? followSteps(tl, D.fLot) : [];
+  FW.listSig = ''; FW.capSig = '';
+  renderFollowTicks();
+}
+
+/* One numbered tick per timed step on the scrub. Ticks that would overlap are
+   pushed apart to stay clickable; each one's title carries its true time. */
+function renderFollowTicks(){
+  const box = $('#fTicks'); if (!box) return;
+  const span = Math.max(1, D.tl.run.drain_s);
+  let last = -10;
+  box.innerHTML = FW.steps.filter(s => s.t0 != null && s.proc !== 'origin').map(s => {
+    let pc = s.t0 / span * 100;
+    if (pc < last + 2.6) pc = last + 2.6;
+    last = pc;
+    return '<button type="button" data-fstep="' + (s.n - 1) + '" style="left:' + pc.toFixed(2) + '%" title="Step ' + s.n +
+      ', ' + PROC_LABEL[s.proc] + ', at t+' + fmtT(s.t0) + '">' + s.n + '</button>';
+  }).join('');
+}
+
+function fmtRow(r){
+  const sign = r.qty_delta > 0 ? '+' : '−';
+  const where = r.from_slot && r.to_slot ? r.from_slot + ' → ' + r.to_slot : (r.to_slot ? 'to ' + r.to_slot : r.from_slot ? 'from ' + r.from_slot : 'no slot');
+  return '<code>#' + r.movement_id + '</code> ' + esc(r.tran_type) + ' ' + sign + nq(Math.abs(r.qty_delta)) + ' ' +
+    esc(r.uom || '') + ' ' + esc(r.lot_code || '') + ' · ' + esc(where) + ' · stored item ' + r.stored_item_id +
+    (r.reason_code ? ' · ' + esc(r.reason_code) : '') + (r.order_number ? ' · ' + esc(r.order_number) : '');
+}
+
+function stepTitle(st){
+  if (st.proc === 'origin') return 'Where it came from';
+  const m = st.move;
+  if (st.proc === 'receipt') return 'at ' + m.to;
+  if (st.proc === 'kit') return m.rows.filter(r => r.qty_delta < 0).map(r => r.from_slot).join(' + ') + ' → ' + m.to;
+  if (st.proc === 'ship') return 'from ' + m.from;
+  return m.from + ' → ' + m.to;
+}
+
+function renderFollowList(idx, t){
+  const box = $('#fSteps'); if (!box) return;
+  const tl = D.tl;
+  if (!D.fLot){ box.innerHTML = ''; return; }
+  const sig = D.fLot + '|' + idx;
+  if (sig === FW.listSig) return;
+  FW.listSig = sig;
+  const lot = FW.lots.find(l => l.lot === D.fLot);
+  const head = '<h3>Following ' + esc(lot ? lot.item : '') + ' &middot; ' + esc(D.fLot) + '</h3>' +
+    '<div class="sub">' + (tl.follow
+      ? 'Each step is <code>inv.movement</code> rows the operations wrote, placed on the clock by the same trip in the ' +
+        'travel model (joined on <code>wq_id</code>). The trailers arrive at t+' + fmtT(tl.follow.at_s) +
+        ', which the export chose; everything after it is the model.'
+      : '<span class="miss">This export has no <code>follow</code> section, so no step has a time.</span> ' +
+        'Re-run <code>-- timeline</code>; the ledger order below is still real.') + '</div>';
+  box.innerHTML = head + '<ol>' + FW.steps.map((st, i) => {
+    const cls = i === idx ? 'cur' : i < idx ? 'done' : '';
+    const when = st.proc === 'origin' ? 'no time'
+      : st.t0 == null ? '<span class="miss">time missing</span>'
+      : st.t0 === st.t1 ? 't+' + fmtT(st.t0) : 't+' + fmtT(st.t0) + '–' + fmtT(st.t1);
+    const lift = st.lift ? '<div class="m">lift hop on ' + esc(st.lift.car) + ', floor ' + st.lift.from + ' &rarr; ' +
+      st.lift.to + ' &middot; waited ' + st.lift.wait.toFixed(0) + ' s, ' + st.lift.service.toFixed(1) + ' s on the car</div>' : '';
+    const rows = st.move ? st.move.rows.map(fmtRow).join('<br>') : '';
+    const wq = st.move && st.move.wq != null ? '<br><code>wrk.work_q</code> ' + st.move.wq +
+      (st.trip ? ' &middot; travel-model trip seq ' + st.trip.seq : '') : '';
+    const ch = st.chain ? '<br><b>procedure_chain step ' + st.chain.step + '</b> &mdash; ' + esc(st.chain.detail) : '';
+    const label = st.proc === 'pick' && st.afterKit ? 'pick to the shipping lane' : PROC_LABEL[st.proc] || st.proc;
+    return '<li class="' + cls + '" data-fstep="' + i + '"><span class="n">' + st.n + '</span><div>' +
+      '<span class="p p-' + (PROC_LABEL[st.proc] || '') + '">' + esc(label) + '</span><span class="w">' + when + '</span>' +
+      '<div class="m mono">' + esc(stepTitle(st)) + '</div>' + lift +
+      '<div class="lg">' + rows + wq + ch + '</div></div></li>';
+  }).join('') + '</ol>';
+}
+
+/* prov.lineage for the step on screen. For the kit, the parents are drawn
+   feeding the child, so the transformation is visible and not a relabel. */
+function renderLineage(st){
+  const box = $('#fLineage'); if (!box) return;
+  if (!st || !st.move){ box.innerHTML = ''; return; }
+  const tl = D.tl, m = st.move;
+  const si = new Map();
+  for (const r of tl.ledger) if (!si.has(r.stored_item_id) || r.qty_delta > 0)
+    si.set(r.stored_item_id, r);
+  const edges = (tl.lineage || []).filter(e => m.inIds.indexOf(e.child) >= 0 &&
+    (e.parent == null ? m.tran === 'receipt' : m.outIds.indexOf(e.parent) >= 0));
+  const name = id => { const r = si.get(id); return r ? r.item_number + ' ' + r.lot_code : 'stored item ' + id; };
+  const list = edges.length
+    ? edges.map(e => '<div><code>prov.lineage ' + e.lineage_id + '</code> ' +
+        (e.parent == null ? '<span class="dim">no parent (a root: it entered at a receipt)</span>' : 'stored item ' + e.parent) +
+        ' &rarr; stored item ' + e.child + ' &middot; <b>' + esc(e.relation) + '</b> ' + nq(e.qty) + '</div>').join('')
+    : '<div class="miss">No prov.lineage edge in the export joins this step\'s stored items.</div>';
+
+  let svg = '';
+  if (m.tran === 'kit' && edges.length){
+    const parents = edges.filter(e => e.parent != null);
+    const child = edges[0].child;
+    const H = 10 + parents.length * 34, W = 320, cy = H / 2;
+    const cr = si.get(child);
+    svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kit lineage: parents feeding the child">' +
+      parents.map((e, i) => {
+        const y = 22 + i * 34 - 2, r = si.get(e.parent);
+        return '<path d="M128 ' + y + ' C 170 ' + y + ', 170 ' + cy + ', 206 ' + cy + '" fill="none" stroke="var(--follow)" stroke-width="2"/>' +
+          '<rect x="2" y="' + (y - 13) + '" width="126" height="26" rx="5" fill="var(--surface-2)" stroke="var(--line-2)"/>' +
+          '<text x="8" y="' + (y - 1) + '" font-size="9.5" fill="var(--ink)" font-weight="700">' + esc(r ? r.item_number : '?') + '</text>' +
+          '<text x="8" y="' + (y + 9) + '" font-size="8.5" fill="var(--ink-2)">' + nq(e.qty) + ' ' + esc(r ? r.uom : '') + ' · item ' + e.parent + '</text>';
+      }).join('') +
+      '<rect x="206" y="' + (cy - 15) + '" width="112" height="30" rx="5" fill="var(--follow)"/>' +
+      '<text x="212" y="' + (cy - 2) + '" font-size="9.5" fill="var(--accent-ink)" font-weight="800">' + esc(cr ? cr.item_number : '?') + '</text>' +
+      '<text x="212" y="' + (cy + 10) + '" font-size="8.5" fill="var(--accent-ink)">' + (cr ? nq(cr.qty_delta) + ' ' + esc(cr.uom) : '') + ' · item ' + child + '</text>' +
+      '</svg>';
+  }
+  box.innerHTML = '<b>Lineage at this step</b> <span class="dim">&mdash; from <code>prov.lineage</code></span>' + svg + list;
+}
+
+function renderCaption(st, idx, state){
+  const cap = $('#fCap'); if (!cap) return;
+  if (!D.fLot){ cap.innerHTML = ''; FW.capSig = ''; return; }
+  let h;
+  if (!st) h = '<div class="h"><span class="num">&middot;</span><span class="proc">before step 1</span></div>';
+  else {
+    const label = st.proc === 'pick' && st.afterKit ? 'pick to lane' : PROC_LABEL[st.proc];
+    const lot = st.move ? st.move.rows.find(r => r.qty_delta > 0) || st.move.rows[0] : null;
+    h = '<div class="h"><span class="num">' + st.n + '</span><span class="proc">' + esc(label) + '</span>' +
+      (lot ? '<span class="mv">' + esc(lot.item_number) + ' ' + nq(Math.abs(lot.qty_delta)) + ' ' + esc(lot.uom) + '</span>' : '') +
+      '<span class="mono">' + esc(stepTitle(st)) + '</span>' +
+      (st.lift ? '<span class="dim">floor ' + st.lift.from + ' &rarr; ' + st.lift.to + ' via ' + esc(st.lift.car) + '</span>' : '') +
+      '</div>';
+  }
+  const html = h + '<div class="st">' + state.text + '</div>';
+  if (html === FW.capSig) return;
+  FW.capSig = html;
+  cap.innerHTML = html;
+}
+
+/* The followed load on the plan: its route for this step, where it came from
+   and where it is going, the load itself, numbered, and for the kit the
+   parent slots feeding the child slot. */
+function drawFollow(st, state, t){
+  const g = D.g, f = D.floor, L = PG.follow;
+  clear(L);
+  /* sized off the SMALLER measured pitch: at LOP-01 the face-to-face spacing is
+     4.5 m against a 1.2 m pallet pitch, and marks sized off it swamp the plan */
+  const ry = Math.min(g.pitchX, g.pitchY);
+  const slotP = id => { const s = g.byId.get(id); return s && s.floor === f ? Pxy(s.x, s.y) : null; };
+  const label = (p, txt, dy) => {
+    const tx = el('text', { x:p[0].toFixed(3), y:(p[1] + dy).toFixed(3), 'font-size':(ry * 0.8).toFixed(3),
+      fill:'var(--follow)', 'text-anchor':'middle', 'font-weight':'700', stroke:'var(--halo)',
+      'stroke-width':(ry * 0.22).toFixed(3), 'paint-order':'stroke' });
+    tx.textContent = txt; L.appendChild(tx);
+  };
+  if (st && st.trip && (st.proc === 'putaway' || st.proc === 'pick')){
+    const R = st.trip.route || [];
+    for (let i = 0; i + 1 < R.length; i++){
+      const a = g.nodes[R[i]], b = g.nodes[R[i + 1]];
+      if (!a || !b || a.floor !== f || b.floor !== f) continue;
+      const p = Pxy(a.x, a.y), q = Pxy(b.x, b.y);
+      L.appendChild(el('line', { x1:p[0], y1:p[1], x2:q[0], y2:q[1], stroke:'var(--follow)',
+        'stroke-width':(ry * 0.26).toFixed(3), 'stroke-linecap':'round', opacity:'0.55',
+        'stroke-dasharray':(ry * 0.7).toFixed(2) + ' ' + (ry * 0.45).toFixed(2) }));
+    }
+    /* the lift car this step rides, ringed on whichever floor is shown */
+    if (st.lift) for (const n of g.nodes){
+      if (n.kind !== 'vrc' || n.floor !== f || carOf(n.id) !== st.lift.car) continue;
+      const p = Pxy(n.x, n.y);
+      L.appendChild(el('rect', { x:(p[0] - 1.3).toFixed(3), y:(p[1] - 1.3).toFixed(3), width:'2.6', height:'2.6',
+        rx:'0.4', fill:'none', stroke:'var(--follow)', 'stroke-width':(ry * 0.2).toFixed(3) }));
+      label(p, (f === st.lift.from ? '▲ to floor ' + st.lift.to : '▼ from floor ' + st.lift.from), -1.9);
+    }
+  }
+  if (st && st.move && st.proc !== 'origin'){
+    const m = st.move;
+    if (st.proc === 'kit'){
+      const tp = slotP(m.to);
+      m.rows.filter(r => r.qty_delta < 0).forEach((r, k) => {
+        const fp = slotP(r.from_slot);
+        if (!fp || !tp) return;
+        /* the slots are a metre apart, so each parent is named above its own slot */
+        label(fp, r.item_number + ' ' + nq(Math.abs(r.qty_delta)) + ' ' + (r.uom || ''), -(1.5 + k * 1.05) * ry);
+        L.appendChild(el('line', { x1:fp[0], y1:fp[1], x2:tp[0], y2:tp[1], stroke:'var(--follow)',
+          'stroke-width':(ry * 0.2).toFixed(3), opacity:'0.9' }));
+        L.appendChild(el('circle', { cx:fp[0], cy:fp[1], r:(ry * 0.45).toFixed(3), fill:'var(--surface)',
+          stroke:'var(--follow)', 'stroke-width':(ry * 0.16).toFixed(3) }));
+      });
+      const prod = m.rows.find(r => r.tran_type === 'kit_produce');
+      if (prod && tp) label(tp, '= ' + prod.item_number + ' ' + nq(prod.qty_delta) + ' ' + (prod.uom || ''), 2.1 * ry);
+    } else {
+      for (const [id, filled] of [[m.from, false], [m.to, true]]){
+        const p = id && slotP(id);
+        if (!p) continue;
+        L.appendChild(el('circle', { cx:p[0], cy:p[1], r:(ry * 0.95).toFixed(3), fill:'none',
+          stroke:'var(--follow)', 'stroke-width':(ry * (filled ? 0.22 : 0.12)).toFixed(3),
+          'stroke-dasharray': filled ? 'none' : (ry * 0.3).toFixed(2) }));
+      }
+    }
+  }
+  const pos = state.pos;
+  if (!pos || pos.floor !== f) return;
+  const p = Pxy(pos.x, pos.y), s = ry * 1.3;
+  const box = el('rect', { x:(p[0] - s / 2).toFixed(3), y:(p[1] - s / 2).toFixed(3), width:s.toFixed(3), height:s.toFixed(3),
+    rx:(s * 0.18).toFixed(3), fill:'var(--follow)', stroke:'var(--halo)', 'stroke-width':(ry * 0.18).toFixed(3) });
+  const ttl = el('title'); ttl.textContent = 'The followed lot, ' + D.fLot; box.appendChild(ttl);
+  L.appendChild(box);
+  const num = el('text', { x:p[0].toFixed(3), y:(p[1] + s * 0.33).toFixed(3), 'font-size':(s * 0.85).toFixed(3),
+    fill:'var(--accent-ink)', 'text-anchor':'middle', 'font-weight':'800' });
+  num.textContent = st ? String(st.n) : '·';
+  L.appendChild(num);
+}
+
+/* The followed lot's own trips. Followed trips of OTHER lots stay in the
+   background like any other traffic. */
+function followWqs(){
+  const s = new Set();
+  for (const st of FW.steps) if (st.trip) s.add(st.trip.wq_id);
+  return s;
+}
+
+function followProbeCheck(tl){
+  const F = tl.follow; if (!F) return null;
+  const byWq = new Map(F.trips.map(t => [t.wq_id, t]));
+  let max = 0, n = 0;
+  for (const pr of F.probes || []){
+    const tk = byWq.get(pr.wq_id); if (!tk) continue;
+    max = Math.max(max, Math.abs((pr.at_s - tk.started_s) / tk.duration_s - pr.elapsed_fraction));
+    n++;
+  }
+  return { n:n, max:max, ok:n > 0 && max < 1e-4 };
+}
+
+function wireFollow(){
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('#fPrev, #fNext, #fPlay, [data-fstep]');
+    if (!b || !D.open || !D.tl) return;
+    if (b.id === 'fPlay'){
+      if (S.speed){ D.lastSpeed = S.speed; setSpeed(0); }
+      else { D.fPin = null; setSpeed(D.lastSpeed || 60); }
+      drillTick(true);
+      return;
+    }
+    const cur = followIndex(timelineT());
+    if (b.id === 'fPrev') goStep(cur <= 0 ? 0 : cur - 1);
+    else if (b.id === 'fNext') goStep(cur + 1);
+    else goStep(+b.dataset.fstep);
+  });
+  document.addEventListener('input', ev => {
+    if (ev.target.id !== 'fScrub' || !D.tl) return;
+    D.scrubbing = true; D.fPin = null;
+    setSiteT(+ev.target.value);
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target.id === 'fScrub') D.scrubbing = false;
+    if (ev.target.id === 'fLot' && D.tl) chooseLot(ev.target.value);
+  });
+  document.addEventListener('keydown', ev => {
+    if (!D.open || !D.tl || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    ev.preventDefault();
+    const cur = followIndex(timelineT());
+    goStep(ev.key === 'ArrowLeft' ? Math.max(0, cur - 1) : cur + 1);
+  });
+}
+
 /* ---------------- the replay ----------------
    The site window is shorter than the chart's day, so it loops. The loop is
    over the DRAIN and not the arrival window: at these parameters the last
@@ -1846,7 +2458,7 @@ function buildOccupancy(tl){
   for (const t of tl.tasks)
     if (t.type === 'pick') count.set(t.from_slot, (count.get(t.from_slot) || 0) + 1);
 
-  for (const t of tl.tasks){
+  for (const t of tl.tasks.concat(tl.follow ? tl.follow.trips : [])){
     if (t.type === 'putaway') ev.push([t.finished_s, t.to_slot, 1]);
     else { ev.push([t.started_s, t.from_slot, -1]); ev.push([t.finished_s, t.to_slot, 1]); }
   }
@@ -1858,6 +2470,17 @@ function drillTick(force){
   if (!D.open || !D.tl || !D.g) return;
   const tl = D.tl, g = D.g, t = timelineT();
   if (!force && Math.abs(t - D.lastT) < 0.05) return;
+
+  /* the followed lot first: it may move the plan to another floor */
+  const fIdx = D.fLot ? followIndex(t) : -1;
+  const fStep = fIdx >= 0 ? FW.steps[fIdx] : null;
+  const fState = D.fLot ? followState(fStep, t) : null;
+  if (fState && fState.pos && D.autoFloor && fState.pos.floor !== D.floor && g.floors.indexOf(fState.pos.floor) >= 0){
+    D.floor = fState.pos.floor;
+    $('#drillFloors').querySelectorAll('[data-floor]').forEach(x =>
+      x.setAttribute('aria-pressed', String(+x.dataset.floor === D.floor)));
+    drawPlanStatic();
+  }
 
   /* occupancy is replayed forward and rebuilt on a loop rather than wound back */
   if (!D.occ || t < D.lastT) D.occ = buildOccupancy(tl);
@@ -1891,7 +2514,7 @@ function drillTick(force){
   const hold = tl.run.dock_service_s;
   if (D.floor === g.ground && hold > 0){
     const busy = new Set();
-    for (const tk of tl.tasks){
+    for (const tk of tl.tasks.concat(tl.follow ? tl.follow.trips : [])){
       if (!tk.dock_door) continue;
       const a = tk.arrived_s + tk.dock_wait_s;
       if (t >= a && t < a + hold) busy.add(tk.dock_door);
@@ -1909,9 +2532,15 @@ function drillTick(force){
 
   /* --- forklifts --- */
   clear(PG.truck);
+  /* other traffic stays visible but steps back while a lot is followed */
+  PG.truck.setAttribute('opacity', D.fLot ? '0.3' : '1');
+  PG.occ.setAttribute('opacity', D.fLot ? '0.55' : '1');
+  PG.door.setAttribute('opacity', D.fLot ? '0.55' : '1');
+  const mine = D.fLot ? followWqs() : new Set();
   let moving = 0, queued = 0, onLift = 0;
-  for (const tk of tl.tasks){
+  for (const tk of tl.tasks.concat(tl.follow ? tl.follow.trips : [])){
     if (t < tk.started_s || t >= tk.finished_s) continue;
+    if (mine.has(tk.wq_id)) continue;     /* drawn by the follow layer */
     const pos = truckAt(tk, t, g);
     if (!pos) continue;
     if (pos.lift) onLift++;
@@ -1933,6 +2562,25 @@ function drillTick(force){
 
   renderProcRow(tl, t, moving, queued, onLift);
   renderFeed(tl, t);
+
+  /* --- the followed lot --- */
+  if (D.fLot){
+    drawFollow(fStep, fState, t);
+  } else clear(PG.follow);
+  renderCaption(fStep, fIdx, fState || { text:'' });
+  renderFollowList(fIdx, t);
+  renderLineage(fStep);
+  const tb = $('#fTicks');
+  if (tb) tb.querySelectorAll('[data-fstep]').forEach(b => {
+    const i = +b.dataset.fstep;
+    b.className = i === fIdx ? 'cur' : i < fIdx ? 'done' : '';
+  });
+  const sc = $('#fScrub');
+  if (sc && !D.scrubbing && Math.abs(+sc.value - t) >= 1) sc.value = String(Math.round(t));
+  const ft = $('#fT');
+  if (ft) ft.textContent = 't+' + fmtT(t) + ' of ' + fmtT(tl.run.drain_s) + (S.speed ? ' · ' + S.speed + '×' : ' · paused');
+  const pb = $('#fPlay');
+  if (pb) pb.textContent = S.speed ? 'Pause' : 'Play';
 }
 
 /* Where one trip is at one instant, from its own traced edge passes. A gap
@@ -2009,7 +2657,7 @@ function renderFeed(tl, t){
   if (sig === D.feedSig) return;
   D.feedSig = sig;
   $('#feed').innerHTML = show.length
-    ? show.map(e => '<li><span class="t mono">' + fmtT(e.t) + '</span>' +
+    ? show.map(e => '<li' + (e.f ? ' class="fol"' : '') + '><span class="t mono">' + fmtT(e.t) + '</span>' +
         '<span class="p p-' + e.p + '">' + e.p + '</span>' +
         '<span class="d mono">' + esc(e.d) + '</span></li>').join('')
     : '<li><span class="t mono">' + fmtT(t) + '</span><span class="p dim">idle</span>' +
@@ -2042,6 +2690,12 @@ function buildEvents(tl){
         (tk.lift_wait_s > 1 ? ' · ' + tk.lift_wait_s.toFixed(0) + 's for the car' : '') });
   byOut.forEach((at, ref) =>
     ev.push({ t:at, p:'ship', d:ref + ' · every line staged, ready to load' }));
+  /* the followed lot's steps, marked, at the instant each one completes */
+  for (const st of FW.steps){
+    if (st.t1 == null || st.proc === 'origin') continue;
+    ev.push({ t:st.t1, p:PROC_LABEL[st.proc], f:true,
+      d:'step ' + st.n + ' · ' + D.fLot + ' · ' + stepTitle(st) });
+  }
   ev.sort((a, b) => a.t - b.t);
   return ev;
 }
@@ -2074,6 +2728,8 @@ function boot(){
   rebuild();
   if (wantSite) openSite(wantSite);
 
+  D.gridHTML = $('#drillGrid').innerHTML;
+  wireFollow();
   $('#drillClose').addEventListener('click', closeSite);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && D.open) closeSite(); });
 

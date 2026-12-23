@@ -296,10 +296,10 @@ public static class TravelRun
     /// one built without them. That is what makes rule 1 the control rather
     /// than a reimplementation of it.
     /// </summary>
-    private static Job MakeJob(long seq, string taskType, string refType, string refKey,
+    internal static Job MakeJob(long seq, string taskType, string refType, string refKey,
         string fromSlot, string toSlot, double at, PathGraph graph, SlotNodeMap slots,
         TravelModel travel, char preferCar, LiftCandidates? candidates = null,
-        string? dockDoorSlot = null)
+        string? dockDoorSlot = null, string? item = null)
     {
         var fromNode = slots.NodeFor(fromSlot);
         var toNode = slots.NodeFor(toSlot);
@@ -313,7 +313,9 @@ public static class TravelRun
             RefKey = refKey,
             FromSlot = fromSlot,
             ToSlot = toSlot,
-            ItemNumber = Item,
+            // The site timeline's followed lot names its real item; every other
+            // caller leaves it null and gets the workload's item, unchanged.
+            ItemNumber = item ?? Item,
             Path = path,
             ArrivedAt = at,
             FreeFlowSeconds = travel.FreeFlowSeconds(path),

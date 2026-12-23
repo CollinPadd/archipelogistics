@@ -9,9 +9,115 @@ Two files are new, one subcommand is new, one shared file gained an opt-in instr
 | Path | What it is |
 |---|---|
 | `sim/Archipelago.Sim/TimelineRun.cs` | the export. `-- timeline` writes `out/<site>/timeline.json` |
-| `sim/Archipelago.Tests/TimelineTests.cs` | 6 tests, the first of which is the one that earns the instrument |
+| `sim/Archipelago.Tests/TimelineTests.cs` | 7 tests: the first earns the instrument, the seventh (second session) earns the followed lot |
 | `viz-macro/index.html` | the drill-down panel, the 2D plan and the replay |
 | `sim/Archipelago.Sim/Queues.cs` | `Job.Trace`, opt-in, null by default |
+| `sim/Archipelago.Sim/TravelRun.cs` | `MakeJob` made `internal`, with an optional `item`, so the followed lot names its real item (second session) |
+
+---
+
+## Following one lot — added 2026-12-23 (second session)
+
+The plan showed motion and not procedure: forklifts crossed the floor, but nothing said *this pallet
+was received, put away, picked, kitted, shipped*. Opening a site now follows **one lot** through its
+procedures, the way the concept video did: one colour, numbered steps, everything else dimmed.
+
+### What was missing from the data, and why it was fixed in the exporter rather than the page
+
+`procedure_chain`, `ledger` and `lineage` said **what** happened and in which order, but carried
+**no time and no route**. The chain's `wq_id`s were not in `tasks`, the ledger has no timestamps, and the
+operations compute no path. A page that placed the lot on the clock would have had to invent the
+instants, and to draw the lift hop it would have had to invent the route. So the fix is in
+`TimelineRun.cs`, and the page only reads what is there.
+
+**The chain's own forklift moves now run through the same scheduler as the background traffic.**
+That is two putaways, two picks and the pick of the finished kit to the shipping lane. They queue at
+the same doors, wait for the same six trucks and ride the same lift cars. Dependencies hold by
+construction. The run is repeated once per link, and each next trip arrives at the instant the trip
+it depends on finished: putaways at the trailer, then picks when the putaways land, then the
+lane pick when the kit ends. In a discrete-event run a job that arrives at *t* cannot change anything
+before *t*, so the earlier trips must come out identical. **The exporter checks this by exact equality
+and exits 1 if they don't.** A new test states the same property:
+`A_trip_added_later_does_not_move_anything_before_it`.
+
+Each followed trip is then **joined to the ledger on `wq_id`**. The exporter finds the one
+`inv.movement` work-queue row with the same tran_type and both slots, and stops unless there is
+exactly one. It also overwrites that row's placeholder `now()` start and 90 s duration with the
+model's instants. It then asks `wrk.v_in_flight` where each followed trip is at the instant it
+enters its last edge, an instant the page doesn't choose (a midpoint probe would return 0.5 by
+construction). On screen: **5 followed trips checked, worst disagreement 2.7e-6** on FID-01, under the
+`numeric(6,5)` precision.
+
+What the data still can't say, and the page prints instead of filling in:
+
+| Step | Its time comes from | What is not there |
+|---|---|---|
+| 1 receive | the putaway trip's dock hold: arrival, door queue, then `dock_service_s` | the trailer's arrival instant is **chosen**: `--follow-at`, default a quarter of the horizon (t+30:00) |
+| 2 putaway, 3 pick | the followed trip itself, edge by edge, including the queue for the lift car | — |
+| 4 kit | `3600 / kitting.kits_per_station_hour` = 600 s, read from params, which marks it `ASSUMPTION` | a location; `KITTING HAS NO LOCATION` still stands, so it's drawn at the STAGE slot the chain kitted into |
+| 5 pick to the shipping lane | the trip, which is 25 s pick + 25 s drop and nothing else | an edge: `STG-01-03` and `STG-01-04` are one path node (`STG-01`), so the model drives nothing |
+| 6 ship | the instant the lane pick lands | a duration: loading the trailer isn't modelled |
+| 7 origin | — | a time: `prov.v_origin` is a query, not an event. It is reached only by stepping |
+
+**The cost, stated:** the followed lot is real traffic, so `tasks` is now the background *as
+perturbed by it*. Six background trips moved at each site, all of them after the followed trailers
+arrived (earliest 2,099.8 s at FID-01 against 1,800 s). At FID-01, VRC1's offered load went from
+0.601 to 0.655 (45 → 49 traversals) and mean truck wait from 178.064 to 179.143 s. At LOP-01, mean
+dock wait went from 500 to 530.214 s. Trip count, edge passes in `tasks` (2,557 / 202) and the
+3-probe check (15 rows, 4.9e-6) didn't change. `stats` counts `tasks` only; servers, car load and the
+drain include both. No published `travel` or `sweep` figure is affected, because only `-- timeline`
+runs the followed lot.
+
+What the followed lot shows on FID-01, unplanned: the RAW-COMP putaway **waits 103 s for VRC1**
+before its lift hop to floor 2, while the RAW-ALLOY putaway on the same trailer instant waits 0 s.
+Static zoning sends both A1 pallets to VRC1, so the second one queues behind the first.
+
+### What the page does
+
+- **A lot picker**, filled from the ledger in the order it first names each lot: RAW-ALLOY into
+  DOCK-01 (the default), RAW-COMP into DOCK-02, the FAB-TANK the kit made, or *nothing*, which puts all
+  traffic back at full strength. A lot consumed by the kit is followed **into** the lot the kit
+  produced, which is what following a load means.
+- **Numbered steps** built from the ledger and nothing else. Moves are grouped by `wq_id`, and by
+  movement for receipt and ship, which have none. The current step expands to show its
+  `inv.movement` rows (sign, quantity, UoM, lot, from → to, stored item, reason, order), its
+  `wrk.work_q` id, the travel-model trip, and the `procedure_chain` line it belongs to.
+- **A caption above the plan** says what the load is doing at that instant, in words built from the
+  trip's own fields: queued for the door, coming off the trailer, waiting for a forklift (fleet of 6),
+  lifting the pallet, driving which edge, **queued for the lift car VRC1: 53 s of 103 s**, **lift hop on
+  VRC1, floor 1 → 2**, setting down, landed.
+- **On the plan** the lot is a numbered square in `--follow`, an alias of `--basis-straight`, so both
+  themes already carry it. Its route for the step is dashed, the from and to slots are ringed, and the
+  car it rides is ringed with *▲ to floor 2* / *▼ from floor 1*. **The floor follows the load**: the
+  plan flips to floor 2 at the halfway point of the lift edge, the same rule `truckAt` already used,
+  and back on the pick. Clicking a floor button hands the floor back to the viewer until the next step.
+  Other trucks drop to 30 % opacity and stock and doors to 55 %. The followed lot's putaways now also
+  fill the rack and hold the doors, as events and never as opening stock.
+- **Kit and lineage:** at the kit, the plan draws each parent slot feeding the kit slot, labelled
+  *RAW-ALLOY 1,200 KG*, *RAW-COMP 800 M*, *= FAB-TANK 1 EA*. The side panel draws the two parents
+  flowing into the child from `prov.lineage` (relation `kit_consumed`, quantity, stored item ids). Every
+  other step lists its own lineage edge, `received` or `moved`.
+- **Controls:** ◀ Step / Play–Pause / Step ▶, the arrow keys, and **a scrub over the site window with a
+  numbered tick per step**. Ticks closer than 2.6 % of the bar are pushed apart so they stay
+  clickable; each tick's title gives its true time. Stepping pauses the clock and pins the step, so
+  ship and origin, which share an instant, can both be shown.
+- Followed events are marked in the *Work as it happens* feed, and the probe box adds the followed-lot
+  check. If an export has no `follow` section, the steps still list in ledger order and every time
+  reads *missing*.
+
+**A correction to the brief:** it asked that "the time scrub that's already on the page" stay in sync.
+There was no scrub. The page had the shared clock, its speed buttons and a looped replay. The scrub is
+new, and it drives the same clock the vessels run on, so stepping or scrubbing moves the vessels too.
+That is the existing "same clock" design and was kept rather than forked. **Opening a site jumps the
+clock to step 1 and plays at 60×**, slow enough to read a caption. Under `prefers-reduced-motion` it
+stays paused.
+
+Verified in headless Chrome, driven over the DevTools protocol, in both themes. On FID-01 all seven
+steps land in order, with the scrub, ticks and clock in step (06:30:00 → 06:52:10), the floor flipping
+on both lift hops, and no script errors. On LOP-01 the same seven steps run on one floor, with no lift
+and no special-casing. Opening a no-warehouse site and then FID-01 restores the plan: the
+no-warehouse view had been overwriting `#drillGrid`, so the page had nothing to draw into afterwards.
+That pre-existing bug is fixed.
 
 ---
 
@@ -138,7 +244,7 @@ floor (a positive control for the page's floor logic — any other floor-spannin
 forklift between decks and nothing on screen would look wrong); and never more trips in flight than there
 are trucks.
 
-**Suite: 103 passed, 0 failed.** The exporter re-checks the same identities on every run and exits 1 if
+**Suite: 103 passed, 0 failed** (104 after the followed-lot test). The exporter re-checks the same identities on every run and exits 1 if
 they fail; on the current FID-01 export the drop-handling residual and the queue-wait residual are both
 **0.000000 s over 2,557 edge passes**.
 
@@ -200,7 +306,7 @@ python -m http.server 8732 --directory <repo>                             # then
 ```
 
 `--site` finds the parameters file by **reading `site.site_id` out of every `params/*.json`**, so a third
-site needs no change here. Other flags: `--hours`, `--seed`, `--inbound`, `--pph`, `--params`, `--out`.
+site needs no change here. Other flags: `--hours`, `--seed`, `--inbound`, `--pph`, `--params`, `--out`, and `--follow-at <s>` for the followed trailers' arrival (default a quarter of the horizon).
 Every demand override is applied in memory with `SiteParams with`; `params/*.json` is never written.
 
 `#site=FID-01` in the address opens a site directly, and Escape closes it. The site replay runs on the
@@ -222,7 +328,8 @@ both of which carried a comment asking for it: `-- batch` (`BatchRun`) and `-- p
 | `tasks` | per trip: slots, car, the four waits, the node `route`, and the `passes` |
 | `procedure_chain`, `ledger`, `lineage` | the real transaction |
 | `probes` | what `wrk.v_in_flight` returned at each clock instant |
-| `notes` | seven of them, including every `ASSUMPTION` the file carries. The page prints all of them verbatim |
+| `follow` | the followed lot: `trips` (same format as `tasks`, `wq_id` = the operation's own row), `probes` (the view at each trip's last-edge entry), `kit` (start, end, seconds, basis), `ship` (instant, note), `at_s` and `at_basis` (the chosen arrival), `origin_note` |
+| `notes` | eight of them, including every `ASSUMPTION` the file carries and `THE FOLLOWED LOT IS REAL TRAFFIC`. The page prints all of them verbatim |
 
 `committed: false` and `rolled_back: true` are in the document because a consumer should not have to
 trust the filename for that.
