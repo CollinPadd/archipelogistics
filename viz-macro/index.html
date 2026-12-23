@@ -343,6 +343,11 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
 .flineage svg{display:block;width:100%;height:auto;margin-top:6px}
 .flineage .dim{color:var(--ink-3)}
 
+/* ---- the concept video ------------------------------------------ */
+.story{margin:0 0 14px;padding:12px 14px}
+.story h2{font-size:.95rem;margin:0 0 4px}
+.story p{margin:0 0 10px;font-size:.78rem;color:var(--ink-2)}
+.story video{display:block;width:100%;height:auto;border-radius:8px;background:#0c1116}
 
 </style>
 </head>
@@ -358,6 +363,15 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
     <button id="themeBtn" type="button" title="Switch light / dark">Theme</button>
   </div>
 </header>
+
+<section class="card story" aria-label="Concept video">
+  <h2>The story in 43 seconds</h2>
+  <p>Three raw materials are mined on Cypress, drilled on Sinclair and farmed on San Juan. They are brought
+  to the Fidalgo warehouse, stored, picked and ferried to Guemes, and one unique item comes back and rides
+  the elevator to orbit. It is a stylised illustration: buildings, boats and crates are drawn larger than
+  life so they read.</p>
+  <video src="../video/archipelago-story.mp4" controls preload="metadata" playsinline></video>
+</section>
 
 <div class="grid">
 

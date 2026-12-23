@@ -71,7 +71,7 @@ sc.view_settings.view_transform = "Standard"
 sc.view_settings.look = "None"
 sc.view_settings.exposure = 0.0
 ev = sc.eevee
-ev.taa_render_samples = 24
+ev.taa_render_samples = 64
 ev.use_shadows = False
 ev.use_raytracing = False
 

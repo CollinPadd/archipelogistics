@@ -15,7 +15,7 @@ import bpy, json, math, sys, time, os
 from pathlib import Path
 from mathutils import Vector, Matrix, geometry
 
-ROOT = Path(r"C:\Users\colli\OneDrive\Desktop\archipelago")
+ROOT = Path(__file__).resolve().parents[1]
 GEO = ROOT / "out" / "network" / "geography.json"
 FRAMES_DIR = ROOT / "video" / "frames" / "shot4"
 BLEND_PATH = ROOT / "video" / "shot4.blend"
@@ -80,7 +80,7 @@ sc.render.image_settings.compression = 15
 sc.view_settings.view_transform = "Standard"
 sc.view_settings.look = "None"
 ev = sc.eevee
-ev.taa_render_samples = 16
+ev.taa_render_samples = 64
 ev.use_shadows = False
 ev.use_raytracing = False
 ev.use_fast_gi = False

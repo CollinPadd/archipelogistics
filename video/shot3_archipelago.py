@@ -11,7 +11,7 @@ Everything on screen is read from out/network/geography.json (islands, sites, te
 import bpy, bmesh, json, math, os, sys, time
 from mathutils import Vector
 
-ROOT = r"C:\Users\colli\OneDrive\Desktop\archipelago"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GEO = os.path.join(ROOT, "out", "network", "geography.json")
 FRAMES_DIR = os.path.join(ROOT, "video", "frames", "shot3")
 BLEND = os.path.join(ROOT, "video", "shot3.blend")
@@ -56,7 +56,7 @@ sc.render.image_settings.color_depth = "8"
 sc.render.use_file_extension = True
 sc.render.filepath = FRAMES_DIR + os.sep
 sc.render.film_transparent = False
-sc.eevee.taa_render_samples = 16
+sc.eevee.taa_render_samples = 64
 sc.eevee.use_shadows = False
 sc.eevee.use_raytracing = False
 sc.view_settings.view_transform = "Standard"
@@ -517,7 +517,7 @@ try:
     go = ng.nodes.new("NodeGroupOutput")
     gl = ng.nodes.new("CompositorNodeGlare")
     gl.inputs["Type"].default_value = "Bloom"
-    gl.inputs["Quality"].default_value = "Medium"
+    gl.inputs["Quality"].default_value = "High"
     gl.inputs["Threshold"].default_value = 1.0
     gl.inputs["Strength"].default_value = 0.22
     gl.inputs["Size"].default_value = 0.55

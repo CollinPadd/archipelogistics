@@ -378,7 +378,7 @@ def build():
     r.film_transparent = False
     scn.frame_start, scn.frame_end = 1, N_FRAMES
     try:
-        scn.eevee.taa_render_samples = 16
+        scn.eevee.taa_render_samples = 64
         scn.eevee.use_raytracing = False
         scn.eevee.use_shadows = True
         scn.eevee.shadow_ray_count = 1
@@ -407,7 +407,7 @@ def build():
                 break
             except Exception:
                 pass
-        gl.inputs["Quality"].default_value = "Medium"
+        gl.inputs["Quality"].default_value = "High"
         gl.inputs["Threshold"].default_value = 1.0
         gl.inputs["Strength"].default_value = 0.35
         gl.inputs["Size"].default_value = 0.6
