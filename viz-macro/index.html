@@ -280,6 +280,7 @@ footer.foot a{color:var(--accent)}
 .card.wms-on > :not(.wms){display:none !important}
 .wms{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
 .wms[hidden]{display:none}
+.sitework.idle{opacity:.7}
 .wchk{font-size:.72rem;color:var(--ink-2);margin:2px 0 4px 22px;line-height:1.35}
 .wmshd{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface-2)}
 .wmshd b{display:block;font-size:.9rem}
@@ -1189,7 +1190,7 @@ function drawStatic(){
       'font-size': (hub ? fs : fs*0.85).toFixed(2),
       fill: hub ? 'var(--ink)' : 'var(--ink-2)',
       stroke:'var(--halo)', 'stroke-width': 3.2*k, 'stroke-linejoin':'round',
-      class: STYLE === FB ? null : (hub ? 'arch-label-land' : 'arch-label-land--minor') });
+      class: null });
     t.textContent = SHORT(s.name);
     G.labels.appendChild(t);
   }
@@ -1698,9 +1699,14 @@ async function tryStyle(){
       }
       STYLE = {
         routeStyle: m.routeStyle,
-        islandStyle: m.islandStyle || FB.islandStyle,
-        siteMark: m.siteMark || FB.siteMark,
-        terminalMark: m.terminalMark || FB.terminalMark,
+        /* THE MAP WENT BLANK AFTER THE FIRST FRAME. style.js loads after the
+           first draw and its island style is an opaque land fill, which
+           repainted every island over the basemap and hid its place names.
+           The chart keeps the outline islands, plain labels and small marks it
+           opens with; style.js still supplies routes, vessels and furniture. */
+        islandStyle: FB.islandStyle,
+        siteMark: FB.siteMark,
+        terminalMark: FB.terminalMark,
         vesselMark: m.vesselMark || FB.vesselMark,
         scaleBar: m.scaleBar || m.scalebar || m.ScaleBar,
         elevatorInset: m.elevatorInset || null,
@@ -1884,12 +1890,12 @@ async function openSite(id){
   /* Open on the story: the clock goes to step 1 of the first lot and plays at
      60x, slow enough to read a caption. The vessels share the clock, so they
      move with it. Reduced motion stays paused. */
-  const first = FW.steps.find(st => st.t0 != null);
+  /* The warehouses run all the time on the network clock (site time is the
+     network clock modulo the site's window), so opening one shows it where it
+     already is. Nothing jumps; the follow panel's Step buttons still move the
+     clock on purpose. */
   if (D.wantT != null){ const t = D.wantT; D.wantT = null; setSpeed(0); setSiteT(t); }
-  else if (first){
-    setSiteT(first.t0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setSpeed(60);
-  } else drillTick(true);
+  else drillTick(true);
 }
 
 /* =====================================================================
@@ -3342,12 +3348,17 @@ function svgPt(ev){
    zooms. Nothing is reprojected: the chart is still Web Mercator, viewed at
    an angle, so distances on it are only true when it is Flat.
    ===================================================================== */
-const VIEW = { yaw:0, tilt:0, zoom:1, px:0, py:0, on:false, M:null, drag:null, moved:false };
+const VIEW = { yaw:0, tilt:0, zoom:1, px:0, py:0, pv:0, on:false, M:null, drag:null, moved:false };
 function viewApply(){
   const st = $('#stage'), pl = $('#plane');
   const w = st.clientWidth || VW, h = st.clientHeight || VH;
-  VIEW.on = !!(VIEW.yaw || VIEW.tilt || VIEW.zoom !== 1 || VIEW.px || VIEW.py);
+  VIEW.on = !!(VIEW.yaw || VIEW.tilt || VIEW.zoom !== 1 || VIEW.px || VIEW.py || VIEW.pv);
   const ox = w / 2, oy = h / 2, P = viewP(w, h);
+  /* THE PIVOT. With the elevator on, the chart turns and tilts about the
+     elevator's base instead of the middle of the frame, and the base is
+     brought to the middle: pv blends between the two so the switch eases. */
+  const eb = VIEW.pv ? resSiteXY('FID-01') : null;
+  const pvx = eb ? ox + (eb[0] * w / VW - ox) * VIEW.pv : ox, pvy = eb ? oy + (eb[1] * w / VW - oy) * VIEW.pv : oy;
   /* Bring the horizon into the frame as the chart tilts: lower the whole view
      by up to 28% of the stage, never more than it takes to put the horizon a
      tenth of the way down. The horizon of the plane sits at oy - P cot(tilt). */
@@ -3357,7 +3368,7 @@ function viewApply(){
   const H = H0 + D;
   const str = 'translate(' + ox + 'px,' + (oy + D).toFixed(1) + 'px) perspective(' + P.toFixed(1) + 'px) translate(' +
     VIEW.px.toFixed(1) + 'px,' + VIEW.py.toFixed(1) + 'px) scale(' + VIEW.zoom.toFixed(4) + ') rotateX(' +
-    VIEW.tilt.toFixed(2) + 'deg) rotateZ(' + VIEW.yaw.toFixed(2) + 'deg) translate(' + (-ox) + 'px,' + (-oy) + 'px)';
+    VIEW.tilt.toFixed(2) + 'deg) rotateZ(' + VIEW.yaw.toFixed(2) + 'deg) translate(' + (-pvx).toFixed(2) + 'px,' + (-pvy).toFixed(2) + 'px)';
   pl.style.transform = VIEW.on ? str : '';
   try { VIEW.M = VIEW.on ? new DOMMatrix(str) : null; } catch(e){ VIEW.M = null; }
   st.classList.toggle('tilted', VIEW.tilt > 0.5);
@@ -3561,7 +3572,7 @@ function viewWire(){
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = (to) => {
     if (reduce){ viewSet(to); return; }
-    const from = { yaw:VIEW.yaw, tilt:VIEW.tilt, zoom:VIEW.zoom, px:VIEW.px, py:VIEW.py }, t0 = performance.now();
+    const from = { yaw:VIEW.yaw, tilt:VIEW.tilt, zoom:VIEW.zoom, px:VIEW.px, py:VIEW.py, pv:VIEW.pv }, t0 = performance.now();
     const step = now => {
       const u = Math.min(1, (now - t0) / 380), k = u * u * (3 - 2 * u), o = {};
       for (const key in to) o[key] = from[key] + (to[key] - from[key]) * k;
@@ -3573,16 +3584,14 @@ function viewWire(){
   $('#vTilt').addEventListener('click', () => ease({ tilt: VIEW.tilt > 20 ? 0 : 60, yaw: VIEW.tilt > 20 ? VIEW.yaw : VIEW.yaw - 18 }));
   $('#vLeft').addEventListener('click', () => ease({ yaw: VIEW.yaw - 15 }));
   $('#vRight').addEventListener('click', () => ease({ yaw: VIEW.yaw + 15 }));
-  $('#vReset').addEventListener('click', () => ease({ yaw: Math.round(VIEW.yaw / 360) * 360, tilt:0, zoom:1, px:0, py:0 }));
+  $('#vReset').addEventListener('click', () => ease({ yaw: Math.round(VIEW.yaw / 360) * 360, tilt:0, zoom:1, px:0, py:0, pv: ELEV.on ? 1 : 0 }));
   /* the elevator stands perpendicular to the chart, so switching it on from
      a flat view tilts the chart enough to see it */
   $('#vElev').addEventListener('change', ev => {
     ELEV.on = ev.target.checked;
-    if (ELEV.on && VIEW.tilt < 20){
-      /* bring the base toward the middle so the tether stays in frame */
-      const b = resSiteXY('FID-01'), w = st.clientWidth || VW;
-      ease({ tilt:55, yaw:VIEW.yaw + 20, px: b ? -(b[0] / VW - 0.5) * w * 0.7 : VIEW.px, py: b ? -(b[1] / VH - 0.5) * w * 0.3 : VIEW.py });
-    }
+    /* the elevator becomes the pivot: drag orbits about its base */
+    if (ELEV.on) ease({ pv:1, px:0, py:0, tilt: VIEW.tilt < 20 ? 55 : VIEW.tilt, yaw: VIEW.tilt < 20 ? VIEW.yaw + 20 : VIEW.yaw });
+    else ease({ pv:0 });
     elevDraw();
   });
 
@@ -4519,8 +4528,9 @@ function resDraw(m){
   const k = S.K;
   resSitesLayer(g, k);
   const src = resSource();
-  if (!src) return;
+  if (!src){ siteWorkDraw(g, k); return; }
   heliDraw(g, src, m, k);
+  siteWorkDraw(g, k);
   const used = {};
   const slotAt = (key, x, y) => { const n = used[key] = (used[key] || 0) + 1; const o = RES_SLOTS[(n - 1) % RES_SLOTS.length]; return [x + o[0] * k, y + o[1] * k]; };
   const vis = [];
@@ -4818,6 +4828,62 @@ function heliPanelRow(src, m){
     '<span class="rs">' + done + ' of ' + P.periods.length + ' high-energy periods so far (≥' + (he.loads_working_at_least || 8) + ' loads working for ≥' + (he.for_at_least_min || 20) +
     ' min); a flight after every ' + (H.every_n_periods || 3) + ' · ' + P.flights.length + ' flight' + (P.flights.length === 1 ? '' : 's') + ' in this window · ' + esc(status) + '</span></div>';
 }
+
+/* ---- every warehouse, working, on the map --------------------------------
+   Each warehouse's timeline is loaded at start, and its current procedure at
+   the network clock is drawn beside it, so the WMS runs whether or not the
+   site is open. Site time is the network clock modulo the site's window, the
+   same rule the drill-down uses. */
+const SITEWORK = { loading:false };
+function siteWorkLoad(){
+  if (SITEWORK.loading) return;
+  SITEWORK.loading = true;
+  WAREHOUSES.forEach(id => {
+    if (TL[id] || D.loading[id]) return;
+    D.loading[id] = fetchTimeline(id);
+    D.loading[id].then(ok => { if (!ok) D.miss[id] = true; });
+  });
+}
+function siteWorkNow(tl, t){
+  const F = tl.follow || {}, chain = tl.procedure_chain || [];
+  const byWq = wq => chain.find(c => Array.isArray(c.wq) && c.wq.indexOf(wq) >= 0);
+  for (const k of F.kits || []) if (t >= k.start_s && t < k.end_s) return { c:byWq(k.wq_id) || { procedure:k.procedure, label:k.label }, f:(t - k.start_s) / Math.max(1, k.end_s - k.start_s) };
+  for (const tr of F.trips || []) if (t >= tr.started_s && t < tr.finished_s){
+    const c = byWq(tr.wq_id);
+    if (c) return { c:c, f:(t - tr.started_s) / Math.max(1, tr.finished_s - tr.started_s) };
+  }
+  const trips = F.trips || [];
+  if (trips.length && t < Math.min(...trips.map(x => x.arrived_s))) return { c:{ procedure:'receive', label:'awaiting inbound' }, f:0, idle:true };
+  if (F.ship && t >= F.ship.at_s) return { c:{ procedure:'ship', label:chain.some(c => c.procedure === 'hold') ? 'holding' : 'shipped · next cycle' }, f:1, idle:true };
+  const busy = (tl.tasks || []).filter(x => t >= x.started_s && t < x.finished_s).length;
+  return { c:{ procedure:'putaway', label:busy + ' forklift' + (busy === 1 ? '' : 's') + ' working' }, f:0, idle:true };
+}
+function siteWorkDraw(g, k){
+  if (!S.net || typeof WAREHOUSES === 'undefined') return;
+  siteWorkLoad();
+  for (const id of WAREHOUSES){
+    const tl = TL[id]; if (!tl) continue;
+    const xy = resSiteXY(id); if (!xy) continue;
+    const span = Math.max(1, tl.run.drain_s), t = ((S.simMs / 1000) % span + span) % span;
+    const w = siteWorkNow(tl, t);
+    const x = xy[0] + 8 * k, y = xy[1] + 14 * k;
+    const gg = el('g', { class:'sitework' + (w.idle ? ' idle' : ''), style:'pointer-events:none' });
+    gg.appendChild(el('circle', { cx:x, cy:y, r:5.2 * k, fill:'var(--surface)', stroke:'var(--line)', 'stroke-width':1 * k }));
+    if (!w.idle){
+      const a = Math.max(0.001, Math.min(0.999, w.f)) * 2 * Math.PI, r = 5.2 * k;
+      gg.appendChild(el('path', { d:'M' + x + ',' + (y - r) + ' A' + r + ',' + r + ' 0 ' + (a > Math.PI ? 1 : 0) + ',1 ' +
+        (x + r * Math.sin(a)).toFixed(2) + ',' + (y - r * Math.cos(a)).toFixed(2), fill:'none', stroke:'var(--warn)', 'stroke-width':1.8 * k }));
+    }
+    const ic = el('text', { x:x, y:y + 2.4 * k, 'font-size':(6.5 * k).toFixed(2), 'text-anchor':'middle', fill:'var(--ink)' });
+    ic.textContent = WMS_ICON[w.c.procedure] || '•';
+    gg.appendChild(ic);
+    const lb = el('text', { x:x + 8 * k, y:y + 2.6 * k, 'font-size':(7.5 * k).toFixed(2), fill:w.idle ? 'var(--ink-3)' : 'var(--ink-2)',
+      stroke:'var(--halo)', 'stroke-width':2.4 * k, 'stroke-linejoin':'round' });
+    lb.textContent = w.c.label || w.c.procedure;
+    gg.appendChild(lb);
+    g.appendChild(gg);
+  }
+}
 function resTick(force){
   if (!S.net) return;
   const m = wxMin();
@@ -4905,7 +4971,7 @@ function boot(){
   /* #...&view=HEADING,TILT[,ZOOM] opens the chart already turned */
   const vm = /(?:^|[#&])view=(-?[\d.]+),([\d.]+)(?:,([\d.]+))?/.exec(location.hash);
   if (vm) setTimeout(() => viewSet({ yaw:+vm[1], tilt:+vm[2], zoom:vm[3] ? +vm[3] : 1 }), 0);
-  if (/(?:^|[#&])elev=1/.test(location.hash)){ ELEV.on = true; $('#vElev').checked = true; }
+  if (/(?:^|[#&])elev=1/.test(location.hash)){ ELEV.on = true; VIEW.pv = 1; $('#vElev').checked = true; }
 
   requestAnimationFrame(tick);
 
