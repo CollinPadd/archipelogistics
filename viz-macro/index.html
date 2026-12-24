@@ -84,7 +84,10 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 .netcol{min-width:0}
 .netcard .vlist{max-height:420px}
 @media (max-width:1020px){.netcard{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:1020px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* .grid.wmsopen outranks a bare .grid, so the phone rule names both: before
+   it did, an open site kept its 390 px column on a 390 px phone and crushed
+   the chart to a sliver. */
+@media (max-width:1020px){.grid,.grid.wmsopen{grid-template-columns:minmax(0,1fr)}}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
 .card>.hd{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -213,7 +216,14 @@ footer.foot a{color:var(--accent)}
   .grid{gap:10px}
   .brand h1{font-size:1.06rem}
   .stage .legend{font-size:.62rem;padding:5px 7px;gap:4px;max-width:58%}
+  /* fingers, not a mouse: 44 px is the smallest target a thumb hits reliably */
+  .viewctl button,.speeds button,.toggles button,.wxbar button,#wmsClose{min-height:40px;min-width:40px}
+  .toggles,.speeds{gap:6px}
+  .resrows{grid-template-columns:minmax(0,1fr)}
+  .wxtbl{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden}
 /* ---- the elevator panel -------------------------------------------
    Its own scale key, deliberately. The chart above is a map at ~50 m to
    the pixel; this is an elevation at hundreds of km to the pixel, and the
@@ -3623,8 +3633,10 @@ function viewWire(){
     else TGT.run = false;
   };
   const kick = () => { if (!TGT.run){ TGT.run = true; requestAnimationFrame(follow); } };
+  const T2 = { on:false };
   st.addEventListener('pointerdown', ev => {
     if (busy(ev) || (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 2)) return;
+    if (T2.on || (VIEW.drag && ev.pointerType === 'touch')) return;
     if (ev.pointerType === 'mouse') ev.preventDefault();
     VIEW.drag = { x:ev.clientX, y:ev.clientY, pan: ev.shiftKey || ev.button === 2, id: ev.pointerId,
                   yaw:VIEW.yaw, tilt:VIEW.tilt, px:VIEW.px, py:VIEW.py, lx:ev.clientX, lt:performance.now() };
@@ -3632,7 +3644,7 @@ function viewWire(){
     VIEW.moved = false;
   });
   addEventListener('pointermove', ev => {
-    const d = VIEW.drag; if (!d) return;
+    const d = VIEW.drag; if (!d || T2.on || ev.pointerId !== d.id) return;
     const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
     if (!VIEW.moved && Math.hypot(dx, dy) < 5) return;
     if (!VIEW.moved){
@@ -3676,6 +3688,39 @@ function viewWire(){
     ev.preventDefault();
     viewSet({ zoom: VIEW.zoom * Math.exp(-ev.deltaY * 0.0015) });
   }, { passive:false });
+  /* Touch. One finger keeps the page's vertical scroll (a phone page has to
+     scroll) and turns the chart when it moves sideways. Two fingers own the
+     chart: pinch zooms, twist turns, moving both up or down tilts. Safari's
+     own page pinch is held off only while two fingers are on the chart. */
+  const tinfo = ts => { const a = ts[0], b = ts[1];
+    return { cy:(a.clientY + b.clientY) / 2, d:Math.max(1, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)),
+             ang:Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) * 180 / Math.PI }; };
+  st.addEventListener('touchstart', ev => {
+    if (ev.touches.length === 1 && !busy(ev) && !T2.hinted){
+      T2.hinted = true; clearTimeout(hintT);
+      $('#vLbl').textContent = 'two fingers: pinch, twist, tilt';
+      hintT = setTimeout(() => viewApply(), 2600);
+    }
+    if (ev.touches.length !== 2 || busy(ev)) return;
+    ev.preventDefault();
+    if (VIEW.drag){ try { st.releasePointerCapture(VIEW.drag.id); } catch(e){} VIEW.drag = null; st.classList.remove('orbiting'); }
+    Object.assign(T2, { on:true, g:tinfo(ev.touches), yaw:VIEW.yaw, tilt:VIEW.tilt, zoom:VIEW.zoom });
+    Object.assign(TGT, { yaw:VIEW.yaw, tilt:VIEW.tilt, px:VIEW.px, py:VIEW.py, vy:0 });
+    VIEW.moved = true; st.classList.add('orbiting');
+  }, { passive:false });
+  st.addEventListener('touchmove', ev => {
+    if (!T2.on || ev.touches.length < 2) return;
+    ev.preventDefault();
+    const g = tinfo(ev.touches);
+    const da = ((g.ang - T2.g.ang + 540) % 360) - 180;
+    TGT.yaw = T2.yaw + da;
+    TGT.tilt = soft(T2.tilt - (g.cy - T2.g.cy) * 0.35);
+    viewSet({ zoom: T2.zoom * g.d / T2.g.d });
+    kick();
+  }, { passive:false });
+  const tend = ev => { if (T2.on && ev.touches.length < 2){ T2.on = false; st.classList.remove('orbiting'); kick(); } };
+  st.addEventListener('touchend', tend); st.addEventListener('touchcancel', tend);
+  st.addEventListener('gesturestart', ev => ev.preventDefault());
   new ResizeObserver(viewApply).observe(st);
   viewApply();
 }
