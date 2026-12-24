@@ -964,5 +964,35 @@
         ]
       }
     ]
+  },
+  "helicopter": {
+    "_comment": "RECHARGE FLIGHTS to the N0RD compound (ORC-02, Orcas). A black charter helicopter carries clientele to the compound and draws a small demonstration amount of the resource it holds, after the network has run through several HIGH-ENERGY periods. Not part of the logistics chain: it moves people, not loads, and its timing is DERIVED on the page from the simulated flows, never fed back into them. Every number is ASSUMPTION unless marked.",
+    "site": "ORC-02",
+    "from": {
+      "lat": 48.499,
+      "lon": -122.6624,
+      "name": "Anacortes Airport (74S)",
+      "basis": "ASSUMPTION - approximate field coordinate, not surveyed"
+    },
+    "high_energy": {
+      "loads_working_at_least": 8,
+      "for_at_least_min": 20,
+      "merge_gaps_under_min": 30,
+      "basis": "DERIVED threshold - the simulated flows peak at 12-15 loads working at once; at 8 or more for 20 min the three weather runs show 4-7 such periods in the window. 'High energy' = the network is spending effort on many loads at once."
+    },
+    "every_n_periods": 3,
+    "every_n_basis": "ASSUMPTION - 'several' high-energy periods, from the owner",
+    "prep_min": 15,
+    "cruise_kmh": 220,
+    "cruise_basis": "standard - light twin helicopter cruise 200-250 km/h",
+    "dwell_min": 45,
+    "clientele_per_flight": 4,
+    "demo_consume": {
+      "item": "OIL-BLEND",
+      "qty": 2,
+      "uom": "L",
+      "basis": "ASSUMPTION - a demonstration draw from the 20 L the compound holds"
+    },
+    "colour": "black"
   }
 }

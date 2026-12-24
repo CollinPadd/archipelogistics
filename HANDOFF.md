@@ -936,5 +936,11 @@ segment. This may bind before the lifts do, which would make the 1.41× finding 
   (position ASSUMPTION), `params/site-n0rd.json`. It receives and holds 20 L of the works' OIL-BLEND,
   released only after 36 finished GUE-PRODUCT ("dozens", owner). It is not an elevator leg; the
   elevator is unchanged.
+- **Black helicopters (recharge flights).** `params/network-ops.json` `helicopter`: after every 3rd
+  HIGH-ENERGY period (DERIVED on the page from the simulated flows: >= 8 loads working at once for
+  >= 20 min; the three weather runs show 4-7 such periods), a black helicopter flies Anacortes
+  Airport -> N0RD compound (29 km, 8 min), transfers 4 clients, sits 45 min and draws a 2 L
+  demonstration of the compound's oil blend. Drawn on the chart and listed under Resources in
+  motion. People, not loads: nothing is fed back into the simulation or the ledger.
 - **Next brief:** `PROMPT-next-orcas-elevator-leg.md` (Delft 2015 / Haber 1910 thesis applied to
   logistics, the Orcas "N0RD compound" as a second elevator leg). Its open questions need the owner.

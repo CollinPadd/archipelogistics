@@ -340,3 +340,13 @@ the brief quotes). `check_invariants.py --dsn`: 0 violated.
    reach; the second overstates the hold on underground work.
 5. **The page's preview and the simulation can differ** on a gust-limited rule until a run matches, by
    design and on screen.
+
+
+## Recharge flights read the flows, not the weather
+
+The black-helicopter layer (`params/network-ops.json` `helicopter`) counts HIGH-ENERGY periods in
+whichever flows the page is showing (the weather run, or the baseline when the cells no longer match).
+So weather that bunches work together can add a period and pull a flight earlier. In pacific-front
+the weather side has 6 periods and 2 flights (D0 16:20, D1 14:20); the baseline has 4 periods and 1
+flight (D1 10:15). The threshold is derived, the cadence is ASSUMPTION, and the flights never feed
+back into the schedule.

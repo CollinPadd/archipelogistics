@@ -4520,6 +4520,7 @@ function resDraw(m){
   resSitesLayer(g, k);
   const src = resSource();
   if (!src) return;
+  heliDraw(g, src, m, k);
   const used = {};
   const slotAt = (key, x, y) => { const n = used[key] = (used[key] || 0) + 1; const o = RES_SLOTS[(n - 1) % RES_SLOTS.length]; return [x + o[0] * k, y + o[1] * k]; };
   const vis = [];
@@ -4706,7 +4707,116 @@ function resRenderPanel(m, force){
       pips + journey(slow.f, def, sT[0], sT[1]) +
       '<span class="rs">' + esc(status) + '</span></div>');
   }
+  cards.push(heliPanelRow(src, m));
   box.innerHTML = cards.join('');
+}
+
+/* =====================================================================
+   RECHARGE FLIGHTS. Black helicopters to the N0RD compound (ORC-02) on
+   Orcas, carrying clientele and drawing a small demonstration amount of the
+   resource the compound holds, once the network has run through several
+   HIGH-ENERGY periods. A high-energy period is DERIVED from the simulated
+   flows on show: at least N loads working at once for at least M minutes
+   (params/network-ops.json `helicopter`). The flights move people, not
+   loads, and nothing about them is fed back into the simulation.
+   ===================================================================== */
+const HELI = { key:'', plan:null };
+function heliPlan(src){
+  const H = WX.ops && WX.ops.helicopter;
+  if (!H || !S.net) return null;
+  const key = src.side + '|' + src.flows.length + '|' + ((WX.result && WX.result.generated_utc) || '') + '|' + src.why;
+  if (HELI.key === key) return HELI.plan;
+  const side = src.side, iv = [];
+  for (const f of src.flows) for (const st of f.steps){
+    const t = resT(st, side);
+    if (!t || st.kind === 'wait' || !(t.end > t.start)) continue;
+    iv.push([t.start, t.end]);
+  }
+  const he = H.high_energy || {}, th = he.loads_working_at_least || 8, minDur = he.for_at_least_min || 20, gap = he.merge_gaps_under_min || 30;
+  const lo = Math.min(...iv.map(x => x[0])), hi = Math.max(...iv.map(x => x[1]));
+  const periods = [];
+  let open = null, peak = 0;
+  for (let m = lo; m <= hi; m += 5){
+    const n = iv.reduce((a, x) => a + (x[0] <= m && m < x[1] ? 1 : 0), 0);
+    if (n >= th){
+      if (open && m - open.end <= gap){ open.end = m + 5; open.peak = Math.max(open.peak, n); }
+      else { if (open) periods.push(open); open = { start:m, end:m + 5, peak:n }; }
+    }
+  }
+  if (open) periods.push(open);
+  const real = periods.filter(p => p.end - p.start >= minDur);
+  const site = S.net.byId[H.site], from = H.from;
+  const km = site ? hav([+from.lat, +from.lon], [+site.lat, +site.lon]) : 0;
+  const flyMin = km / (H.cruise_kmh || 220) * 60;
+  const every = H.every_n_periods || 3, flights = [];
+  let held = 20;
+  for (let i = every - 1; i < real.length; i += every){
+    const dep = real[i].end + (H.prep_min || 15);
+    const dc = H.demo_consume || { qty:0 };
+    if (held < dc.qty) break;
+    held -= dc.qty;
+    flights.push({ n:flights.length + 1, after:i + 1, dep:dep, arr:dep + flyMin, leave:dep + flyMin + (H.dwell_min || 45),
+                   back:dep + 2 * flyMin + (H.dwell_min || 45), held:held, draw:dc });
+  }
+  HELI.key = key;
+  HELI.plan = { H:H, periods:real, flights:flights, km:km, flyMin:flyMin,
+                a:project(+from.lat, +from.lon), b:site ? project(+site.lat, +site.lon) : null };
+  return HELI.plan;
+}
+function heliGlyph(g, x, y, k, ang, spin){
+  const s = k * 1.15, G2 = el('g', { transform:'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') rotate(' + ang.toFixed(1) + ') scale(' + s.toFixed(3) + ')' });
+  G2.appendChild(el('ellipse', { cx:'0', cy:'0', rx:'7', ry:'3.6', fill:'#0b0b0d', stroke:'var(--halo)', 'stroke-width':'0.8' }));
+  G2.appendChild(el('path', { d:'M-6 0 L-17 -0.8 L-17 0.8 Z M-17 -3 L-15 -3 L-15 3 L-17 3 Z', fill:'#0b0b0d' }));
+  G2.appendChild(el('ellipse', { cx:'3.2', cy:'0', rx:'2.2', ry:'2', fill:'#2a2f36' }));
+  const r = el('g', { transform:'rotate(' + spin.toFixed(0) + ')' });
+  r.appendChild(el('line', { x1:'-13', y1:'0', x2:'13', y2:'0', stroke:'#0b0b0d', 'stroke-width':'1.3', 'stroke-linecap':'round' }));
+  r.appendChild(el('line', { x1:'0', y1:'-13', x2:'0', y2:'13', stroke:'#0b0b0d', 'stroke-width':'1.3', 'stroke-linecap':'round' }));
+  G2.appendChild(r);
+  g.appendChild(G2);
+}
+function heliState(P, m){
+  for (const f of P.flights){
+    if (m < f.dep - 30) continue;
+    if (m < f.dep) return { f:f, ph:'prep' };
+    if (m < f.arr) return { f:f, ph:'in', u:(m - f.dep) / (f.arr - f.dep) };
+    if (m < f.leave) return { f:f, ph:'pad' };
+    if (m < f.back) return { f:f, ph:'out', u:(m - f.leave) / (f.back - f.leave) };
+  }
+  return null;
+}
+function heliDraw(g, src, m, k){
+  const P = heliPlan(src);
+  if (!P || !P.b) return;
+  const st = heliState(P, m);
+  if (!st) return;
+  const a = P.a, b = P.b;
+  g.appendChild(el('line', { x1:a[0], y1:a[1], x2:b[0], y2:b[1], stroke:'#0b0b0d', 'stroke-width':(1.1 * k).toFixed(2),
+    'stroke-dasharray':(5 * k).toFixed(1) + ' ' + (4 * k).toFixed(1), opacity:'0.55' }));
+  const spin = (performance.now() / 4) % 360;
+  let x, y, ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, text;
+  const f = st.f, dc = f.draw;
+  if (st.ph === 'prep'){ [x, y] = a; text = 'Recharge flight ' + f.n + ' spooling up at ' + SHORT(P.H.from.name) + ' · after high-energy period ' + f.after; }
+  else if (st.ph === 'in'){ x = a[0] + (b[0] - a[0]) * st.u; y = a[1] + (b[1] - a[1]) * st.u; text = 'Black helicopter ' + f.n + ' → N0RD compound · ' + P.H.clientele_per_flight + ' clients'; }
+  else if (st.ph === 'pad'){ [x, y] = b; text = 'On the pad · clientele transfer · demo draws ' + dc.qty + ' ' + dc.uom + ' ' + dc.item + ' (' + f.held + ' ' + dc.uom + ' left)'; }
+  else { x = b[0] + (a[0] - b[0]) * st.u; y = b[1] + (a[1] - b[1]) * st.u; ang += 180; text = 'Black helicopter ' + f.n + ' returning'; }
+  heliGlyph(g, x, y, k, ang, st.ph === 'pad' ? spin / 6 : spin);
+  resTag(g, x, y - 16 * k, { col:'#0b0b0d', name:'Recharge' }, text, k);
+}
+function heliPanelRow(src, m){
+  const P = heliPlan(src);
+  if (!P) return '';
+  const H = P.H, he = H.high_energy || {};
+  const done = P.periods.filter(p => p.end <= m).length;
+  const next = P.flights.find(f => f.back > m);
+  const st = heliState(P, m);
+  const status = st ? (st.ph === 'pad' ? 'on the pad at the N0RD compound: clientele transfer, demonstration draw of ' + st.f.draw.qty + ' ' + st.f.draw.uom
+      : st.ph === 'in' ? 'inbound to Orcas' : st.ph === 'out' ? 'returning to ' + SHORT(H.from.name) : 'spooling up')
+    : next ? 'next recharge flight ' + wxClock(next.dep) : P.flights.length ? 'all recharge flights flown' : 'no recharge flight in this window';
+  return '<div class="resrow item heli' + (st ? ' live' : '') + '"><svg width="18" height="18" viewBox="-18 -14 36 28" aria-hidden="true"><ellipse cx="0" cy="0" rx="7" ry="3.6" fill="#0b0b0d"/><path d="M-6 0 L-17 -0.8 L-17 0.8 Z" fill="#0b0b0d"/><line x1="-13" y1="-6" x2="13" y2="-6" stroke="#0b0b0d" stroke-width="1.6"/></svg>' +
+    '<span class="rn">Recharge flights<i>black helicopters</i></span>' +
+    '<span class="rr">' + esc(SHORT(H.from.name)) + ' → N0RD compound, ' + P.km.toFixed(1) + ' km, ' + Math.round(P.flyMin) + ' min</span>' +
+    '<span class="rs">' + done + ' of ' + P.periods.length + ' high-energy periods so far (≥' + (he.loads_working_at_least || 8) + ' loads working for ≥' + (he.for_at_least_min || 20) +
+    ' min); a flight after every ' + (H.every_n_periods || 3) + ' · ' + P.flights.length + ' flight' + (P.flights.length === 1 ? '' : 's') + ' in this window · ' + esc(status) + '</span></div>';
 }
 function resTick(force){
   if (!S.net) return;
