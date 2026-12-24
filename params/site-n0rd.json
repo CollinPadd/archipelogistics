@@ -1,0 +1,260 @@
+{
+  "_comment": "DERIVED FROM params/site-shw.json on 2026-12-23. The N0RD compound: a SECOND warehouse on Orcas Island, beside the ORC-01 collection yard (named by the owner). It is not an elevator leg and not on the network's critical path: it takes in one small allocation of produced resource from the Guemes works, and only once the works has finished dozens of its product (the `release` rule in the chain). The building is Shaw's smallest template. Position, size and every number not derived are ASSUMPTION.",
+  "site": {
+    "site_id": "ORC-02",
+    "name": "N0RD compound",
+    "island": "Orcas",
+    "role": "consolidation",
+    "basis": "ASSUMPTION - named by the owner; site exists only in the simulation",
+    "lat": 48.705,
+    "lon": -122.905,
+    "position_basis": "ASSUMPTION - north Orcas near Eastsound, chosen only because the name says north. Not a real facility; move it when the owner says where it is.",
+    "position_is_verified": false
+  },
+  "building": {
+    "floors": 1,
+    "floor_to_floor_m": 4.4,
+    "floor_to_floor_basis": "derived - 2 levels x 1.8m rack + 0.8m clearance",
+    "clear_height_top_floor_m": 4.4,
+    "footprint_x_m": 33.0,
+    "footprint_x_basis": "derived - 6 bays x 2.5m rack run = 15.0m, + 2 x 4.0m cross aisle, + 10.0m dock apron = 33.0m, rounded up",
+    "footprint_y_m": 11.0,
+    "footprint_y_basis": "derived - 1 aisle module x 5.6m (1.1 rack + 3.4 aisle + 1.1 rack), + 3.0m staging (1 lanes x 3.0m), + 1.5m kitting (1 stations x 3.0m deep, two abreast) = 10.1m, rounded up",
+    "dock_face_check_m": 3.7,
+    "dock_face_check_basis": "derived - 1 doors x 3.7m pitch; must fit within footprint_x. 3.7 < 33.0, ok"
+  },
+  "storage": {
+    "_comment": "Multi-floor storage is a pick module / mezzanine, NOT racking stacked on open floor. Floors 2 and 3 are structural mezzanine decks carrying their own rack.",
+    "_naming_note": "An aisle MODULE is rack-face | travel aisle | rack-face. One module therefore has two rack faces, and a count of 'aisles' is ambiguous about which is meant. The first generator run emitted 5184 slots against a declared 2592 for exactly that reason. Count modules and state faces explicitly.",
+    "aisle_modules_per_floor": 1,
+    "rack_faces_per_module": 2,
+    "bays_per_face": 6,
+    "levels_per_bay": 2,
+    "positions_per_bay_level": 2,
+    "total_positions": 48,
+    "total_positions_basis": "derived - 1 floor x 1 module x 2 faces x 6 bays x 2 levels x 2 positions",
+    "aisle_width_m": 3.4,
+    "aisle_width_basis": "standard - reach truck right-angle stack aisle, 3.2-3.6m",
+    "level_height_m": 1.8,
+    "level_height_basis": "standard - 1.2m pallet + load height + beam clearance",
+    "bay_width_m": 2.5,
+    "bay_width_basis": "derived - 2 positions x 1.2m + 0.1m upright",
+    "rack_depth_m": 1.1,
+    "rack_depth_basis": "standard - single-deep selective rack, 1.0m pallet + overhang",
+    "pallet_footprint_m": [
+      1.2,
+      1.0
+    ],
+    "pallet_footprint_basis": "standard - 1200x1000mm",
+    "max_pallet_weight_kg": 1200,
+    "max_pallet_weight_basis": "ASSUMPTION"
+  },
+  "slot_naming": {
+    "_comment": "Slot identity is designed now so velocity-based slotting and replenishment can drop in later without migration. The location_id is a rendered composite; the four components are stored as separate columns and are what geometry reads.",
+    "format": "{floor}-{aisle}-{bay}-{level}{position}",
+    "example": "2-A3-012-2B",
+    "floor_digits": 1,
+    "aisle_prefix": "A",
+    "bay_digits": 3,
+    "level_digits": 1,
+    "position_letters": [
+      "A",
+      "B"
+    ]
+  },
+  "inter_floor_transport": {
+    "_comment": "Modeled as a real constraint with throughput limits, not as free teleportation between decks. A candidate for the binding constraint - do not assume it is not.",
+    "vertical_reciprocating_conveyors": 0,
+    "vrc_capacity_pallets_per_cycle": 1,
+    "vrc_cycle_seconds": 95,
+    "vrc_cycle_basis": "ASSUMPTION - load, travel one floor, unload, return",
+    "vrc_throughput_pallets_per_hour": 37,
+    "vrc_throughput_basis": "derived - 3600 / 95, rounded down, per VRC",
+    "vrc_availability": 0.92,
+    "vrc_availability_basis": "ASSUMPTION",
+    "stair_access_only_floors": [],
+    "notes": "Single-floor site: no inter-floor transport exists, so the lift can never be the binding constraint here."
+  },
+  "dock": {
+    "dock_doors": 1,
+    "dock_doors_basis": "ASSUMPTION - one door is enough for one truck a day of returned crates and gas",
+    "door_pitch_m": 3.7,
+    "door_pitch_basis": "standard - 12ft centers",
+    "dock_apron_depth_m": 10.0,
+    "truck_turn_minutes": 45,
+    "truck_turn_basis": "ASSUMPTION - spot, unload, paperwork, release",
+    "pallets_per_door_hour": 18,
+    "pallets_per_door_hour_basis": "ASSUMPTION - forklift cycle to staging, not to slot"
+  },
+  "staging": {
+    "lanes": 1,
+    "lanes_basis": "ASSUMPTION",
+    "lane_length_m": 10.0,
+    "lane_width_m": 3.0,
+    "pallets_per_lane": 8,
+    "pallets_per_lane_basis": "derived - 10.0m / 1.2m footprint, rounded down",
+    "total_staging_pallets": 8,
+    "total_staging_basis": "derived - 1 x 8"
+  },
+  "kitting": {
+    "_comment": "Kitting/staging sits between storage and the shipping lane. Phase 1 models it as a work area with a footprint and a throughput, not as a separate building.",
+    "stations": 1,
+    "stations_basis": "ASSUMPTION",
+    "station_footprint_m": [
+      4.0,
+      3.0
+    ],
+    "kits_per_station_hour": 6,
+    "kits_per_station_hour_basis": "ASSUMPTION"
+  },
+  "labor": {
+    "_comment": "A candidate for the binding constraint. Hours per sailing window is the figure that matters, not headcount.",
+    "shifts_per_day": 2,
+    "hours_per_shift": 8,
+    "receivers_per_shift": 1,
+    "putaway_drivers_per_shift": 1,
+    "pickers_per_shift": 1,
+    "loaders_per_shift": 1,
+    "all_headcount_basis": "ASSUMPTION",
+    "productive_fraction": 0.78,
+    "productive_fraction_basis": "ASSUMPTION - breaks, travel, waiting"
+  },
+  "demand": {
+    "_comment": "ADDED 2026-12-23, Step B. Until now the parameters described CAPACITY and never described LOAD, so every number the project had produced was a capacity test wearing a workload's clothes. The dock can do 144 pallets/hour; that says nothing about how many arrive. These are the arrival rates, and they are deliberately below capacity so the first runs measure flow rather than saturation.",
+    "inbound_pallets_per_hour": 2,
+    "inbound_pallets_per_hour_basis": "ASSUMPTION - returned crates and gas cylinders only; no raw material originates on Shaw",
+    "inbound_arrival_process": "poisson",
+    "inbound_arrival_process_basis": "ASSUMPTION - trucks are not scheduled to the minute; a Poisson process is the standard memoryless default and is wrong in a known direction, since real arrivals cluster around ferry landings",
+    "pallets_per_inbound_receipt": 6,
+    "pallets_per_inbound_receipt_basis": "ASSUMPTION - one truck, one receipt, six pallets",
+    "outbound_orders_per_hour": 1,
+    "outbound_orders_per_hour_basis": "ASSUMPTION",
+    "lines_per_outbound_order": 3,
+    "lines_per_outbound_order_basis": "ASSUMPTION",
+    "pallets_per_outbound_line": 2,
+    "pallets_per_outbound_line_basis": "ASSUMPTION",
+    "run_seed": 20261236,
+    "run_seed_basis": "fixed so a run is reproducible; offset from LOP-01's seed by 3 so two yards never replay the identical arrival stream by accident. ASSUMPTION"
+  },
+  "material_handling": {
+    "_comment": "ADDED 2026-12-23, Step B. Needed by the travel-time model: without a speed, a path length in metres is not a duration and the aisle-congestion candidate cannot be counted.",
+    "forklift_speed_m_s": 2.2,
+    "forklift_speed_basis": "standard - counterbalance truck laden travel, 2.0-2.5 m/s in aisle",
+    "forklift_count": 1,
+    "forklift_count_basis": "ASSUMPTION - scaled to the yard's receipt rate, not to headcount",
+    "pick_handling_seconds": 25,
+    "pick_handling_basis": "ASSUMPTION - approach, engage forks, lift, reverse clear",
+    "drop_handling_seconds": 25,
+    "drop_handling_basis": "ASSUMPTION - mirror of pick",
+    "lift_zoning": {
+      "_comment": "No lifts on a single-floor site. Empty by construction, not by omission.",
+      "rule": "none",
+      "basis": "DERIVED - zero VRCs"
+    },
+    "aisle_segment_exclusive": true,
+    "aisle_segment_exclusive_basis": "derived - aisle_width_m 3.4 is a single travel lane between rack faces, so two trucks cannot share a segment. This is the uncounted congestion candidate named in the README."
+  },
+  "presentation": {
+    "_comment": [
+      "EXAGGERATION FOR LEGIBILITY. Read by the geometry generator and the",
+      "renderer ONLY.",
+      "",
+      "THE RULE: nothing in the simulation may read this block. Travel times,",
+      "throughput, capacity, cost and every invariant compute from the physical",
+      "values above. If aisle width is exaggerated 2x for looks and the travel",
+      "model reads the exaggerated number, every throughput conclusion becomes",
+      "fiction while continuing to look rigorous. The generator emits BOTH a",
+      "physical position and a presentation position per slot so the split is",
+      "visible in the output rather than trusted.",
+      "",
+      "Set every multiplier to 1.0 to see the building at true scale."
+    ],
+    "enabled": true,
+    "vertical_separation_x": 3.0,
+    "vertical_separation_why": "At a true 8.0m floor-to-floor with 1.8m levels, the three decks visually merge into one block from any angle that shows the whole building. 3x separates them enough to see all three at once, which is the single highest-value exaggeration here.",
+    "aisle_width_x": 2.2,
+    "aisle_width_why": "3.4m aisles between 1.1m racks read as solid wall from above. Widening lets the camera see into the aisle and lets a forklift be visible inside it.",
+    "rack_depth_x": 1.0,
+    "rack_depth_why": "Unchanged. Exaggerating depth makes pallets overlap their neighbours.",
+    "pallet_x": 1.0,
+    "pallet_why": "Unchanged. The pallet is the unit of meaning; scaling it desynchronises it from the slot it sits in.",
+    "mobile_equipment_x": 1.4,
+    "mobile_equipment_why": "A forklift at true 2.5m is legible inside a 64m building but vanishes at site zoom. Mild exaggeration, applied to the model only, never to its position.",
+    "tier_scale": {
+      "_comment": "Per-tier scale, blended at the camera handoff. Real site:distance ratio is 64m : 30,000m = 1:470, so a site is a couple of pixels at network zoom. Standard practice for multi-scale scenes; the alternative is compressing distances, which corrupts crossing times if anything reads them.",
+      "forklift": 1.0,
+      "site": 1.0,
+      "network_site_x": 12.0,
+      "network_vessel_x": 25.0,
+      "network_distance_x": 1.0,
+      "network_distance_why": "Distances are NOT compressed. Crossing time and fuel cost derive from real distance, and a compressed map with real times reads as wrong motion. Scale the objects up instead.",
+      "orbital_unit": "kilometre",
+      "orbital_payload_x": 400.0
+    },
+    "honesty": {
+      "_comment": "Anything rendered with exaggeration on must say so, or someone will measure the picture.",
+      "watermark_scene": true,
+      "watermark_text": "presentation scale: aisle 2.2x - single floor, so the 3x floor separation has nothing to separate - not to scale",
+      "watermark_note": "Single-floor yard: vertical_separation_x is inherited but inert. Only the aisle widening is visible.",
+      "emit_true_scale_variant": true
+    }
+  },
+  "deferred_but_designed_for": {
+    "_comment": "Not implemented in Phase 1. The data model must not require migration to add them.",
+    "cycle_counting": {
+      "needs": [
+        "count task identity",
+        "blind vs verified flag",
+        "recount threshold",
+        "count-variance ledger separate from the movement ledger"
+      ],
+      "designed": true
+    },
+    "slot_optimization": {
+      "needs": [
+        "velocity class per item per site",
+        "pick face vs reserve designation on the slot",
+        "replenishment trigger quantity"
+      ],
+      "designed": true
+    },
+    "lot_serial": {
+      "needs": [
+        "lot_code on the on-hand grain",
+        "serial table keyed to the handling unit"
+      ],
+      "designed": "lot yes, serial table deferred - flag exists on the item"
+    },
+    "uom_conversion": {
+      "needs": [
+        "base unit per item",
+        "conversion factor per alternate unit"
+      ],
+      "designed": true
+    }
+  },
+  "chain": {
+    "_comment": "Receive and hold. The compound makes nothing and ships nothing: after the works has finished three dozen GUE-PRODUCT, one small allocation of the oil blend it produces (20 L) is released to the compound and stays on its books. The count of 36 and the 20 L are ASSUMPTION; 'dozens' from the owner.",
+    "client": "ORBL",
+    "carrier": "held, not shipped",
+    "release": {
+      "after_finished": 36,
+      "of_item": "GUE-PRODUCT",
+      "label": "Released after 36 finished products",
+      "basis": "ASSUMPTION - 'after dozens' of finished product, from the owner; three dozen"
+    },
+    "receipts": [
+      {
+        "key": "BLEND",
+        "item": "OIL-BLEND",
+        "qty": 20,
+        "uom": "L",
+        "lot_prefix": "N0RD-BLEND",
+        "entry": "external",
+        "origin_site": "GUE-01",
+        "label": "one small allocation of the works' oil blend"
+      }
+    ],
+    "steps": []
+  }
+}

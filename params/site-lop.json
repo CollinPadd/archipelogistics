@@ -232,5 +232,95 @@
       ],
       "designed": true
     }
+  },
+  "chain": {
+    "_comment": "Lopez is the cross-dock for four ore pits on islands with no ferry (network-ops flows ORE-DEC, ORE-CEN, ORE-OBS, ORE-BLK, each by its own charter). Its own logic: CROSS-DOCK the four charters' loads into one ferry lot without transforming the ore - it is screened at the pits (ASSUMPTION). Decatur lands more than fits, so its draw is partial and its remainder waits. It ships ORE-RAW, which is what GUE-01 receives and smelts. Every quantity and duration is ASSUMPTION.",
+    "client": "ORBL",
+    "carrier": "WSF Lopez - Anacortes",
+    "receipts": [
+      {
+        "key": "DEC",
+        "item": "ORE-RAW",
+        "qty": 1200,
+        "uom": "KG",
+        "lot_prefix": "ORE",
+        "entry": "non_ferry_island",
+        "origin_island": "Decatur",
+        "origin_site": null,
+        "label": "screened ore, Decatur pit charter"
+      },
+      {
+        "key": "CEN",
+        "item": "ORE-RAW",
+        "qty": 700,
+        "uom": "KG",
+        "lot_prefix": "ORE",
+        "entry": "non_ferry_island",
+        "origin_island": "Center",
+        "origin_site": null,
+        "label": "screened ore, Center pit charter"
+      },
+      {
+        "key": "OBS",
+        "item": "ORE-RAW",
+        "qty": 600,
+        "uom": "KG",
+        "lot_prefix": "ORE",
+        "entry": "non_ferry_island",
+        "origin_island": "Obstruction",
+        "origin_site": null,
+        "label": "screened ore, Obstruction pit charter"
+      },
+      {
+        "key": "BLK",
+        "item": "ORE-RAW",
+        "qty": 900,
+        "uom": "KG",
+        "lot_prefix": "ORE",
+        "entry": "non_ferry_island",
+        "origin_island": "Blakely",
+        "origin_site": null,
+        "label": "screened ore, Blakely pit charter"
+      }
+    ],
+    "steps": [
+      {
+        "key": "LOT",
+        "procedure": "cross-dock",
+        "label": "Cross-dock four islands' ore into one ferry lot",
+        "consume": [
+          {
+            "from": "DEC",
+            "qty": 800
+          },
+          {
+            "from": "CEN",
+            "qty": 700
+          },
+          {
+            "from": "OBS",
+            "qty": 600
+          },
+          {
+            "from": "BLK",
+            "qty": 900
+          }
+        ],
+        "produce": {
+          "item": "ORE-RAW",
+          "qty": 3000,
+          "uom": "KG",
+          "lot_prefix": "LOPX"
+        },
+        "seconds": 1200,
+        "seconds_basis": "ASSUMPTION - four pallets to the scale and one lane, about 5 min each",
+        "check": "The consolidated lot carries lineage to all four origin islands, weighs 3,000 kg against the 3,000 kg truck allowance (ASSUMPTION), and the 400 kg of Decatur ore left behind is still on hand under its own lot."
+      }
+    ],
+    "ship": {
+      "from": "LOT",
+      "qty": 3000,
+      "label": "consolidated ore lot for Fidalgo, on to Guemes"
+    }
   }
 }

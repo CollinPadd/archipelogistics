@@ -101,7 +101,7 @@ public static class LiftRuleRun
 
         var graph = PathGraph.Load(cx, tx, site);
         var slots = SlotNodeMap.Load(cx, tx, site, graph);
-        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE')");
+        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE','FACTORY')");
         var dockSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'DOCK'");
         var stageSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'STAGE'");
 

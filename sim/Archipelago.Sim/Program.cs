@@ -59,6 +59,12 @@ public static class Program
         if (args.Length > 0 && args[0] == "timeline")
             return TimelineRun.Execute(args[1..]);
 
+        // The weather layer. Scenario in, baseline-vs-weather schedule out,
+        // to out/weather/. Reads loc.site and net.leg and writes nothing to
+        // the database: weather is scenario input, not ledger data.
+        if (args.Length > 0 && args[0] == "weather")
+            return WeatherRun.Execute(args[1..]);
+
         var commit = args.Contains("--commit");
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");

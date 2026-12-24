@@ -46,7 +46,7 @@ namespace Archipelago.Sim;
 /// design; this file does not pretend otherwise, and the export keeps them in
 /// separate arrays so the page can say which is which.</para>
 /// </summary>
-public static class TimelineRun
+public static partial class TimelineRun
 {
     public const string Contract = "archipelago.site-timeline/1";
 
@@ -65,7 +65,8 @@ public static class TimelineRun
 
     private sealed record FollowResult(
         List<Job> Trips, long[] WqIds, List<object> Probes, double At,
-        double KitStart, double KitEnd, KitTime Kit, double ShipAt, ChainPlan Plan);
+        double KitStart, double KitEnd, KitTime Kit, double ShipAt, ChainPlan Plan,
+        string[] Doors, List<object>? Kits, int Reruns, string Timing);
 
     public static int Execute(string[] args)
     {
@@ -153,7 +154,7 @@ public static class TimelineRun
         w.WriteLine();
 
         // ------------------------------------------------- the workload
-        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE')");
+        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE','FACTORY')");
         var dockSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'DOCK'");
         var stageSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'STAGE'");
         var demand = new DemandSchedule(p, hours);
@@ -197,7 +198,7 @@ public static class TimelineRun
         // a discrete-event run a job arriving at t cannot change anything
         // before t, so the earlier trips must come out IDENTICAL, and that is
         // checked by exact equality rather than assumed.
-        var plan = PlanChain(cx, tx, site, dockSlots, stageSlots);
+        var spec = ReadChain(paramsPath);
         var followAt = ArgDouble(args, "--follow-at", horizonSeconds * 0.25);
         var kit = ReadKitSeconds(paramsPath);
         Job Follow(long n, string type, string refType, string refKey, string item,
@@ -206,6 +207,11 @@ public static class TimelineRun
                 ' ', candidates, dockDoorSlot: door, item: item);
         static Job Done(Scheduler s, long seq) => s.Completed.Single(j => j.Seq == seq);
 
+        ChainPlan plan; SitePlan? splan = null; StepTime[]? stimes = null;
+        Scheduler sch; double kitStart, kitEnd; int reruns;
+        if (spec is null)
+        {
+        plan = PlanChain(cx, tx, site, dockSlots, stageSlots);
         var extra = new List<Job>
         {
             Follow(1, "putaway", "inbound", "FOLLOW-A", "RAW-ALLOY", plan.DoorA, plan.RackA, followAt, plan.DoorA),
@@ -217,10 +223,10 @@ public static class TimelineRun
         extra.Add(Follow(4, "pick", "outbound", "FOLLOW-B", "RAW-COMP", plan.RackB, plan.StgB,
             Done(s1, FollowSeq + 2).FinishedAt));
         var s2 = RunWith(extra);
-        var kitStart = Math.Max(Done(s2, FollowSeq + 3).FinishedAt, Done(s2, FollowSeq + 4).FinishedAt);
-        var kitEnd = kitStart + (kit.Seconds ?? 0);
+        kitStart = Math.Max(Done(s2, FollowSeq + 3).FinishedAt, Done(s2, FollowSeq + 4).FinishedAt);
+        kitEnd = kitStart + (kit.Seconds ?? 0);
         extra.Add(Follow(5, "pick", "outbound", "FOLLOW-K", "FAB-TANK", plan.StgKit, plan.StgShip, kitEnd));
-        var sch = RunWith(extra);
+        sch = RunWith(extra);
 
         foreach (var (before, after, upto) in new[] { (s1, s2, 2), (s2, sch, 4) })
             for (var n = 1; n <= upto; n++)
@@ -229,9 +235,45 @@ public static class TimelineRun
                 var b = Done(after, FollowSeq + n);
                 if (a.StartedAt != b.StartedAt || a.FinishedAt != b.FinishedAt || a.DockWait != b.DockWait ||
                     a.TruckWait != b.TruckWait || a.LiftWait != b.LiftWait || a.AisleWait != b.AisleWait)
-                    return Fail(w, $"followed trip {n} moved when a later trip was added: the run is not causal " +
-                                   "and the followed lot's times cannot be trusted");
+                    { return Fail(w, $"followed trip {n} moved when a later trip was added: the run is not causal " +
+                                   "and the followed lot's times cannot be trusted"); }
             }
+
+        reruns = 3;
+        }
+        else
+        {
+            // THIS SITE DECLARES ITS OWN CHAIN (params `chain`, docs/site-chain.md).
+            // Timed as a fixed point: see SiteChain.cs for why a causal append
+            // cannot time parallel factory branches.
+            splan = PlanSiteChain(cx, tx, site, spec, dockSlots, stageSlots);
+            var topF = Support.Scalar<int>(cx, tx, "SELECT max(floor) FROM loc.slot WHERE site_id=@s", ("s", site));
+            plan = new ChainPlan(topF, splan.Doors[0], splan.Doors[Math.Min(1, splan.Doors.Length - 1)],
+                splan.Racks[0], splan.Racks[Math.Min(1, splan.Racks.Length - 1)],
+                splan.Racks[0], splan.Racks[0], splan.Cells.Length > 0 ? splan.Cells[0] : splan.Racks[0],
+                splan.ShipSlot.Length > 0 ? splan.ShipSlot : splan.Racks[0]);
+            var arrive = Enumerable.Repeat(followAt, splan.Trips.Count).ToArray();
+            Scheduler? last = null; StepTime[]? st = null; var it = 0; var converged = false;
+            for (it = 1; it <= 40 && !converged; it++)
+            {
+                var ex = splan.Trips.Select(t => Follow(t.N, t.Kind == "pick" ? "pick" : "putaway",
+                    t.Kind == "pick" ? "outbound" : "inbound", $"FOLLOW-{t.Key}", t.Item, t.From, t.To,
+                    arrive[t.N - 1], t.Door)).ToList();
+                var run = RunWith(ex);
+                last = run;
+                var d = Derive(splan, followAt, n => Done(run, FollowSeq + n).FinishedAt);
+                st = d.Steps;
+                converged = d.Arrive.Zip(arrive).All(q => Math.Abs(q.First - q.Second) < 1e-9);
+                arrive = d.Arrive;
+            }
+            if (!converged)
+                return Fail(w, "the site chain's trip times did not reach a fixed point in 40 runs");
+            sch = last!; stimes = st!; reruns = it - 1;
+            kitStart = stimes.Length > 0 ? stimes[0].Start : followAt;
+            kitEnd = stimes.Length > 0 ? stimes[^1].End : followAt;
+            w.WriteLine($"site chain timing fixed point after {reruns} runs of the travel model; " +
+                        string.Join(", ", spec.Steps.Select((x, i) => $"{x.Procedure} {F(stimes[i].Start)}-{F(stimes[i].End)} s")));
+        }
 
         var all = sch.Completed.OrderBy(j => j.StartedAt).ThenBy(j => j.Seq).ToList();
         var jobs = all.Where(j => j.Seq < FollowSeq).ToList();
@@ -240,7 +282,7 @@ public static class TimelineRun
         var drain = all.Count == 0 ? 0 : all.Max(j => j.FinishedAt);
         w.WriteLine($"followed lot      {followed.Count} trips through the same run from t+{F(followAt)} s " +
                     $"({string.Join(", ", followed.Select(j => $"{j.TaskType} {j.FromSlot}->{j.ToSlot}"))}); " +
-                    $"kit {F(kitStart)}-{F(kitEnd)} s, shipped at {F(shipAt)} s; earlier trips identical on every re-run");
+                    $"kit {F(kitStart)}-{F(kitEnd)} s, shipped at {F(shipAt)} s; " + (splan is null ? "earlier trips identical on every re-run" : $"times are a fixed point of {reruns} runs"));
         w.WriteLine($"trips             {jobs.Count} completed " +
                     $"({jobs.Count(j => j.TaskType == "putaway")} putaway, {jobs.Count(j => j.TaskType == "pick")} pick); " +
                     $"last finishes at {F(drain / 3600.0)} h against a {F(hours)} h arrival window");
@@ -456,7 +498,10 @@ public static class TimelineRun
         Exec(cx, tx, "UPDATE wrk.work_q SET status = 'complete' WHERE site_id = @s", ("s", site));
 
         // ------------------------------------- the procedure chain
-        var chain = RunProcedureChain(cx, tx, site, plan, w);
+        SiteChainResult? sres = null;
+        ChainResult chain;
+        if (splan is null) chain = RunProcedureChain(cx, tx, site, plan, w);
+        else { sres = RunSiteChain(cx, tx, site, splan, stimes!, w); chain = sres.Chain; }
 
         // ------------------------------------- tie the followed trips to the ledger
         //
@@ -538,7 +583,28 @@ public static class TimelineRun
         w.WriteLine($"followed probes   wrk.v_in_flight returned all {followProbes.Count} followed trips as each entered its last edge " +
                     $"(wq_id {string.Join(", ", followWq)})");
 
-        var follow = new FollowResult(followed, followWq, followProbes, followAt, kitStart, kitEnd, kit, shipAt, plan);
+        List<object>? kits = null;
+        if (splan is not null && sres is not null)
+            kits = splan.Spec.Steps.Select((x, i) => (object)new
+            {
+                wq_id = sres.KitWq[i],
+                key = x.Key,
+                procedure = x.Procedure,
+                label = x.Label,
+                slot = splan.Cells[i],
+                start_s = Math.Round(stimes![i].Start, 3),
+                end_s = Math.Round(stimes[i].End, 3),
+                seconds = x.Seconds,
+                basis = x.Basis,
+                note = $"{x.Label}: {F(x.Seconds)} s at {splan.Cells[i]}, from params chain ({x.Basis ?? "no basis given"})",
+                check = x.Check,
+            }).ToList();
+        var follow = new FollowResult(followed, followWq, followProbes, followAt, kitStart, kitEnd,
+            splan is null ? kit : stimes!.Length == 0 ? new KitTime(null, null, null, "this site makes nothing: it receives and holds")
+                : new KitTime(stimes[0].End - stimes[0].Start, null, splan.Spec.Steps[0].Basis, splan.Spec.Steps[0].Label),
+            shipAt, plan,
+            splan is null ? new[] { plan.DoorA, plan.DoorB } : splan.Doors.Distinct().ToArray(), kits, reruns,
+            splan is null ? "causal append" : "fixed point");
 
         // ------------------------------------- the oracles, against this state
         var prov01 = Prov.Prov01Violations(cx, tx);
@@ -1087,7 +1153,7 @@ public static class TimelineRun
                 at_s = Math.Round(follow.At, 3),
                 at_basis = "CHOSEN, not data: --follow-at, default a quarter of the horizon. The trailers " +
                            "carrying RAW-ALLOY and RAW-COMP arrive at both doors at this instant.",
-                doors = new[] { follow.Plan.DoorA, follow.Plan.DoorB },
+                doors = follow.Doors,
                 trips = follow.Trips.Select((j, i) => TaskJson(j, follow.WqIds[i])).ToList(),
                 probes = follow.Probes,
                 kit = new
@@ -1109,7 +1175,9 @@ public static class TimelineRun
                 },
                 origin_note = "prov.v_origin is a query answered after the components are at zero. It is not an " +
                               "event and has no time.",
-                causal_reruns = 3,
+                causal_reruns = follow.Reruns,
+                timing = follow.Timing,
+                kits = follow.Kits,
             },
 
             notes = new[]

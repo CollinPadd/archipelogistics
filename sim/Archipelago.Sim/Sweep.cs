@@ -335,7 +335,7 @@ public static class Sweep
         using var tx = cx.BeginTransaction();
 
         var baseGraph = PathGraph.Load(cx, tx, site);
-        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE')");
+        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE','FACTORY')");
         var dockSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'DOCK'");
         var stageSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'STAGE'");
 

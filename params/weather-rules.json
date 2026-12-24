@@ -1,0 +1,177 @@
+{
+  "schema": "archipelago.weather-rules/1",
+  "written": "2026-12-23",
+  "how_to_read": [
+    "Every threshold the weather model uses is in this file and nowhere else. The C# model (sim/Archipelago.Sim/Weather.cs) and the page's live preview (viz-macro/index.html) both read it.",
+    "basis is SOURCED (the number is the source's number), ADAPTED (a sourced number applied to something the source was not written for; the note says how) or ASSUMPTION (no source; chosen, and labelled so it cannot become a result silently).",
+    "Units: wind in knots (sustained = 2-minute mean; gust = peak), visibility in nautical miles, rain rate in mm/h, distances in km, times in minutes.",
+    "Combination: at a point, each weather variable takes its WORST value over every cell covering that point (lowest visibility, highest wind, highest rain rate, nearest lightning). Each activity's rules are then evaluated against that one combined state and the activity runs at the LOWEST factor any triggered rule gives (a hold is factor 0). Overlapping cells therefore take the worst effect, never the sum. No rule in this file says otherwise."
+  ],
+
+  "sources": {
+    "NWS-MARINE-DEFS": "National Weather Service, marine definitions: Small Craft Advisory 'winds from 20 to 33 KT inclusive and/or seas ... potentially hazardous to small boats', thresholds set per geographic area; Gale Warning 34-47 kt. https://www.weather.gov/key/marine_definitions and https://marinenavigation.noaa.gov/weather-warnings.html",
+    "NWS-DENSE-FOG-MARINE": "NWS directive / NOAA marine weather guide: marine Dense Fog Advisory for fog 'reducing visibilities to regionally or locally defined limitations not to exceed 1 nautical mile'. NWS marine visibility scale: very poor < 0.5 nm, poor 0.5-2 nm, moderate 2-5 nm, good > 5 nm. https://marinenavigation.noaa.gov/weather-warnings.html and https://www.weather.gov/safety/fog-boating",
+    "COLREGS-INLAND": "Inland Navigation Rules, 33 CFR Part 83: Rule 6 safe speed (83.06), Rule 19 conduct of vessels in restricted visibility (83.19), Rule 35 sound signals in restricted visibility (83.35). They require a speed 'appropriate to the prevailing circumstances'; they set no number, which is why every fog speed factor below is ADAPTED or ASSUMPTION.",
+    "AMS-RAIN": "American Meteorological Society Glossary, 'Rain': light up to 0.10 in/h (2.5 mm/h), moderate 0.11-0.30 in/h (2.6-7.6 mm/h), heavy > 0.30 in/h (7.6 mm/h). https://glossary.ametsoc.org/wiki/Rain . The mm figures are conversions of the inch-based original.",
+    "OSHA-NOAA-LIGHTNING": "OSHA/NOAA fact sheet FS-3863 'Lightning Safety When Working Outdoors' and NWS https://www.weather.gov/safety/lightning-job : stop outdoor work when thunder is heard (the 30-second flash-to-bang count, about 10 km at 343 m/s), resume no sooner than 30 minutes after the last thunder. OSHA sets no numeric rule; the 30/30 figures are NOAA/NWS guidance that OSHA references.",
+    "NWS-LIGHTNING-VEHICLE": "NWS lightning safety: a hard-topped metal vehicle is a safe shelter. https://www.weather.gov/safety/lightning . This is why drayage is NOT held for lightning.",
+    "14CFR417-G": "14 CFR Part 417 Appendix G, Natural and Triggered Lightning Flight Commit Criteria: do not launch for 30 minutes after lightning within 10 nm of the flight path (with exceptions not modelled); do not launch through a thick cloud layer (combined vertical extent > 4,500 ft) within 5 nm that extends into freezing temperatures. https://www.law.cornell.edu/cfr/text/14/appendix-G_to_part_417 . Current NASA standard: NASA-STD-4010A.",
+    "NASA-ARTEMIS-II-WX": "NASA Artemis II weather criteria: do not launch if peak liftoff winds exceed 29 kt (at 132.5 ft) to 39 kt (at 457.5 ft); do not begin tanking if sustained wind at 132.5 ft exceeds 37.5 kt or peak exceeds 52.8 kt. https://www.nasa.gov/artemis-ii-weather-criteria",
+    "OSHA-CRANE-WIND": "29 CFR 1926.1417: wind limits for cranes and derricks are set by the manufacturer and the competent person; OSHA publishes no number. https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1417 . Utility-industry guidance commonly cites 30 mph (26 kt) for material-handling aerial devices and digger derricks; that figure is secondary and is used below as an ADAPTED stand-in."
+  },
+
+  "weather_types": {
+    "fog": {
+      "label": "Fog / low visibility",
+      "conditions_by_intensity": {
+        "light":    { "visibility_nm": 1.5, "cloud_top_m": 300 },
+        "moderate": { "visibility_nm": 0.6, "cloud_top_m": 300 },
+        "severe":   { "visibility_nm": 0.08, "cloud_top_m": 400 }
+      },
+      "basis": "ADAPTED",
+      "note": "Bands chosen to straddle the NWS marine thresholds (NWS-DENSE-FOG-MARINE): light sits inside 'poor' and above the 1 nm advisory, moderate is under the 1 nm advisory limit, severe is the near-zero visibility that stops a state ferry. Advection fog in the San Juans is shallow, so its cloud never reaches the freezing level."
+    },
+    "wind": {
+      "label": "Wind and sea state",
+      "conditions_by_intensity": {
+        "light":    { "wind_kt": 18 },
+        "moderate": { "wind_kt": 27 },
+        "severe":   { "wind_kt": 38 }
+      },
+      "gust_factor_range": [1.25, 1.45],
+      "basis": "ADAPTED",
+      "note": "light is under the Small Craft Advisory floor, moderate is inside the 20-33 kt SCA band, severe is a gale (34-47 kt) (NWS-MARINE-DEFS). The gust factor is drawn once per cell from the range with the scenario seed; the range is ASSUMPTION (typical over-water gust factors)."
+    },
+    "rain": {
+      "label": "Rain (frontal)",
+      "conditions_by_intensity": {
+        "light":    { "rain_mm_h": 1.5, "visibility_nm": 5.0, "cloud_top_m": 3000, "thick_cloud": false },
+        "moderate": { "rain_mm_h": 5.0, "visibility_nm": 3.0, "cloud_top_m": 5000, "thick_cloud": true },
+        "severe":   { "rain_mm_h": 12.0, "visibility_nm": 1.5, "cloud_top_m": 7000, "thick_cloud": true }
+      },
+      "basis": "ADAPTED",
+      "note": "Rain rates sit inside the AMS light / moderate / heavy bands (AMS-RAIN). Visibility in rain and cloud depth are ASSUMPTION. A frontal deck of moderate rain is assumed thicker than 4,500 ft, which is what the climber's thick-cloud rule tests."
+    },
+    "thunderstorm": {
+      "label": "Thunderstorm / lightning",
+      "conditions_by_intensity": {
+        "light":    { "rain_mm_h": 5.0,  "wind_kt": 14, "visibility_nm": 3.0, "lightning": true, "cloud_top_m": 9000,  "thick_cloud": true },
+        "moderate": { "rain_mm_h": 12.0, "wind_kt": 20, "visibility_nm": 2.0, "lightning": true, "cloud_top_m": 11000, "thick_cloud": true },
+        "severe":   { "rain_mm_h": 25.0, "wind_kt": 28, "visibility_nm": 1.0, "lightning": true, "cloud_top_m": 13000, "thick_cloud": true }
+      },
+      "gust_factor_range": [1.6, 2.0],
+      "basis": "ASSUMPTION",
+      "note": "Every thunderstorm cell produces lightning; that is what makes it a thunderstorm. Lightning is taken to occur anywhere inside the cell, and an activity's lightning rule tests the distance from the activity to the cell's EDGE. Outflow gusts are larger relative to the mean wind than frontal gusts, hence the wider gust factor range."
+    }
+  },
+
+  "activities": {
+    "state_ferry": {
+      "label": "State ferry (WSF)",
+      "kind": "vessel",
+      "max_hold_min": 120,
+      "underway_hold_factor": 0.35,
+      "load_buffer_min": 30,
+      "rules": [
+        { "id": "fog-reduced-speed", "when": { "visibility_nm_lt": 1.0 }, "effect": { "factor": 0.75 }, "basis": "ADAPTED", "source": "COLREGS-INLAND; NWS-DENSE-FOG-MARINE", "note": "Rule 6/19 safe speed below the 1 nm marine dense-fog limit. 0.75 is ASSUMPTION; the rules set no number." },
+        { "id": "fog-very-poor", "when": { "visibility_nm_lt": 0.5 }, "effect": { "factor": 0.55 }, "basis": "ADAPTED", "source": "NWS-DENSE-FOG-MARINE", "note": "NWS 'very poor' band. Factor is ASSUMPTION." },
+        { "id": "fog-hold", "when": { "visibility_nm_lt": 0.1 }, "effect": { "hold": true }, "basis": "ASSUMPTION", "note": "Below about 185 m a large ferry holds at the berth. No WSF figure was found." },
+        { "id": "small-craft-wind", "when": { "wind_kt_gte": 28 }, "effect": { "factor": 0.9 }, "basis": "ASSUMPTION", "note": "Upper SCA band; a large ferry loses a little speed and docking takes longer." },
+        { "id": "gale-hold", "when": { "wind_kt_gte": 34 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "NWS-MARINE-DEFS", "note": "Larger ferries are affected only at gale strength (34 kt). Holding at gale is ASSUMPTION; the source defines the gale, not the operating rule." }
+      ]
+    },
+    "county_ferry": {
+      "label": "County ferry (Guemes, single 21-car vessel)",
+      "kind": "vessel",
+      "max_hold_min": 60,
+      "underway_hold_factor": 0.35,
+      "load_buffer_min": 10,
+      "rules": [
+        { "id": "fog-reduced-speed", "when": { "visibility_nm_lt": 1.0 }, "effect": { "factor": 0.7 }, "basis": "ADAPTED", "source": "COLREGS-INLAND; NWS-DENSE-FOG-MARINE", "note": "Factor is ASSUMPTION." },
+        { "id": "fog-hold", "when": { "visibility_nm_lt": 0.25 }, "effect": { "hold": true }, "basis": "ASSUMPTION", "note": "A small vessel crossing a busy channel. Threshold not sourced." },
+        { "id": "sca-wind", "when": { "wind_kt_gte": 25 }, "effect": { "factor": 0.85 }, "basis": "ASSUMPTION" },
+        { "id": "gale-hold", "when": { "wind_kt_gte": 34 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "NWS-MARINE-DEFS" }
+      ]
+    },
+    "charter_boat": {
+      "label": "Charter boat (no operator exists; see net.leg.source_note)",
+      "kind": "vessel",
+      "max_hold_min": 240,
+      "underway_hold_factor": 0.3,
+      "load_buffer_min": 15,
+      "rules": [
+        { "id": "fog-reduced-speed", "when": { "visibility_nm_lt": 1.0 }, "effect": { "factor": 0.6 }, "basis": "ADAPTED", "source": "COLREGS-INLAND", "note": "Factor is ASSUMPTION." },
+        { "id": "fog-hold", "when": { "visibility_nm_lt": 0.5 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "NWS-DENSE-FOG-MARINE", "note": "A small charter boat does not sail in the NWS 'very poor' band. Holding there is ASSUMPTION." },
+        { "id": "breeze-slow", "when": { "wind_kt_gte": 15 }, "effect": { "factor": 0.8 }, "basis": "ASSUMPTION" },
+        { "id": "sca-hold", "when": { "wind_kt_gte": 20 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "NWS-MARINE-DEFS", "note": "Small craft are cancelled first: held at the generic SCA floor of 20 kt. The Seattle office sets its own inland thresholds, which were not confirmed." },
+        { "id": "lightning-hold", "when": { "lightning_within_km": 10 }, "effect": { "hold": true, "resume_after_min": 30 }, "basis": "ADAPTED", "source": "OSHA-NOAA-LIGHTNING", "note": "An open small boat is an outdoor workplace." }
+      ]
+    },
+    "mining": {
+      "label": "Mining (pit / underground; Decatur, Center, Obstruction, Blakely, Waldron)",
+      "kind": "work",
+      "rules": [
+        { "id": "heavy-rain-haul-road", "when": { "rain_mm_h_gte": 7.6 }, "effect": { "factor": 0.85 }, "basis": "ADAPTED", "source": "AMS-RAIN", "note": "Little effect underground or in the pit beyond haul-road slowdowns in HEAVY rain. Heavy is the AMS band; 0.85 is ASSUMPTION." },
+        { "id": "lightning-stop", "when": { "lightning_within_km": 10 }, "effect": { "hold": true, "resume_after_min": 30 }, "basis": "SOURCED", "source": "OSHA-NOAA-LIGHTNING", "note": "Surface work at the pit and the loading point stops. Underground work would not; the model does not split them, so this over-states the hold." }
+      ]
+    },
+    "drilling": {
+      "label": "Drilling (Sinclair, Cypress, Burrows)",
+      "kind": "work",
+      "rules": [
+        { "id": "derrick-sustained-wind", "when": { "wind_kt_gte": 26 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "OSHA-CRANE-WIND", "note": "Derrick and crane work stops above a sustained-wind limit. 26 kt = 30 mph, the secondary utility-industry figure; the real limit is the rig's own." },
+        { "id": "derrick-gust", "when": { "gust_kt_gte": 35 }, "effect": { "hold": true }, "basis": "ASSUMPTION", "note": "Gusts matter more than averages for a suspended load. A gust can stop the work while the mean is under 26 kt." },
+        { "id": "lightning-stop", "when": { "lightning_within_km": 10 }, "effect": { "hold": true, "resume_after_min": 30 }, "basis": "SOURCED", "source": "OSHA-NOAA-LIGHTNING" }
+      ]
+    },
+    "farming": {
+      "label": "Farming (harvest and field work, four San Juan plots)",
+      "kind": "work",
+      "rules": [
+        { "id": "wet-ground-light", "when": { "rain_mm_h_gte": 0.25 }, "effect": { "hold": true, "resume_after_min": 180 }, "basis": "ASSUMPTION", "note": "Harvest stops on wet ground and resumes some hours AFTER the rain ends. The 3 h recovery after light rain is ASSUMPTION; soil type and wind dominate it in reality." },
+        { "id": "wet-ground-moderate", "when": { "rain_mm_h_gte": 2.5 }, "effect": { "hold": true, "resume_after_min": 300 }, "basis": "ADAPTED", "source": "AMS-RAIN", "note": "Band from AMS; 5 h recovery is ASSUMPTION." },
+        { "id": "wet-ground-heavy", "when": { "rain_mm_h_gte": 7.6 }, "effect": { "hold": true, "resume_after_min": 480 }, "basis": "ADAPTED", "source": "AMS-RAIN", "note": "Band from AMS; 8 h recovery is ASSUMPTION." },
+        { "id": "lightning-stop", "when": { "lightning_within_km": 10 }, "effect": { "hold": true, "resume_after_min": 30 }, "basis": "SOURCED", "source": "OSHA-NOAA-LIGHTNING" }
+      ]
+    },
+    "dock_yard": {
+      "label": "Dock and yard (outdoor trailer and forklift moves)",
+      "kind": "work",
+      "rules": [
+        { "id": "moderate-rain", "when": { "rain_mm_h_gte": 2.5 }, "effect": { "factor": 0.9 }, "basis": "ADAPTED", "source": "AMS-RAIN", "note": "Factor is ASSUMPTION." },
+        { "id": "heavy-rain", "when": { "rain_mm_h_gte": 7.6 }, "effect": { "factor": 0.8 }, "basis": "ADAPTED", "source": "AMS-RAIN", "note": "Factor is ASSUMPTION." },
+        { "id": "yard-wind", "when": { "wind_kt_gte": 25 }, "effect": { "factor": 0.75 }, "basis": "ASSUMPTION", "note": "Trailer doors, empty high-profile trailers, loose dunnage." },
+        { "id": "yard-gust-stop", "when": { "gust_kt_gte": 40 }, "effect": { "hold": true }, "basis": "ASSUMPTION" },
+        { "id": "lightning-stop", "when": { "lightning_within_km": 10 }, "effect": { "hold": true, "resume_after_min": 30 }, "basis": "SOURCED", "source": "OSHA-NOAA-LIGHTNING" }
+      ]
+    },
+    "drayage": {
+      "label": "Drayage (truck between terminal and site)",
+      "kind": "work",
+      "rules": [
+        { "id": "heavy-rain", "when": { "rain_mm_h_gte": 7.6 }, "effect": { "factor": 0.8 }, "basis": "ADAPTED", "source": "AMS-RAIN", "note": "Factor is ASSUMPTION." },
+        { "id": "dense-fog", "when": { "visibility_nm_lt": 0.1 }, "effect": { "factor": 0.7 }, "basis": "ASSUMPTION" },
+        { "id": "high-profile-gust", "when": { "gust_kt_gte": 45 }, "effect": { "factor": 0.7 }, "basis": "ASSUMPTION" }
+      ],
+      "note": "No lightning rule, deliberately: the driver is in a hard-topped vehicle (NWS-LIGHTNING-VEHICLE)."
+    },
+    "indoor": {
+      "label": "Indoor work (manufacture, kitting)",
+      "kind": "work",
+      "rules": [],
+      "note": "No weather rule. Stated rather than omitted."
+    },
+    "climber_departure": {
+      "label": "Elevator climber departure (lower tether, base at FID-01)",
+      "kind": "launch",
+      "min_separation_min": 120,
+      "rules": [
+        { "id": "llcc-lightning-10nm", "when": { "lightning_within_km": 18.52 }, "effect": { "hold": true, "resume_after_min": 30 }, "basis": "ADAPTED", "source": "14CFR417-G", "note": "Lightning within 10 nm of the flight path, then 30 minutes. Adapted: the 'flight path' is the lower tether, which is vertical above the base, so the distance is measured from the base. The criteria's exceptions (field mill readings, anvil distance) are not modelled, so this holds at least as long as a launch would." },
+        { "id": "thick-cloud-freezing-5nm", "when": { "thick_cloud_freezing_within_km": 9.26 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "14CFR417-G", "note": "Thick cloud layer (> 4,500 ft) within 5 nm extending into freezing temperatures: the triggered-lightning rule, and also the tether ICING condition, since cloud at sub-freezing temperature is where rime accretes on a ribbon. Adapted: one rule stands for both." },
+        { "id": "peak-wind-lower-tether", "when": { "gust_kt_gte": 29 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "NASA-ARTEMIS-II-WX", "note": "The Artemis II peak liftoff wind limit at its lowest level (29 kt at 132.5 ft), applied to the climber's first hundred metres. A climber is a slow lifted mass on a ribbon, not a rocket on a pad; the number is borrowed, not derived." },
+        { "id": "sustained-wind", "when": { "wind_kt_gte": 37.5 }, "effect": { "hold": true }, "basis": "ADAPTED", "source": "NASA-ARTEMIS-II-WX", "note": "Artemis II tanking limit, used as the sustained-wind hold for loading the climber at the base." },
+        { "id": "shear-proxy", "when": { "gust_spread_kt_gte": 15 }, "effect": { "hold": true }, "basis": "ASSUMPTION", "note": "Wind shear on the lower tether. The model has no vertical wind profile, so gust minus sustained wind is the stand-in. No source; the weakest rule in this block." }
+      ]
+    }
+  }
+}

@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import math
 import csv
 import hashlib
 import json
@@ -220,7 +221,43 @@ def build_aisle_graph(params, sf):
         add_edge("STG-%02d" % lane, "F1-XS-A%d" % max(1, min(aisles, round(y / module_w) + 1)),
                  "staging_link", 2.0)
 
+    # Factory cells (optional, GUE-01): a hall beyond the NORTH end of the
+    # rack run, the far end from the dock, so raw stock crosses the building
+    # to be processed and the product crosses back to ship. One node per cell,
+    # each linked to the nearest north cross-aisle node, and the cells linked
+    # to each other along the hall floor.
+    for c in factory_cells(params):
+        add_node(c["node"], c["x"], c["y"], 0.0, c["y"], 0.0, "kitting")  # loc.path_node kind CHECK: kitting is the declared processing kind
+        a = max(1, min(aisles, round(c["y"] / module_w + 0.5)))
+        xn = run_len + cross / 2.0
+        add_edge(c["node"], "F1-XN-A%d" % a, "factory_link",
+                 math.hypot(c["x"] - xn, c["y"] - (a - 0.5) * module_w))
+    cells = factory_cells(params)
+    for c0, c1 in zip(cells, cells[1:]):
+        add_edge(c0["node"], c1["node"], "factory_floor", math.hypot(c1["x"] - c0["x"], c1["y"] - c0["y"]))
+
     return {"nodes": nodes, "edges": edges}
+
+
+def factory_cells(params):
+    """The factory block's cells, placed. Empty when the site has no factory.
+
+    Geometry only: what each cell DOES is the chain's business (params
+    `chain.steps[].cell`), not the generator's."""
+    f = params.get("factory")
+    if not f:
+        return []
+    s, b = params["storage"], params["building"]
+    run_len = int(s["bays_per_face"]) * float(s["bay_width_m"])
+    gap = float(f.get("gap_from_rack_m", 8.0))
+    pitch = float(f.get("cell_pitch_m", 6.0))
+    out = []
+    for i, cell in enumerate(f["cells"], start=1):
+        cid = cell["id"]
+        out.append({"i": i, "id": cid, "node": "FAC-%s" % cid, "slot": "FAC-%s" % cid,
+                    "x": round(run_len + 4.0 + gap, 4), "y": round((i - 0.5) * pitch, 4),
+                    "label": cell.get("label", cid)})
+    return out
 
 
 
@@ -284,6 +321,14 @@ def build_operational_slots(params, sf):
                 "x": round(x, 4), "y": round(y, 4), "z": 0.0,
                 "px": round(x, 4), "py": round(y, 4), "pz": 0.0,
             })
+    for c in factory_cells(params):
+        rows.append({
+            "slot_id": c["slot"], "zone_id": "FACTORY", "kind": "factory",
+            "floor": 1, "aisle": 97, "side": "L", "bay": c["i"], "level": 1,
+            "position": "A",
+            "x": c["x"], "y": c["y"], "z": 0.0,
+            "px": c["x"], "py": c["y"], "pz": 0.0,
+        })
     return rows
 
 
@@ -291,7 +336,7 @@ def validate_operational(params, rows):
     """Declared-vs-generated, the same way validate() does it for rack."""
     problems = []
     d, st = params["dock"], params["staging"]
-    want = int(d["dock_doors"]) + int(st["total_staging_pallets"])
+    want = int(d["dock_doors"]) + int(st["total_staging_pallets"]) + len(factory_cells(params))
     if len(rows) != want:
         problems.append(
             "generated %d operational slots but the parameters declare %d "

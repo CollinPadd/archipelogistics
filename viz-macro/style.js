@@ -169,6 +169,15 @@ export const TOKENS = {
     'select':             '#0b64d6',
     'select-halo':        '#bfdcff',
     'alert':              '#b3261e',
+
+    /* --- weather cells: one hue per type, kept off the four mode hues
+       (blue / teal / orange / violet). Rain is radar green, wind amber,
+       thunderstorm magenta, fog neutral grey. Drawn as a translucent fill
+       with a dashed edge, so the chart underneath stays readable. --- */
+    'wx-fog':             '#5f707c',
+    'wx-wind':            '#8a6d00',
+    'wx-rain':            '#1d7f47',
+    'wx-thunderstorm':    '#b0175a',
   },
 
   dark: {
@@ -218,6 +227,11 @@ export const TOKENS = {
     'select':             '#64b0ff',
     'select-halo':        '#14365c',
     'alert':              '#ff6b60',
+
+    'wx-fog':             '#c3ced6',
+    'wx-wind':            '#e9cf55',
+    'wx-rain':            '#5fd08a',
+    'wx-thunderstorm':    '#ff5f9e',
   },
 };
 
@@ -1167,6 +1181,30 @@ export function elevatorInset(opts = {}) {
  * hand-rolling swatches, because a legend that drifts from the map is worse
  * than no legend.
  */
+/**
+ * A weather cell. Translucent fill, dashed edge, one colour per type, read
+ * from the --arch-wx-* tokens so both themes work. The dash is the
+ * off-scale-free plain dash: a weather cell IS to the map's scale.
+ *
+ * @param {'fog'|'wind'|'rain'|'thunderstorm'} type
+ * @param {object} [opts] {active=true, selected=false}
+ * @returns {{stroke:string, fill:string, fillOpacity:number, width:number, dash:string, reach:string}}
+ */
+export function weatherStyle(type, opts = {}) {
+  const { active = true, selected = false } = opts;
+  const c = `var(--arch-wx-${WEATHER_TYPES.includes(type) ? type : 'fog'})`;
+  return {
+    stroke: c,
+    fill: c,
+    fillOpacity: active ? (type === 'fog' ? 0.26 : 0.18) : 0,
+    width: selected ? 2.6 : 1.8,
+    dash: active ? '6 4' : '2 4',
+    /* the lightning reach ring, drawn outside a thunderstorm cell */
+    reach: '1.5 4',
+  };
+}
+export const WEATHER_TYPES = ['fog', 'wind', 'rain', 'thunderstorm'];
+
 export function legendRow(kind, key, { y = 0, width = 210 } = {}) {
   let glyph = '';
   if (kind === 'vessel')        glyph = vesselMark(key, 45, false, { size: 0.9, course: true });
@@ -1211,4 +1249,5 @@ export default {
   injectTokens, token, toElement, fontLinkTags, modeColor,
   vesselMark, siteMark, terminalMark, routeStyle, islandStyle, waterStyle,
   scaleBar, northArrow, elevatorRiser, elevatorInset, scaleBreakNote, legendRow,
+  weatherStyle, WEATHER_TYPES,
 };

@@ -1,0 +1,21 @@
+{
+ "site_id": "ORC-01",
+ "param_sha256_12": "79f94991fde5",
+ "presentation_applied": true,
+ "presentation_factors": {
+  "vertical": 3.0,
+  "aisle": 2.2,
+  "rack": 1.0
+ },
+ "slots": 96,
+ "operational_slots": 18,
+ "graph_nodes": 14,
+ "graph_edges": 13,
+ "extent_true_m": {
+  "x": 18.7,
+  "y": 4.5,
+  "z": 3.6
+ },
+ "extent_presentation_z_m": 3.6,
+ "validation_problems": []
+}

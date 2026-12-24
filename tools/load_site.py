@@ -52,6 +52,10 @@ def main():
     # Zones: one per floor for rack, plus dock/staging/kitting/fork.
     zones = [("RACK-F%d" % f, "reserve") for f in range(1, int(p["building"]["floors"]) + 1)]
     zones += [("PICK-F1", "pick"), ("DOCK", "dock"), ("STAGE", "staging"), ("KIT", "kitting"), ("FORK", "fork")]
+    # A factory hall (GUE-01) is a processing area, so zone_type 'repack': the
+    # closest of the schema's declared types to "stock is transformed here".
+    if p.get("factory"):
+        zones.append(("FACTORY", "repack"))
     for zid, zt in zones:
         L.append("INSERT INTO loc.zone (site_id, zone_id, zone_type) VALUES (%s, %s, %s) "
                  "ON CONFLICT (site_id, zone_id) DO NOTHING;" % (q(site), q(zid), q(zt)))

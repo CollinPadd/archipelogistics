@@ -102,7 +102,7 @@ public static class BatchRun
         var slots = SlotNodeMap.Load(cx, tx, site, graph);
         var travel = new TravelModel(p with { ForkliftCount = fleet, VrcCount = cars });
 
-        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE')");
+        var rackSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id NOT IN ('DOCK','STAGE','FACTORY')");
         var dockSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'DOCK'");
         var stageSlots = TravelRun.LoadSlots(cx, tx, site, "s.zone_id = 'STAGE'");
 

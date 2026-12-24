@@ -80,7 +80,7 @@ public static class TravelRun
         // Slot pools. Rack slots are taken uniformly, which reproduces the
         // 67%-above-ground split as a consequence of the slot master rather
         // than by asserting it: 1728 of 2592 positions are on floors 2 and 3.
-        var rackSlots = LoadSlots(cx, tx, Site, "s.zone_id NOT IN ('DOCK','STAGE')");
+        var rackSlots = LoadSlots(cx, tx, Site, "s.zone_id NOT IN ('DOCK','STAGE','FACTORY')");
         var dockSlots = LoadSlots(cx, tx, Site, "s.zone_id = 'DOCK'");
         var stageSlots = LoadSlots(cx, tx, Site, "s.zone_id = 'STAGE'");
         Console.WriteLine($"slot pools        {rackSlots.Count} rack/pick, {dockSlots.Count} dock, " +

@@ -407,7 +407,7 @@ public sealed class SlotNodeMap
         using var cmd = new NpgsqlCommand(
             @"SELECT s.slot_id,
                      CASE
-                       WHEN s.zone_id = 'DOCK'  THEN s.slot_id
+                       WHEN s.zone_id IN ('DOCK','FACTORY') THEN s.slot_id
                        WHEN s.zone_id = 'STAGE' THEN 'STG-' || split_part(s.slot_id, '-', 2)
                        ELSE 'F' || s.floor || '-A' || s.aisle || '-B'
                             || lpad(s.bay::text, 3, '0')

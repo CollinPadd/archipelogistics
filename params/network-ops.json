@@ -1,0 +1,968 @@
+{
+  "schema": "archipelago.network-ops/1",
+  "written": "2026-12-23",
+  "basis": "ASSUMPTION",
+  "how_to_read": [
+    "The network's day as the weather model schedules it. NOTHING here is sourced, and nothing here is written to the database. net.sailing has no rows, and this file does not create any: the timetable below is DERIVED in memory from net.leg.sailings_per_day, which is itself an ASSUMPTION (net.leg.is_verified = false on every leg).",
+    "Times are minutes after 00:00 of scenario day 0. The page's clock starts at 06:00 of day 0 (minute 360).",
+    "Edit this file to change the plan; edit params/weather-rules.json to change what weather does to it; edit a scenario to change the weather."
+  ],
+  "horizon_min": 4320,
+  "days": [
+    0,
+    1
+  ],
+  "timetable": {
+    "basis": "ASSUMPTION",
+    "first_departure_min": 330,
+    "last_departure_min": 1290,
+    "note": "A leg with n sailings a day departs n times, evenly spaced from 05:30 to 21:30 inclusive. One-a-day legs (the charters) depart at the time given in single_departure_min, or 11:00 (the drilled-product boats leave at 13:00, after a 6-hour drill). The WSDOT timetable could not be extracted (net.leg.source_note says so); the Guemes count of 16 is the county's, the spacing is not.",
+    "single_departure_min": {
+      "default": 660,
+      "CHTR-SIN-GUE": 780,
+      "CHTR-CYP-GUE": 780,
+      "CHTR-BUR-FID": 780
+    },
+    "independence_note": "Each scheduled sailing is computed independently: a delay to one departure does not push the next scheduled departure of the same leg. Vessel rotation is not modelled because no vessel is assigned to any leg (net.vessel is empty)."
+  },
+  "climber": {
+    "base_site": "FID-01",
+    "departures_min_of_day": [
+      120,
+      480,
+      840,
+      1200
+    ],
+    "cutoff_min": 60,
+    "basis": "ASSUMPTION",
+    "note": "Four climber departures a day (02:00, 08:00, 14:00, 20:00), cargo staged at the base at least 60 minutes before the climber it rides. The page's elevator panel calls the elevator 'a destination with a cadence and a payload mass limit'; this is the cadence, invented. A held climber departs when the weather clears, never sooner than min_separation_min (params/weather-rules.json) after the previous climber, so a long hold also pushes the slots behind it. Late cargo may board a held climber if it is staged cutoff_min before the ACTUAL departure."
+  },
+  "site_activities": {
+    "basis": "ASSUMPTION",
+    "note": "What each site does outdoors, and its shift, for the hours-lost table. A minute held is one minute lost; a minute at factor f loses (1 - f) of a minute. Indoor work is listed so its zero is visible. Since 2026-12-23 (owner's decision) San Juan only farms, as four plots spread over the island, each with its own position ('at'); Sinclair, Cypress and Burrows drill; the five islands that had no product (Decatur, Center, Obstruction, Blakely, Waldron) mine. No site was added.",
+    "rows": [
+      {
+        "site": "NFI-SIN",
+        "activity": "drilling",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "drill site, Sinclair"
+      },
+      {
+        "site": "NFI-CYP",
+        "activity": "drilling",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "drill site, Cypress"
+      },
+      {
+        "site": "NFI-BUR",
+        "activity": "drilling",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "drill site, Burrows"
+      },
+      {
+        "site": "NFI-DEC",
+        "activity": "mining",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "ore pit, Decatur"
+      },
+      {
+        "site": "NFI-CEN",
+        "activity": "mining",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "ore pit, Center"
+      },
+      {
+        "site": "NFI-OBS",
+        "activity": "mining",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "ore pit, Obstruction"
+      },
+      {
+        "site": "NFI-BLK",
+        "activity": "mining",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "ore pit, Blakely"
+      },
+      {
+        "site": "NFI-WAL",
+        "activity": "mining",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "ore pit, Waldron"
+      },
+      {
+        "site": "SJI-01",
+        "activity": "farming",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "farm, San Juan Valley",
+        "at": {
+          "lat": 48.532,
+          "lon": -123.072,
+          "name": "San Juan Valley farm"
+        }
+      },
+      {
+        "site": "SJI-01",
+        "activity": "farming",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "farm, Roche Harbor Road",
+        "at": {
+          "lat": 48.585,
+          "lon": -123.118,
+          "name": "Roche Harbor Road farm"
+        }
+      },
+      {
+        "site": "SJI-01",
+        "activity": "farming",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "farm, West Side, Bailer Hill",
+        "at": {
+          "lat": 48.502,
+          "lon": -123.118,
+          "name": "West Side, Bailer Hill farm"
+        }
+      },
+      {
+        "site": "SJI-01",
+        "activity": "farming",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "farm, Argyle, south end",
+        "at": {
+          "lat": 48.489,
+          "lon": -123.03,
+          "name": "Argyle, south end farm"
+        }
+      },
+      {
+        "site": "FID-01",
+        "activity": "dock_yard",
+        "shift": [
+          300,
+          1380
+        ],
+        "label": "Fidalgo dock and yard"
+      },
+      {
+        "site": "FID-01",
+        "activity": "climber_departure",
+        "shift": [
+          0,
+          1440
+        ],
+        "label": "elevator base"
+      },
+      {
+        "site": "GUE-01",
+        "activity": "indoor",
+        "shift": [
+          360,
+          1320
+        ],
+        "label": "Guemes works (indoor)"
+      },
+      {
+        "site": "GUE-01",
+        "activity": "dock_yard",
+        "shift": [
+          360,
+          1320
+        ],
+        "label": "Guemes west-shore landing and works yard"
+      },
+      {
+        "site": "LOP-01",
+        "activity": "dock_yard",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "Lopez collection yard"
+      },
+      {
+        "site": "ORC-01",
+        "activity": "dock_yard",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "Orcas collection yard"
+      },
+      {
+        "site": "SHW-01",
+        "activity": "dock_yard",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "Shaw collection yard"
+      },
+      {
+        "site": "SJI-01",
+        "activity": "dock_yard",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "Friday Harbor collection yard"
+      },
+      {
+        "site": "NFI-BLK",
+        "activity": "dock_yard",
+        "shift": [
+          360,
+          1080
+        ],
+        "label": "Blakely landing"
+      },
+      {
+        "site": "FID-01",
+        "activity": "drayage",
+        "shift": [
+          300,
+          1380
+        ],
+        "label": "Flounder Bay marina, Burrows landing",
+        "at": {
+          "lat": 48.4943,
+          "lon": -122.683,
+          "name": "Flounder Bay (Skyline Marine Center)"
+        }
+      }
+    ]
+  },
+  "flows": {
+    "basis": "ASSUMPTION",
+    "note": "The consignments followed through the weather. Owner's decision 2026-12-23: drilled product comes from Sinclair, Cypress and Burrows; ore is mined on the five islands that had no product (Decatur, Center, Obstruction and Blakely via Lopez, Waldron via Orcas); San Juan only farms, on four plots across the island. Sinclair and Cypress sail straight to the Guemes works (db/012). Burrows crosses Burrows Pass to Flounder Bay (db/013) and trucks to the county landing. Ore crosses to Fidalgo on the state ferry and goes on by county ferry. Crop lands at Fidalgo. ITEM waits for every one of the twelve, is made on Guemes, comes back, and rides the elevator. Truck times from the farms are road distance 1.3x straight line at 40 km/h plus 5 minutes, invented; every duration here is invented and stated. A work step runs only inside its shift when one is given, and carries over to the next day's shift when it does not finish. 'at' puts a step somewhere other than its site's centroid, for weather and for the page.",
+    "rows": [
+      {
+        "id": "GAS-SIN",
+        "label": "drilled product, Sinclair",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-SIN",
+            "activity": "drilling",
+            "minutes": 360,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "drill and fill"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-SIN-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 6,
+            "label": "truck from the west-shore landing to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "GAS-CYP",
+        "label": "drilled product, Cypress",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-CYP",
+            "activity": "drilling",
+            "minutes": 360,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "drill and fill"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-CYP-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 6,
+            "label": "truck from the west-shore landing to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "GAS-BUR",
+        "label": "drilled product, Burrows via Flounder Bay",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-BUR",
+            "activity": "drilling",
+            "minutes": 360,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "drill and fill"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-BUR-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 15,
+            "label": "truck from Flounder Bay to the county landing",
+            "at": {
+              "lat": 48.4943,
+              "lon": -122.683,
+              "name": "Flounder Bay (Skyline Marine Center)"
+            }
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-FID-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "ORE-DEC",
+        "label": "ore, mined on Decatur",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-DEC",
+            "activity": "mining",
+            "minutes": 240,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "mine a load"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-DEC-LOP"
+          },
+          {
+            "kind": "work",
+            "site": "LOP-01",
+            "activity": "dock_yard",
+            "minutes": 60,
+            "label": "cross-dock at Lopez"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-LOP-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal to the county landing"
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-FID-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "ORE-CEN",
+        "label": "ore, mined on Center",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-CEN",
+            "activity": "mining",
+            "minutes": 240,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "mine a load"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-CEN-LOP"
+          },
+          {
+            "kind": "work",
+            "site": "LOP-01",
+            "activity": "dock_yard",
+            "minutes": 60,
+            "label": "cross-dock at Lopez"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-LOP-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal to the county landing"
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-FID-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "ORE-OBS",
+        "label": "ore, mined on Obstruction",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-OBS",
+            "activity": "mining",
+            "minutes": 240,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "mine a load"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-OBS-LOP"
+          },
+          {
+            "kind": "work",
+            "site": "LOP-01",
+            "activity": "dock_yard",
+            "minutes": 60,
+            "label": "cross-dock at Lopez"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-LOP-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal to the county landing"
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-FID-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "ORE-BLK",
+        "label": "ore, mined on Blakely",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-BLK",
+            "activity": "mining",
+            "minutes": 240,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "mine a load"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-BLK-LOP"
+          },
+          {
+            "kind": "work",
+            "site": "LOP-01",
+            "activity": "dock_yard",
+            "minutes": 60,
+            "label": "cross-dock at Lopez"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-LOP-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal to the county landing"
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-FID-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "ORE-WAL",
+        "label": "ore, mined on Waldron",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "NFI-WAL",
+            "activity": "mining",
+            "minutes": 240,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "mine a load"
+          },
+          {
+            "kind": "sail",
+            "leg": "CHTR-WAL-ORC"
+          },
+          {
+            "kind": "work",
+            "site": "ORC-01",
+            "activity": "dock_yard",
+            "minutes": 60,
+            "label": "cross-dock at Orcas"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-ORC-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal to the county landing"
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-FID-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive into the works"
+          }
+        ]
+      },
+      {
+        "id": "CROP-1",
+        "label": "crop, San Juan Valley farm, San Juan",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "farming",
+            "minutes": 300,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "harvest",
+            "at": {
+              "lat": 48.532,
+              "lon": -123.072,
+              "name": "San Juan Valley farm"
+            }
+          },
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "drayage",
+            "minutes": 13,
+            "label": "truck 4.3 km to Friday Harbor terminal"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-SJI-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive and put away"
+          }
+        ]
+      },
+      {
+        "id": "CROP-2",
+        "label": "crop, Roche Harbor Road farm, San Juan",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "farming",
+            "minutes": 300,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "harvest",
+            "at": {
+              "lat": 48.585,
+              "lon": -123.118,
+              "name": "Roche Harbor Road farm"
+            }
+          },
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "drayage",
+            "minutes": 23,
+            "label": "truck 9.4 km to Friday Harbor terminal"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-SJI-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive and put away"
+          }
+        ]
+      },
+      {
+        "id": "CROP-3",
+        "label": "crop, West Side, Bailer Hill farm, San Juan",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "farming",
+            "minutes": 300,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "harvest",
+            "at": {
+              "lat": 48.502,
+              "lon": -123.118,
+              "name": "West Side, Bailer Hill farm"
+            }
+          },
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "drayage",
+            "minutes": 22,
+            "label": "truck 8.5 km to Friday Harbor terminal"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-SJI-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive and put away"
+          }
+        ]
+      },
+      {
+        "id": "CROP-4",
+        "label": "crop, Argyle, south end farm, San Juan",
+        "steps": [
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "farming",
+            "minutes": 300,
+            "start_min": 360,
+            "shift": [
+              360,
+              1080
+            ],
+            "label": "harvest",
+            "at": {
+              "lat": 48.489,
+              "lon": -123.03,
+              "name": "Argyle, south end farm"
+            }
+          },
+          {
+            "kind": "work",
+            "site": "SJI-01",
+            "activity": "drayage",
+            "minutes": 15,
+            "label": "truck 5.3 km to Friday Harbor terminal"
+          },
+          {
+            "kind": "sail",
+            "leg": "WSF-SJI-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 10,
+            "label": "truck from the Anacortes terminal"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "receive and put away"
+          }
+        ]
+      },
+      {
+        "id": "ITEM",
+        "label": "the unique item, to orbit",
+        "after": [
+          "GAS-SIN",
+          "GAS-CYP",
+          "GAS-BUR",
+          "ORE-DEC",
+          "ORE-CEN",
+          "ORE-OBS",
+          "ORE-BLK",
+          "ORE-WAL",
+          "CROP-1",
+          "CROP-2",
+          "CROP-3",
+          "CROP-4"
+        ],
+        "steps": [
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "indoor",
+            "minutes": 60,
+            "label": "pick and kit the crop"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "dock_yard",
+            "minutes": 30,
+            "label": "load the crop for Guemes"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the county landing"
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-FID-GUE"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the works"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "indoor",
+            "minutes": 180,
+            "label": "manufacture from ore, drilled product and crop"
+          },
+          {
+            "kind": "work",
+            "site": "GUE-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the landing"
+          },
+          {
+            "kind": "sail",
+            "leg": "CTY-GUE-FID"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "drayage",
+            "minutes": 8,
+            "label": "truck to the warehouse"
+          },
+          {
+            "kind": "work",
+            "site": "FID-01",
+            "activity": "dock_yard",
+            "minutes": 45,
+            "label": "stage in the elevator lane"
+          },
+          {
+            "kind": "climb"
+          }
+        ]
+      }
+    ]
+  }
+}

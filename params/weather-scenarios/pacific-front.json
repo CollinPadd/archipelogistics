@@ -1,0 +1,17 @@
+{
+  "schema": "archipelago.weather-scenario/1",
+  "id": "pacific-front",
+  "title": "Pacific front, wind and rain",
+  "seed": 20261223,
+  "freezing_level_m": 1600,
+  "note": "A winter frontal band coming up Haro Strait from the southwest and crossing the islands to the northeast on D0: a wide band of moderate rain, a heavy-rain core and a small-craft-advisory wind field slightly ahead of the rain. Behind it, post-frontal showers on D1 afternoon, a second wind spell early on D2 and more showers that afternoon. Every cell comes and goes: its window is cut into on/off spells drawn from the seed (the bursts field), so the rain is showery rather than a single block. Freezing level 1,600 m, so the frontal deck reaches freezing. Illustrative, not a recorded event.",
+  "cells": [
+    { "id": "front-wind", "type": "wind", "intensity": "moderate", "lat": 48.47, "lon": -123.06, "radius_km": 22.0, "radius_end_km": 26.0, "drift_kmh": 12, "drift_bearing_deg": 55, "start_min": 450, "end_min": 1080, "bursts": { "on_min": [50, 130], "off_min": [15, 60] } },
+    { "id": "front-rain", "type": "rain", "intensity": "moderate", "lat": 48.44, "lon": -123.12, "radius_km": 18.0, "radius_end_km": 22.0, "drift_kmh": 11, "drift_bearing_deg": 55, "start_min": 510, "end_min": 1200, "bursts": { "on_min": [40, 120], "off_min": [20, 70] } },
+    { "id": "front-core", "type": "rain", "intensity": "severe", "lat": 48.47, "lon": -123.08, "radius_km": 7.0, "radius_end_km": 5.0, "drift_kmh": 11, "drift_bearing_deg": 55, "start_min": 570, "end_min": 960, "bursts": { "on_min": [25, 60], "off_min": [20, 50] } },
+    { "id": "showers-d1a", "type": "rain", "intensity": "moderate", "lat": 48.50, "lon": -123.10, "radius_km": 9.0, "radius_end_km": 11.0, "drift_kmh": 18, "drift_bearing_deg": 70, "start_min": 2160, "end_min": 2700, "bursts": { "on_min": [30, 80], "off_min": [25, 90] } },
+    { "id": "showers-d1b", "type": "rain", "intensity": "light", "lat": 48.62, "lon": -123.05, "radius_km": 7.0, "radius_end_km": 9.0, "drift_kmh": 16, "drift_bearing_deg": 95, "start_min": 2280, "end_min": 2880, "bursts": { "on_min": [30, 70], "off_min": [30, 100] } },
+    { "id": "gale-d2", "type": "wind", "intensity": "moderate", "lat": 48.55, "lon": -122.95, "radius_km": 20.0, "radius_end_km": 18.0, "drift_kmh": 10, "drift_bearing_deg": 40, "start_min": 3060, "end_min": 3540, "bursts": { "on_min": [60, 150], "off_min": [20, 60] } },
+    { "id": "showers-d2", "type": "rain", "intensity": "moderate", "lat": 48.52, "lon": -122.86, "radius_km": 8.0, "radius_end_km": 10.0, "drift_kmh": 15, "drift_bearing_deg": 60, "start_min": 3660, "end_min": 4020, "bursts": { "on_min": [30, 75], "off_min": [25, 80] } }
+  ]
+}

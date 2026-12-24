@@ -1,0 +1,12 @@
+{
+  "schema": "archipelago.weather-scenario/1",
+  "id": "fog-rosario",
+  "title": "Morning fog in Rosario Strait",
+  "seed": 20261223,
+  "freezing_level_m": 2200,
+  "note": "Advection fog over Rosario Strait and Thatcher Pass from before first light, burning off from the edges through late morning. A dense core inside a wider moderate bank; the two overlap and the core's visibility wins. Every state ferry leg to Anacortes and two charters cross it. Placement and timing are illustrative, not a recorded event.",
+  "cells": [
+    { "id": "fog-core", "type": "fog", "intensity": "severe", "lat": 48.528, "lon": -122.775, "radius_km": 6.0, "radius_end_km": 2.5, "drift_kmh": 1.5, "drift_bearing_deg": 70, "start_min": 270, "end_min": 690 },
+    { "id": "fog-bank", "type": "fog", "intensity": "moderate", "lat": 48.548, "lon": -122.770, "radius_km": 12.0, "radius_end_km": 6.0, "drift_kmh": 1.5, "drift_bearing_deg": 70, "start_min": 240, "end_min": 780 }
+  ]
+}

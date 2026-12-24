@@ -246,5 +246,100 @@
       "needs": ["base unit per item", "conversion factor per alternate unit"],
       "designed": true
     }
+  },
+  "chain": {
+    "_comment": "Fidalgo is the elevator base (network-ops climber.base_site). Its own logic is the last one in the network: receive the finished item back from the Guemes works, CRATE it in a crate kit from Shaw (the second kit stays as a spare for the next climber), then BUILD-PAYLOAD - purge the crate with inert gas from the site's own cylinders (two of four used) and seal it - and stage it for the climber. Not modelled in this chain: Fidalgo also receives San Juan's crop and forwards it to Guemes (flows CROP-1..4, ITEM); that is a pass-through with no transformation, and a chain has one ship. GUE-PRODUCT is defined in db/016. Entry 'external' with an origin_site is used for in-network receipts because the schema has no in-network transfer entry event (see open question in the report). Every quantity and duration is ASSUMPTION.",
+    "client": "ORBL",
+    "carrier": "space elevator climber, FID-01 base",
+    "receipts": [
+      {
+        "key": "PRODUCT",
+        "item": "GUE-PRODUCT",
+        "qty": 1,
+        "uom": "EA",
+        "lot_prefix": "GUE",
+        "entry": "external",
+        "origin_island": null,
+        "origin_site": "GUE-01",
+        "label": "finished item back from the Guemes works, county ferry"
+      },
+      {
+        "key": "KITS",
+        "item": "CRATE-KIT",
+        "qty": 2,
+        "uom": "EA",
+        "lot_prefix": "CKIT",
+        "entry": "external",
+        "origin_island": null,
+        "origin_site": "SHW-01",
+        "label": "crate kits from the Shaw crate pool"
+      },
+      {
+        "key": "GAS",
+        "item": "CONSUM-GAS",
+        "qty": 4,
+        "uom": "EA",
+        "lot_prefix": "GAS",
+        "entry": "external",
+        "origin_island": "Fidalgo",
+        "origin_site": null,
+        "label": "purge gas cylinders, mainland supplier"
+      }
+    ],
+    "steps": [
+      {
+        "key": "CRATE",
+        "procedure": "crate",
+        "label": "Crate the finished item",
+        "consume": [
+          {
+            "from": "PRODUCT",
+            "qty": 1
+          },
+          {
+            "from": "KITS",
+            "qty": 1
+          }
+        ],
+        "produce": {
+          "item": "CRATED-ITEM",
+          "qty": 1,
+          "uom": "EA",
+          "lot_prefix": "CRTD"
+        },
+        "seconds": 1200,
+        "seconds_basis": "ASSUMPTION - 20 min: lift the item into the crate, brace, close",
+        "check": "The crate kit passed seal inspection at Shaw (lineage to its CRATE-KIT lot) and the item's lot traces back to GUE-01's production; the spare kit stays on hand."
+      },
+      {
+        "key": "PAYLOAD",
+        "procedure": "build-payload",
+        "label": "Purge, seal and weigh the elevator payload",
+        "consume": [
+          {
+            "from": "CRATE",
+            "qty": 1
+          },
+          {
+            "from": "GAS",
+            "qty": 2
+          }
+        ],
+        "produce": {
+          "item": "ELEV-PAYLOAD",
+          "qty": 1,
+          "uom": "EA",
+          "lot_prefix": "PAYL"
+        },
+        "seconds": 1800,
+        "seconds_basis": "ASSUMPTION - 30 min: two purge cycles, seal, weigh",
+        "check": "The crate is purged with two cylinders and sealed, the payload is weighed against the climber's mass limit, and it is staged at least 60 min (network-ops climber.cutoff_min) before the climber it rides."
+      }
+    ],
+    "ship": {
+      "from": "PAYLOAD",
+      "qty": 1,
+      "label": "elevator payload, staged in the elevator lane for the next climber"
+    }
   }
 }

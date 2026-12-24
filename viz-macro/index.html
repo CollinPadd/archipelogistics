@@ -16,6 +16,7 @@
   --accent:#0b6ea8; --accent-ink:#ffffff;
   --warn:#9a5b00; --warn-bg:#fdf3e2; --warn-line:#e4c288;
   --m-state:#1d4ed8; --m-county:#047857; --m-charter:#b45309;
+  --r-ore:#b4532a; --r-gas:#0e7490; --r-crop:#4d7c0f; --r-blk:#5b6b8c; --r-item:#a16207;
   --verified:#047857; --unverified:#9a5b00;
   --basis-track:#0b6ea8; --basis-straight:#7c4dcf;
   --halo:#ffffff; --map-filter:none; --map-pad:#cfe0ea;
@@ -29,6 +30,7 @@
     --accent:#4bb3e8; --accent-ink:#06131c;
     --warn:#f0bf6a; --warn-bg:#2a2112; --warn-line:#5c4620;
     --m-state:#7aa5ff; --m-county:#4ecb9a; --m-charter:#f0ac5a;
+    --r-ore:#f08a5d; --r-gas:#38c6e0; --r-crop:#a3d65c; --r-blk:#9fb0d4; --r-item:#f5c542;
     --verified:#4ecb9a; --unverified:#f0bf6a;
     --basis-track:#4bb3e8; --basis-straight:#b793f0;
     --halo:#0c1116; --map-pad:#0f1a22;
@@ -43,6 +45,7 @@
   --accent:#4bb3e8; --accent-ink:#06131c;
   --warn:#f0bf6a; --warn-bg:#2a2112; --warn-line:#5c4620;
   --m-state:#7aa5ff; --m-county:#4ecb9a; --m-charter:#f0ac5a;
+    --r-ore:#f08a5d; --r-gas:#38c6e0; --r-crop:#a3d65c; --r-blk:#9fb0d4; --r-item:#f5c542;
   --verified:#4ecb9a; --unverified:#f0bf6a;
   --basis-track:#4bb3e8; --basis-straight:#b793f0;
   --halo:#0c1116; --map-pad:#0f1a22;
@@ -72,7 +75,15 @@ button:hover{border-color:var(--line-2);background:var(--surface-2)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.grid.wmsopen{grid-template-columns:minmax(0,1fr) 390px}
+.netwrap{margin:18px 0 0}
+.wmscard[hidden]{display:none !important}
+.netcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
+.netcard > .notice{grid-column:1 / -1}
+.netcol{min-width:0}
+.netcard .vlist{max-height:420px}
+@media (max-width:1020px){.netcard{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1020px){.grid{grid-template-columns:minmax(0,1fr)}}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
@@ -80,10 +91,42 @@ button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);
 .hd h2{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
 
 .mapcard{overflow:hidden}
-.stage{position:relative;width:100%;aspect-ratio:1165/968;background:var(--map-pad);overflow:hidden}
+.stage{position:relative;width:100%;aspect-ratio:1165/968;background:var(--map-pad);overflow:hidden;touch-action:pan-y;cursor:grab}
+.stage.orbiting{cursor:grabbing}
+/* The chart is one flat plane: the raster and the overlay move together, so
+   every mark stays on the place it names at any tilt or heading. */
+.stage .plane{position:absolute;inset:0;transform-origin:0 0}
+/* The sky and the sea the chart sits on once it is turned or tilted. Colours
+   are picked around the basemap's own water (#aad3df) and pass through the
+   same --map-filter as the raster, so the dark theme darkens both alike. */
+.stage{--sky-top:#6fa6d3;--sky-low:#dbe9f2;--sea-haze:#c9dfe8;--sea-near:#a9d1de}
+.stage img{-webkit-user-drag:none;user-drag:none}
+.stage.orbiting{user-select:none;cursor:grabbing}
+.stage .sky{position:absolute;inset:0;filter:var(--map-filter);opacity:0;transition:opacity .25s;pointer-events:none}
+.stage.viewing .sky{opacity:1}
+.stage.viewing .plane{
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);
+  mask-composite:intersect}
+/* names are re-drawn upright in screen space while the chart is turned */
+.stage.viewing #ov text{visibility:hidden}
+.stage.viewing #ov #gDeco text{visibility:visible}
+.stage svg.lbl{pointer-events:none}
+.viewctl{position:absolute;left:8px;top:8px;display:flex;gap:4px;align-items:center;flex-wrap:wrap;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:4px;
+  backdrop-filter:blur(6px);cursor:default}
+.viewctl button{font:inherit;font-size:.72rem;font-weight:600;min-width:34px;height:30px;padding:0 8px;border-radius:6px;
+  border:1px solid var(--line-2);background:var(--surface);color:var(--ink);cursor:pointer}
+.viewctl button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.viewlbl{font-size:.64rem;color:var(--ink-3);padding:0 4px}
+.viewctl .vchk{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--line-2);
+  background:var(--surface);font-size:.72rem;font-weight:600;color:var(--ink);cursor:pointer;user-select:none}
+.viewctl .vchk input{margin:0;accent-color:var(--arch-elevator,#8b5cf6);cursor:pointer}
+.viewlbl:empty{display:none}
 .stage img.base{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:var(--map-filter)}
 .stage img.base[hidden]{display:none}
-.stage svg.ov{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.stage svg.ov{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .stage svg.ov text{font-family:Inter,system-ui,sans-serif;font-weight:600;pointer-events:none;paint-order:stroke fill}
 .stage .legend{
   position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;
@@ -177,32 +220,32 @@ footer.foot a{color:var(--accent)}
    riser is a break rather than a compression. Carrying a reader's sense of
    scale across the two is the exact failure the project's physical /
    presentation split exists to prevent, so the ratio is printed. */
-.elev{margin-top:18px;border-top:1px solid var(--arch-rule,#2a3a46);padding-top:18px}
+.elev{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
 .elevhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .elevhead h2{margin:0;font-size:17px;letter-spacing:-.01em}
-.warnchip{background:var(--arch-warn-bg,#3a2d10);color:var(--arch-warn-ink,#e3b341);
-  border:1px solid var(--arch-warn-ink,#e3b341);border-radius:3px;padding:3px 8px;
+.warnchip{background:var(--warn-bg);color:var(--warn);
+  border:1px solid var(--warn);border-radius:3px;padding:3px 8px;
   font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .elevgrid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:22px;align-items:start}
-.elevpanel{background:var(--arch-surface,#131d26);border:1px solid var(--arch-rule,#2a3a46);
+.elevpanel{background:var(--arch-surface,#131d26);border:1px solid var(--line);
   padding:14px;border-radius:4px}
 .elevpaneltitle{font-size:11px;letter-spacing:.07em;text-transform:uppercase;
-  color:var(--arch-ink-3,#8294a5);margin-bottom:10px;font-weight:600}
-.elevkey{margin-top:10px;font-size:11.5px;color:var(--arch-ink-3,#8294a5);line-height:1.5}
-.elevkey b{color:var(--arch-ink,#e4ecf2);font-weight:600}
+  color:var(--ink-3);margin-bottom:10px;font-weight:600}
+.elevkey{margin-top:10px;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.elevkey b{color:var(--ink);font-weight:600}
 .elevnotes h3{font-size:14px;margin:16px 0 6px;letter-spacing:-.005em}
 .elevnotes h3:first-of-type{margin-top:0}
-.elevnotes h3.warnhead{color:var(--arch-warn-ink,#e3b341)}
-.elevnotes p{margin:0 0 9px;font-size:13.5px;line-height:1.55;color:var(--arch-ink-2,#aebccb)}
-.elevnotes p.elevlead{font-size:14.5px;color:var(--arch-ink,#e4ecf2)}
-.elevnotes strong{color:var(--arch-ink,#e4ecf2)}
-.elevnote{font-size:12.5px;padding:9px 11px;border-left:3px solid var(--arch-warn-ink,#e3b341);
-  background:var(--arch-surface-2,#1a242e)}
+.elevnotes h3.warnhead{color:var(--warn)}
+.elevnotes p{margin:0 0 9px;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+.elevnotes p.elevlead{font-size:14.5px;color:var(--ink)}
+.elevnotes strong{color:var(--ink)}
+.elevnote{font-size:12.5px;padding:9px 11px;border-left:3px solid var(--warn);
+  background:var(--warn-bg)}
 .elevfacts{list-style:none;margin:0 0 9px;padding:0;
-  border-top:1px solid var(--arch-rule,#2a3a46)}
+  border-top:1px solid var(--line)}
 .elevfacts li{display:flex;justify-content:space-between;gap:14px;padding:6px 0;
-  border-bottom:1px solid var(--arch-rule,#2a3a46);font-size:13px}
-.elevfacts .k{color:var(--arch-ink-2,#aebccb)}
+  border-bottom:1px solid var(--line);font-size:13px}
+.elevfacts .k{color:var(--ink-2)}
 .elevfacts .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .elevlink{margin-top:14px;font-size:13px}
 .elevlink a{color:var(--arch-elevator,#b48ae0)}
@@ -220,18 +263,69 @@ footer.foot a{color:var(--accent)}
 /* The real elevator: Collin's own three.js scene, embedded unmodified as a
    same-origin frame rather than reimplemented. Reimplementing it would mean
    a worse copy of working code and two things to keep in step. */
-.elev3d{margin-top:4px;border:1px solid var(--arch-rule,#2a3a46);border-radius:4px;overflow:hidden;
+.elev3d{margin-top:4px;border:1px solid var(--line);border-radius:4px;overflow:hidden;
   background:var(--arch-surface,#131d26)}
 .elev3d iframe{display:block;width:100%;height:clamp(460px,66vh,760px);border:0}
 .elev3dbar{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:9px 12px;
-  border-bottom:1px solid var(--arch-rule,#2a3a46);font-size:12px;color:var(--arch-ink-3,#8294a5)}
-.elev3dbar b{color:var(--arch-ink,#e4ecf2);font-size:13px;font-weight:600}
+  border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.elev3dbar b{color:var(--ink);font-size:13px;font-weight:600}
 .elev3dbar a{color:var(--arch-elevator,#b48ae0)}
-.elev3dfall{padding:16px;font-size:13px;color:var(--arch-ink-2,#aebccb)}
-.schem{margin-top:22px;padding-top:16px;border-top:1px dashed var(--arch-rule,#2a3a46)}
+.elev3dfall{padding:16px;font-size:13px;color:var(--ink-2)}
+.schem{margin-top:22px;padding-top:16px;border-top:1px dashed var(--line)}
 .schemhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
 .schemhead h3{margin:0;font-size:14px}
-.schemsub{font-size:12.5px;color:var(--arch-ink-3,#8294a5);margin:0 0 12px}
+.schemsub{font-size:12.5px;color:var(--ink-3);margin:0 0 12px}
+
+/* ---------------- the WMS beside the chart ---------------- */
+.card.wms-on > :not(.wms){display:none !important}
+.wms{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.wms[hidden]{display:none}
+.wchk{font-size:.72rem;color:var(--ink-2);margin:2px 0 4px 22px;line-height:1.35}
+.wmshd{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.wmshd b{display:block;font-size:.9rem}
+.wmshd span{display:block;font-size:.68rem;color:var(--ink-3);margin-top:2px}
+.wmshd button,.wmsbody button{font:inherit;font-size:.72rem;font-weight:600;height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);cursor:pointer}
+.wmsbody{overflow:auto;padding:10px 12px 12px;flex:1 1 auto;min-height:0;font-size:.74rem}
+.wmsclock{margin-bottom:8px}
+.wmsclock b{font-size:.95rem}
+ol.wmsproc{list-style:none;margin:0;padding:0;position:relative}
+ol.wmsproc:before{content:"";position:absolute;left:11px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.wp{position:relative;padding:0 0 9px 30px}
+.wph{display:flex;align-items:center;gap:7px;min-height:24px}
+.wph b{font-size:.8rem;text-transform:capitalize}
+.wi{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;
+  background:var(--surface);border:2px solid var(--line-2);color:var(--ink-3)}
+.wst{margin-left:auto;font-size:.66rem;color:var(--ink-3)}
+.wp.run .wi{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);animation:wpulse 1.4s ease-in-out infinite}
+.wp.run .wst{color:var(--accent);font-weight:600}
+.wp.done .wi{background:var(--verified);border-color:var(--verified);color:#fff}
+.wp.done .wst{color:var(--verified);font-weight:600}
+.wp.wait,.wp.notime{opacity:.62}
+@keyframes wpulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 6%,transparent)}}
+@media (prefers-reduced-motion:reduce){.wp.run .wi{animation:none}}
+.wm{margin:5px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.wm.run{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));box-shadow:var(--shadow)}
+.wm.done{background:color-mix(in srgb,var(--verified) 6%,var(--surface))}
+.wml{display:flex;justify-content:space-between;gap:6px}
+.wit{font-weight:600}
+.wtrack{display:flex;align-items:center;gap:5px;margin:5px 0 4px}
+.ws{font-family:var(--mono,ui-monospace,monospace);font-size:.64rem;padding:1px 5px;border-radius:4px;border:1px solid var(--line-2);background:var(--surface-2);white-space:nowrap}
+.ws.none{color:var(--ink-3);border-style:dashed}
+.wline{position:relative;flex:1;height:2px;background:var(--line-2);min-width:24px}
+.wline i{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:2px;background:var(--ink-3);transition:left .25s linear}
+.wm.run .wline i{background:var(--accent)}
+.wm.done .wline{background:var(--verified)} .wm.done .wline i{background:var(--verified)}
+.wck{font-size:.68rem;color:var(--ink-2)}
+.wck .ok{color:var(--verified)} .wck .bad{color:var(--unverified)}
+.wo{font-size:.68rem;color:var(--ink-2);margin-top:3px}
+.wmsbody h4{margin:10px 0 5px;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+table.wbook{width:100%;border-collapse:collapse;font-size:.68rem}
+table.wbook td{padding:3px 4px;border-bottom:1px solid var(--line)}
+table.wbook td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+ul.wor{list-style:none;margin:0;padding:0}
+ul.wor li{padding:3px 0;font-size:.7rem}
+ul.wor li.ok b{color:var(--verified)} ul.wor li.bad b{color:var(--unverified)}
+.wmore{margin:10px 0 0}
 
 /* ---------------- site drill-down ---------------- */
 .sitehit{cursor:pointer}
@@ -343,6 +437,110 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
 .flineage svg{display:block;width:100%;height:auto;margin-top:6px}
 .flineage .dim{color:var(--ink-3)}
 
+/* ---- the weather layer ------------------------------------------- */
+.scrub{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:180px;font-size:.72rem;color:var(--ink-2)}
+.scrub input{flex:1;accent-color:var(--accent)}
+/* resources in motion */
+.respanel{border-top:1px solid var(--line);padding:9px 12px 11px}
+.respanel .rhd{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;margin-bottom:7px}
+.respanel .rhd b{font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.respanel .rhd span{font-size:.72rem;color:var(--ink-3)}
+.resrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 8px}
+.resrow{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:7px;row-gap:1px;align-items:center;padding:6px 8px 7px;
+  border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:.75rem;line-height:1.3}
+.resrow.live{border-color:var(--line-2);box-shadow:var(--shadow)}
+.resrow.idle{opacity:.6}
+.resrow svg{grid-row:1/3}
+.resrow .rn{font-weight:600}
+.resrow .rn i{font-style:normal;font-weight:500;color:var(--ink-3);margin-left:6px;font-size:.7rem}
+.resrow .rr{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resrow .rj{grid-column:1/-1;position:relative;height:7px;margin:5px 0 3px;border-radius:4px;background:var(--surface-3);overflow:hidden}
+.resrow .rj span{position:absolute;top:0;bottom:0}
+.resrow .rj .w{background:repeating-linear-gradient(135deg,var(--line-2) 0 2px,transparent 2px 5px)}
+.resrow .rj .mk{width:2px;margin-left:-1px;background:var(--ink)}
+.resrow .rs{grid-column:1/-1;color:var(--ink)}
+.resrow.item{grid-column:1/-1;border-color:color-mix(in srgb,var(--r-item) 45%,var(--line));background:color-mix(in srgb,var(--r-item) 6%,var(--surface))}
+.resrow .rp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;margin:5px 0 1px}
+.resrow .rp span{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;color:var(--ink-2)}
+.resrow .rp b{font-weight:500}
+#gRes .resTok{cursor:help}
+.wxbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 12px;border-top:1px solid var(--line)}
+.wxlbl{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.wxtypes{display:flex;gap:5px;flex-wrap:wrap}
+.wxtypes button{display:inline-flex;align-items:center;gap:6px}
+.wxtypes i,.wxsw{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;
+  border:1.5px dashed currentColor;background:color-mix(in srgb,currentColor 25%,transparent)}
+.wxhint{font-size:.7rem;color:var(--ink-3);flex:1 1 220px}
+.stage.placing svg.ov{cursor:crosshair}
+.card.wx{margin-top:16px}
+.wxgrid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:0}
+@media (max-width:1020px){.wxgrid{grid-template-columns:minmax(0,1fr)}}
+.wxcells{padding:10px 12px;border-right:1px solid var(--line);font-size:.76rem}
+@media (max-width:1020px){.wxcells{border-right:0;border-bottom:1px solid var(--line)}}
+.wxrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.wxrow label{display:flex;gap:6px;align-items:center;font-size:.72rem;color:var(--ink-2)}
+select,.wxedit input{font:inherit;font-size:.76rem;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line);border-radius:7px;padding:4px 6px}
+.wxlist{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.wxlist:empty{display:none}
+.wxlist li{border-bottom:1px solid var(--line)}
+.wxlist li:last-child{border-bottom:0}
+.wxlist button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;border:0;border-radius:0;
+  background:none;padding:7px 9px;font-size:.74rem}
+.wxlist button[aria-pressed="true"]{background:var(--surface-3);box-shadow:inset 3px 0 0 var(--accent)}
+.wxlist .t{font-weight:700}
+.wxlist .w{margin-left:auto;color:var(--ink-3);font-size:.68rem;white-space:nowrap}
+.wxedit:empty{display:none}
+.wxedit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 8px;align-items:center;padding:9px;
+  border:1px solid var(--line);border-radius:8px;background:var(--surface-2);margin-bottom:8px}
+.wxedit label{font-size:.68rem;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.wxedit .pair{display:flex;gap:5px;align-items:center}
+.wxedit input[type=number]{width:5.6em}
+.wxedit .full{grid-column:1/-1;display:flex;gap:6px;justify-content:space-between;align-items:center}
+.wxnow{font-size:.72rem;margin:0 0 8px}
+.wxnow:empty{display:none}
+.wxnow ul{margin:4px 0 0;padding-left:16px}
+.wxnow li{margin:2px 0}
+.wxfine{font-size:.68rem;color:var(--ink-3);margin:6px 0 0;line-height:1.45}
+.wxfine code,.wximpact code{font-family:"JetBrains Mono",monospace;font-size:.92em}
+.wximpact{padding:10px 12px;font-size:.76rem;min-width:0}
+.wxstat{padding:7px 10px;border-radius:8px;border:1px solid var(--line);margin-bottom:10px;font-size:.72rem}
+.wxstat.ok{border-color:color-mix(in srgb,var(--verified) 45%,transparent)}
+.wxstat.stale{background:var(--warn-bg);border-color:var(--warn-line)}
+.wxstat.stale b{color:var(--warn)}
+.wxkpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+@media (max-width:700px){.wxkpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wxkpi div{background:var(--surface);padding:8px 10px}
+.wxkpi .n{font-size:1.1rem;font-weight:700;line-height:1.15}
+.wxkpi .k{font-size:.6rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);margin-top:2px}
+.wxkpi .crit .n{color:var(--alert,#c0392b)}
+.wximpact h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);margin:14px 0 6px}
+.wximpact h3:first-child{margin-top:0}
+.wxcasc{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:6px}
+.wxcasc li{position:relative;padding:3px 0 6px 14px}
+.wxcasc li::before{content:"";position:absolute;left:-6px;top:8px;width:10px;height:10px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--line-2)}
+.wxcasc li.hit::before{border-color:var(--alert,#c0392b);background:color-mix(in srgb,var(--alert,#c0392b) 25%,var(--surface))}
+.wxcasc li.end::before{border-color:var(--arch-elevator,#b48ae0);background:var(--arch-elevator,#b48ae0)}
+.wxcasc .l1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.wxcasc .d{font-weight:700;font-family:"JetBrains Mono",monospace;font-size:.72rem}
+.wxcasc .d.plus{color:var(--alert,#c0392b)}
+.wxcasc .why{color:var(--ink-2);font-size:.71rem}
+.wxtbl{width:100%;border-collapse:collapse;font-size:.71rem}
+.wxtbl th{text-align:left;font-weight:600;color:var(--ink-3);font-size:.62rem;text-transform:uppercase;
+  letter-spacing:.04em;padding:4px 6px;border-bottom:1px solid var(--line)}
+.wxtbl td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.wxtbl td.num{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.wxtbl tr.now td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.wxscroll{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.cellchip{display:inline-flex;align-items:center;gap:4px;font-size:.64rem;font-weight:700;padding:1px 6px;
+  border-radius:5px;border:1px dashed currentColor;white-space:nowrap;cursor:pointer;background:none}
+.hbar{height:8px;border-radius:3px;background:var(--surface-3);min-width:40px;overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--warn)}
+.wxsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.wxsplit{grid-template-columns:minmax(0,1fr)}}
+
 /* ---- the concept video ------------------------------------------ */
 .story{margin:0 0 14px;padding:12px 14px}
 .story h2{font-size:.95rem;margin:0 0 4px}
@@ -369,7 +567,9 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
   <p>Three raw materials are mined on Cypress, drilled on Sinclair and farmed on San Juan. They are brought
   to the Fidalgo warehouse, stored, picked and ferried to Guemes, and one unique item comes back and rides
   the elevator to orbit. It is a stylised illustration: buildings, boats and crates are drawn larger than
-  life so they read.</p>
+  life so they read. The model below has since moved on from the video: drilled product now comes from
+  Sinclair, Cypress and Burrows, ore from Decatur, Center, Obstruction, Blakely and Waldron, and the crop
+  from four farm plots spread across San Juan.</p>
   <video src="../video/archipelago-story.mp4" controls preload="metadata" playsinline></video>
 </section>
 
@@ -377,21 +577,39 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
 
   <section class="card mapcard" aria-label="Network chart">
     <div class="stage" id="stage">
+      <div class="sky" id="sky" aria-hidden="true"></div>
+      <div class="plane" id="plane">
       <img class="base" id="base" src="../assets/basemap-osm-z11.png" width="1165" height="968"
            alt="OpenStreetMap raster of the San Juan Islands and Anacortes, Washington.">
       <svg class="ov" id="ov" viewBox="0 0 1165 968" preserveAspectRatio="xMidYMid meet"
            role="img" aria-labelledby="ovTitle">
         <title id="ovTitle">Routes, sites, terminals and simulated vessels, drawn in Web Mercator over the basemap raster.</title>
         <g id="gIslands"></g>
+        <g id="gWx"></g>
         <g id="gDray"></g>
         <g id="gRoutes"></g>
+        <g id="gWxHi"></g>
         <g id="gSites"></g>
         <g id="gTerminals"></g>
         <g id="gVessels"></g>
+        <g id="gRes"></g>
         <g id="gLabels"></g>
+        <g id="gWxTags"></g>
         <g id="gDeco"></g>
         <g id="gHit"></g>
+        <g id="gWxEdit"></g>
       </svg>
+      </div>
+      <svg class="ov lbl" id="ovElev" viewBox="0 0 1165 968" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <svg class="ov lbl" id="ovLbl" viewBox="0 0 1165 968" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <div class="viewctl" role="group" aria-label="Chart view">
+        <button type="button" id="vTilt" title="Tilt the chart into a 3D plane">Tilt</button>
+        <button type="button" id="vLeft" title="Rotate the chart 15° anticlockwise" aria-label="Rotate left">&#10226;</button>
+        <button type="button" id="vRight" title="Rotate the chart 15° clockwise" aria-label="Rotate right">&#10227;</button>
+        <button type="button" id="vReset" title="Flat, north up, no zoom">Flat</button>
+        <label class="vchk" title="Stand the space elevator up off the chart at the Fidalgo base: a schematic parabola, with the climber leaving at the simulated departures"><input type="checkbox" id="vElev"> Elevator</label>
+        <span class="viewlbl mono" id="vLbl" aria-live="polite"></span>
+      </div>
       <div class="legend" id="legend" aria-hidden="true"></div>
       <div class="attrib">&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
     </div>
@@ -408,6 +626,10 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
         <button type="button" data-speed="300">300&times;</button>
         <button type="button" data-speed="1800">1800&times;</button>
       </div>
+      <label class="scrub" title="Scrub the network clock. Weather cells drift and evolve on it.">
+        <span class="mono" id="scrubLbl">D0 06:00</span>
+        <input type="range" id="clockScrub" min="0" max="3960" step="1" value="0" aria-label="Network clock, minutes after 06:00 on scenario day 0">
+      </label>
     </div>
 
     <div class="toggles" role="group" aria-label="Layers">
@@ -416,86 +638,31 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
       <button type="button" data-layer="labels" aria-pressed="true">Labels</button>
       <button type="button" data-layer="islands" aria-pressed="true">Islands</button>
       <button type="button" data-layer="terminals" aria-pressed="true">Terminals</button>
+      <button type="button" data-layer="weather" aria-pressed="true">Weather</button>
+      <button type="button" data-layer="resources" aria-pressed="true">Resources</button>
+    </div>
+
+    <div class="wxbar" role="group" aria-label="Weather cells">
+      <span class="wxlbl">Place a cell</span>
+      <span class="wxtypes" id="wxTypes"></span>
+      <button type="button" id="wxEdit" aria-pressed="false" title="Drag a cell to move it, drag its edge handle to change its radius">Edit cells</button>
+      <span class="wxhint" id="wxHint">Pick a type, then drag on the chart: press at the centre, release at the edge.</span>
+    </div>
+
+    <div class="respanel" aria-label="Resources in motion">
+      <div class="rhd"><b>Resources in motion</b><span id="resWhy">loading the simulation&hellip;</span></div>
+      <div class="resrows" id="resRows"></div>
     </div>
   </section>
 
-  <section class="card" aria-label="Vessels and network">
-    <div class="hd"><h2>Network</h2><span class="chip unver" id="verChip">&nbsp;</span></div>
-    <div class="counts" id="counts"></div>
-
-    <div class="notice">
-      <b>Read this before you trust the picture.</b>
-      <ul id="noticeList">
-        <li>Loading provenance&hellip;</li>
-      </ul>
+  <section class="card wmscard" id="wmsCard" hidden aria-label="Warehouse WMS">
+    <div class="wms" id="wms" hidden aria-live="polite">
+      <div class="wmshd"><div><b id="wmsTitle">Site</b><span id="wmsSub"></span></div>
+        <button type="button" id="wmsClose" title="Close the warehouse view and show the network notes">Close</button></div>
+      <div class="wmsbody" id="wmsBody"></div>
     </div>
-
-    <div class="hd"><h2>Vessels</h2><span class="chip" id="uwChip">&nbsp;</span></div>
-    <ul class="vlist" id="vlist"></ul>
-    <div id="detail" class="empty">Select a vessel, or tap a route on the chart, to see its leg, its distances and the provenance note recorded with it.</div>
   </section>
 </div>
-
-<section class="drill" id="drill" hidden aria-label="Site drill-down">
-  <div class="drillhead">
-    <div>
-      <h2 id="drillTitle">Site</h2>
-      <p id="drillSub">loading&hellip;</p>
-    </div>
-    <div class="drillbtns">
-      <span class="drillbtns" id="drillFloors" role="group" aria-label="Floor"></span>
-      <button type="button" id="drillClose" title="Close the site view">Close</button>
-    </div>
-  </div>
-  <div class="drillgrid" id="drillGrid">
-    <div class="planwrap">
-      <div class="followbar" id="followBar" role="group" aria-label="Follow one lot through its procedures">
-        <div class="fbrow">
-          <label class="fbpick">Follow
-            <select id="fLot" aria-label="Lot to follow"></select>
-          </label>
-          <span class="fbbtns">
-            <button type="button" id="fPrev" title="Previous step (Left arrow)">&#9664; Step</button>
-            <button type="button" id="fPlay" title="Play or pause the site clock">Play</button>
-            <button type="button" id="fNext" title="Next step (Right arrow)">Step &#9654;</button>
-          </span>
-          <span class="fbt mono" id="fT">t+0:00</span>
-        </div>
-        <div class="fbscrub">
-          <input type="range" id="fScrub" min="0" max="1" step="1" value="0" aria-label="Site clock, seconds into the window">
-          <div class="fbticks" id="fTicks" aria-hidden="true"></div>
-        </div>
-      </div>
-      <div class="fcap" id="fCap" aria-live="polite"></div>
-      <div class="planstage">
-        <svg class="plan" id="plan" role="img" aria-labelledby="planTitle">
-          <title id="planTitle">Plan of the site in true metres, drawn from the slot master and the path graph.</title>
-          <g id="pZone"></g>
-          <g id="pRack"></g>
-          <g id="pGraph"></g>
-          <g id="pOcc"></g>
-          <g id="pDoor"></g>
-          <g id="pTruck"></g>
-          <g id="pFollow"></g>
-          <g id="pText"></g>
-        </svg>
-      </div>
-      <div class="plankey" id="planKey"></div>
-      <div class="planscale" id="planScale"></div>
-    </div>
-    <div class="drillside">
-      <div class="fsteps" id="fSteps"></div>
-      <div class="flineage" id="fLineage"></div>
-      <div class="procrow" id="procRow"></div>
-      <div class="feedhd"><h3>Work as it happens</h3><span class="chip" id="feedChip">&nbsp;</span></div>
-      <ul class="feed" id="feed"></ul>
-      <div class="probebox" id="probeBox"></div>
-      <div class="drillfacts" id="drillFacts"></div>
-      <div class="chainbox" id="chainBox"></div>
-      <div class="drillnotes" id="drillNotes"></div>
-    </div>
-  </div>
-</section>
 
 <section class="elev" id="elevSection">
   <div class="elevhead">
@@ -585,6 +752,113 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
   </div>
 </section>
 
+<section class="card wx" id="wxSection" aria-label="Weather and schedule impact">
+  <div class="hd"><h2>Weather</h2><span class="chip" id="wxChip">loading rules</span></div>
+  <div class="wxgrid">
+    <div class="wxcells">
+      <div class="wxrow">
+        <label>Preset
+          <select id="wxPreset" aria-label="Weather preset"></select>
+        </label>
+        <button type="button" id="wxClear" title="Remove every cell">Clear</button>
+        <button type="button" id="wxDownload" title="Save the cells on the chart as a scenario file the simulation can run">Save scenario</button>
+      </div>
+      <ul class="wxlist" id="wxList"></ul>
+      <div class="wxedit" id="wxEditor"></div>
+      <div class="wxnow" id="wxNow"></div>
+      <p class="wxfine">Thresholds come from <code>params/weather-rules.json</code>, each with its source or an
+      explicit <code>ASSUMPTION</code>. The highlights on the chart are a live preview computed in this page
+      from that file. <strong>The impact numbers on the right come only from the simulation</strong>
+      (<code>-- weather</code>), and say so when the cells no longer match the run.</p>
+    </div>
+    <div class="wximpact" id="wxImpact">
+      <p class="dim">Loading the simulation result&hellip;</p>
+    </div>
+  </div>
+</section>
+
+<section class="drill" id="drill" hidden aria-label="Site drill-down">
+  <div class="drillhead">
+    <div>
+      <h2 id="drillTitle">Site</h2>
+      <p id="drillSub">loading&hellip;</p>
+    </div>
+    <div class="drillbtns">
+      <span class="drillbtns" id="drillFloors" role="group" aria-label="Floor"></span>
+      <button type="button" id="drillClose" title="Close the site view">Close</button>
+    </div>
+  </div>
+  <div class="drillgrid" id="drillGrid">
+    <div class="planwrap">
+      <div class="followbar" id="followBar" role="group" aria-label="Follow one lot through its procedures">
+        <div class="fbrow">
+          <label class="fbpick">Follow
+            <select id="fLot" aria-label="Lot to follow"></select>
+          </label>
+          <span class="fbbtns">
+            <button type="button" id="fPrev" title="Previous step (Left arrow)">&#9664; Step</button>
+            <button type="button" id="fPlay" title="Play or pause the site clock">Play</button>
+            <button type="button" id="fNext" title="Next step (Right arrow)">Step &#9654;</button>
+          </span>
+          <span class="fbt mono" id="fT">t+0:00</span>
+        </div>
+        <div class="fbscrub">
+          <input type="range" id="fScrub" min="0" max="1" step="1" value="0" aria-label="Site clock, seconds into the window">
+          <div class="fbticks" id="fTicks" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="fcap" id="fCap" aria-live="polite"></div>
+      <div class="planstage">
+        <svg class="plan" id="plan" role="img" aria-labelledby="planTitle">
+          <title id="planTitle">Plan of the site in true metres, drawn from the slot master and the path graph.</title>
+          <g id="pZone"></g>
+          <g id="pRack"></g>
+          <g id="pGraph"></g>
+          <g id="pOcc"></g>
+          <g id="pDoor"></g>
+          <g id="pTruck"></g>
+          <g id="pFollow"></g>
+          <g id="pText"></g>
+        </svg>
+      </div>
+      <div class="plankey" id="planKey"></div>
+      <div class="planscale" id="planScale"></div>
+    </div>
+    <div class="drillside">
+      <div class="fsteps" id="fSteps"></div>
+      <div class="flineage" id="fLineage"></div>
+      <div class="procrow" id="procRow"></div>
+      <div class="feedhd"><h3>Work as it happens</h3><span class="chip" id="feedChip">&nbsp;</span></div>
+      <ul class="feed" id="feed"></ul>
+      <div class="probebox" id="probeBox"></div>
+      <div class="drillfacts" id="drillFacts"></div>
+      <div class="chainbox" id="chainBox"></div>
+      <div class="drillnotes" id="drillNotes"></div>
+    </div>
+  </div>
+</section>
+
+
+<div class="netwrap">
+<section class="card netcard" id="netSection" aria-label="Vessels and network">
+  <div class="notice">
+    <b>Read this before you trust the picture.</b>
+    <ul id="noticeList">
+      <li>Loading provenance&hellip;</li>
+    </ul>
+  </div>
+  <div class="netcol">
+    <div class="hd"><h2>Network</h2><span class="chip unver" id="verChip">&nbsp;</span></div>
+    <div class="counts" id="counts"></div>
+    <div class="hd"><h2>Vessels</h2><span class="chip" id="uwChip">&nbsp;</span></div>
+    <ul class="vlist" id="vlist"></ul>
+  </div>
+  <div class="netcol">
+    <div id="detail" class="empty">Select a vessel, or tap a route on the chart, to see its leg, its distances and the provenance note recorded with it.</div>
+  </div>
+</section>
+</div>
+
 <footer class="foot">
   <div class="src" id="srcChips"></div>
   <p><strong>Projection.</strong> Web Mercator (EPSG:3857), registered to the exact pixel extent of the
@@ -615,7 +889,7 @@ ul.feed li.fol{box-shadow:inset 3px 0 0 var(--follow);background:color-mix(in sr
 "use strict";
 
 /* ---- baked network: real rows from loc.site / net.leg + traced-routes.json ---- */
-const BAKED = {"source":"database (loc.site, net.leg) + out/network/traced-routes.json","bbox":{"north":48.800079638279584,"south":48.36035532919416,"west":-123.24050903320312,"east":-122.44056701660156},"image":{"w":1165,"h":968,"origin_px":[82662,180495],"world_px":524288},"projection":"web_mercator","islands":[],"sites":[{"id":"FID-01","name":"Fidalgo Distribution Center","island":"Fidalgo","role":"consolidation_and_distribution","lat":48.511,"lon":-122.64},{"id":"GUE-01","name":"Guemes Island Works","island":"Guemes","role":"manufacture","lat":48.547,"lon":-122.64},{"id":"LOP-01","name":"Lopez Island collection yard","island":"Lopez","role":"collection","lat":48.5703,"lon":-122.8846},{"id":"NFI-BLK","name":"Blakely Island landing","island":"Blakely","role":"origin","lat":48.5822,"lon":-122.8169},{"id":"NFI-BUR","name":"Burrows Island landing","island":"Burrows","role":"origin","lat":48.4881,"lon":-122.6897},{"id":"NFI-CEN","name":"Center Island landing","island":"Center","role":"origin","lat":48.4914,"lon":-122.8311},{"id":"NFI-CYP","name":"Cypress Island landing","island":"Cypress","role":"origin","lat":48.5822,"lon":-122.7033},{"id":"NFI-DEC","name":"Decatur Island landing","island":"Decatur","role":"origin","lat":48.5108,"lon":-122.8125},{"id":"NFI-OBS","name":"Obstruction Island landing","island":"Obstruction","role":"origin","lat":48.5958,"lon":-122.8256},{"id":"NFI-SIN","name":"Sinclair Island landing","island":"Sinclair","role":"origin","lat":48.6136,"lon":-122.6886},{"id":"NFI-WAL","name":"Waldron Island landing","island":"Waldron","role":"origin","lat":48.7033,"lon":-123.0292},{"id":"ORC-01","name":"Orcas Island collection yard","island":"Orcas","role":"collection","lat":48.5975,"lon":-122.9444},{"id":"SHW-01","name":"Shaw Island collection yard","island":"Shaw","role":"collection","lat":48.5847,"lon":-122.9297},{"id":"SJI-01","name":"Friday Harbor collection yard","island":"San Juan","role":"collection","lat":48.5354,"lon":-123.0141}],"terminals":[{"id":"WSF-ANA","name":"Anacortes ferry terminal","kind":"state_ferry","lat":48.5072,"lon":-122.6787,"is_verified":false},{"id":"CTY-ANA","name":"Guemes Island ferry landing (Anacortes side)","kind":"county_ferry","lat":48.5172,"lon":-122.6107,"is_verified":false},{"id":"CTY-GUE","name":"Guemes Island ferry landing (island side)","kind":"county_ferry","lat":48.533,"lon":-122.618,"is_verified":false},{"id":"WSF-LOP","name":"Lopez Island (Upright Head) terminal","kind":"state_ferry","lat":48.5703,"lon":-122.8846,"is_verified":false,"coincident_with_site":"LOP-01"},{"id":"WSF-SHW","name":"Shaw Island terminal","kind":"state_ferry","lat":48.5847,"lon":-122.9297,"is_verified":false,"coincident_with_site":"SHW-01"},{"id":"WSF-ORC","name":"Orcas Island terminal","kind":"state_ferry","lat":48.5975,"lon":-122.9444,"is_verified":false,"coincident_with_site":"ORC-01"},{"id":"WSF-SJI","name":"Friday Harbor terminal","kind":"state_ferry","lat":48.5354,"lon":-123.0141,"is_verified":false,"coincident_with_site":"SJI-01"}],"routes":[{"leg_id":"CHTR-BLK-LOP","from":"NFI-BLK","to":"LOP-01","mode":"charter_boat","distance_km":5.153,"crossing_minutes":16.69,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION. Charter service does not exist: no operator, no vessel, no schedule, no quote. Distance is great-circle island-centroid to Lopez landing, so it carries the island radius as error. Crossing time is distance at an assumed 10 knots. Sailings/day is a modelled service level, not a schedule. Cancellation 8% is a guess for a small boat in Rosario Strait with no weather series consulted.","waypoints":[[48.5822,-122.8169],[48.5703,-122.8846]],"track_km":5.153,"straight_km":5.153,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-BUR-FID","from":"NFI-BUR","to":"FID-01","mode":"charter_boat","distance_km":4.46,"crossing_minutes":21.57,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP. DEPARTS FROM THE README FLOW: direct to the Anacortes waterfront rather than via a ferry-served island, because Burrows is 6.659 km from Anacortes against 17.015 km to the Lopez landing. The alternative CHTR-BUR-LOP is not seeded; it is the declared-flow variant and docs/network.md reports the derived split both ways.","waypoints":[[48.4881,-122.6897],[48.511,-122.64]],"track_km":4.46,"straight_km":4.46,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-CEN-LOP","from":"NFI-CEN","to":"LOP-01","mode":"charter_boat","distance_km":9.617,"crossing_minutes":31.16,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.4914,-122.8311],[48.5703,-122.8846]],"track_km":9.617,"straight_km":9.617,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-CYP-FID","from":"NFI-CYP","to":"FID-01","mode":"charter_boat","distance_km":9.187,"crossing_minutes":32.19,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BUR-FID. Cypress is 9.935 km from Anacortes against 13.404 km to Lopez.","waypoints":[[48.5822,-122.7033],[48.511,-122.64]],"track_km":9.187,"straight_km":9.187,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-DEC-LOP","from":"NFI-DEC","to":"LOP-01","mode":"charter_boat","distance_km":8.482,"crossing_minutes":27.48,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.5108,-122.8125],[48.5703,-122.8846]],"track_km":8.482,"straight_km":8.482,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-OBS-LOP","from":"NFI-OBS","to":"LOP-01","mode":"charter_boat","distance_km":5.184,"crossing_minutes":16.79,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.5958,-122.8256],[48.5703,-122.8846]],"track_km":5.184,"straight_km":5.184,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-SIN-FID","from":"NFI-SIN","to":"FID-01","mode":"charter_boat","distance_km":11.956,"crossing_minutes":39.38,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BUR-FID. Sinclair is 12.156 km from Anacortes against 15.198 km to Lopez.","waypoints":[[48.6136,-122.6886],[48.511,-122.64]],"track_km":11.956,"straight_km":11.956,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-WAL-ORC","from":"NFI-WAL","to":"ORC-01","mode":"charter_boat","distance_km":13.312,"crossing_minutes":43.13,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"great_circle_site_to_site","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP. Waldron is the one island whose nearest hub is Orcas rather than Lopez (13.312 km against 15.078 km to Shaw).","waypoints":[[48.7033,-123.0292],[48.5975,-122.9444]],"track_km":13.312,"straight_km":13.312,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CTY-FID-GUE","from":"FID-01","to":"GUE-01","mode":"county_ferry","distance_km":1.84,"crossing_minutes":5.0,"sailings_per_day":16.0,"cancellation_rate":0.005,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, and the best-sourced leg here. Operator, route and 21-vehicle / 99-passenger vessel with a 10,000 lb GVWR per-vehicle load restriction: skagitcountywa.gov, the county's own page. 16 departures/day from Anacortes: counted from the county's published non-peak Mon-Thu timetable, not hand-verified. 5-minute crossing: Wikipedia and several secondary sources, NOT found on the county page. Distance: great-circle between two ~100 m coordinate assumptions, corroborated by the county's 0.7-mile run length to 6%. Cancellation 0.5%: NO SOURCE. The county runs 365 days a year, but this is a SINGLE-VESSEL route with no relief boat, so an outage is total rather than partial and a mean rate is the wrong shape for it. Costs: zero, no cost model.","waypoints":[[48.5172,-122.6107],[48.525,-122.615],[48.533,-122.618]],"track_km":1.84,"straight_km":4.003,"has_track":true,"dray_from":[[48.511,-122.64],[48.5172,-122.6107]],"dray_to":[[48.533,-122.618],[48.547,-122.64]]},{"leg_id":"CTY-GUE-FID","from":"GUE-01","to":"FID-01","mode":"county_ferry","distance_km":1.84,"crossing_minutes":5.0,"sailings_per_day":16.0,"cancellation_rate":0.005,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as CTY-FID-GUE. This is the RETURN leg, finished goods back to Fidalgo for distribution. It is the leg that makes the county landing a two-touch terminal and the state ferry terminal a one-touch terminal, which is the whole of the traffic-share derivation.","waypoints":[[48.533,-122.618],[48.525,-122.615],[48.5172,-122.6107]],"track_km":1.84,"straight_km":4.003,"has_track":true,"dray_from":[[48.547,-122.64],[48.533,-122.618]],"dray_to":[[48.5172,-122.6107],[48.511,-122.64]]},{"leg_id":"WSF-LOP-FID","from":"LOP-01","to":"FID-01","mode":"state_ferry","distance_km":17.404,"crossing_minutes":45.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED. Route and the four served islands: brief/terminal, not in doubt. Distance: great-circle Lopez landing to WSF-ANA, understates the sailed route, both endpoints are ~100 m assumptions. Crossing time: ASSUMPTION, order-dependent, see the block comment. Sailings/day: ASSUMPTION, WSDOT timetable could not be extracted. Cancellation: 1 - 0.986 from WSDOT 2025 performance, system-wide and extrapolated to this route. Costs: zero because no cost model exists.","waypoints":[[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":17.404,"straight_km":19.177,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]},{"leg_id":"WSF-ORC-FID","from":"ORC-01","to":"FID-01","mode":"state_ferry","distance_km":22.93,"crossing_minutes":60.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as WSF-LOP-FID. The great circle for this leg crosses Blakely Island, so the understatement is not marginal.","waypoints":[[48.5975,-122.9444],[48.591,-122.94],[48.5847,-122.9297],[48.579,-122.906],[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":22.93,"straight_km":24.382,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]},{"leg_id":"WSF-SHW-FID","from":"SHW-01","to":"FID-01","mode":"state_ferry","distance_km":21.107,"crossing_minutes":55.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as WSF-LOP-FID. Shaw receives fewer calls than this uniform figure implies; the difference is unsourced so it is not modelled.","waypoints":[[48.5847,-122.9297],[48.579,-122.906],[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":21.107,"straight_km":22.845,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]},{"leg_id":"WSF-SJI-FID","from":"SJI-01","to":"FID-01","mode":"state_ferry","distance_km":30.804,"crossing_minutes":75.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"sailed_track_traced","source_note":"MIXED, same basis as WSF-LOP-FID. 75 minutes sits inside WSDOT's own \"1-2 hours\" for Anacortes to Friday Harbor, which is the only crossing time on this route with any published range at all.","waypoints":[[48.5354,-123.0141],[48.564,-122.998],[48.588,-122.968],[48.5847,-122.9297],[48.579,-122.906],[48.5703,-122.8846],[48.547,-122.861],[48.5335,-122.826],[48.5285,-122.796],[48.518,-122.762],[48.51,-122.712],[48.5072,-122.6787]],"track_km":30.804,"straight_km":27.684,"has_track":true,"dray_from":null,"dray_to":[[48.5072,-122.6787],[48.511,-122.64]]}]};
+const BAKED = {"source":"database (loc.site, net.leg as of db/015) + out/network/geography.json tracks","bbox":{"north":48.800079638279584,"south":48.36035532919416,"west":-123.24050903320312,"east":-122.44056701660156},"image":{"w":1165,"h":968,"origin_px":[82662,180495],"world_px":524288},"projection":"web_mercator","islands":[],"sites":[{"id":"FID-01","name":"Fidalgo Distribution Center","island":"Fidalgo","role":"consolidation_and_distribution","lat":48.511,"lon":-122.64},{"id":"GUE-01","name":"Guemes Island Works","island":"Guemes","role":"manufacture","lat":48.547,"lon":-122.64},{"id":"LOP-01","name":"Lopez Island collection yard","island":"Lopez","role":"collection","lat":48.5703,"lon":-122.8846},{"id":"NFI-BLK","name":"Blakely Island landing","island":"Blakely","role":"origin","lat":48.5822,"lon":-122.8169},{"id":"NFI-BUR","name":"Burrows Island landing","island":"Burrows","role":"origin","lat":48.4776,"lon":-122.7136},{"id":"NFI-CEN","name":"Center Island landing","island":"Center","role":"origin","lat":48.4914,"lon":-122.8311},{"id":"NFI-CYP","name":"Cypress Island landing","island":"Cypress","role":"origin","lat":48.5822,"lon":-122.7033},{"id":"NFI-DEC","name":"Decatur Island landing","island":"Decatur","role":"origin","lat":48.5108,"lon":-122.8125},{"id":"NFI-OBS","name":"Obstruction Island landing","island":"Obstruction","role":"origin","lat":48.5958,"lon":-122.8256},{"id":"NFI-SIN","name":"Sinclair Island landing","island":"Sinclair","role":"origin","lat":48.6136,"lon":-122.6886},{"id":"NFI-WAL","name":"Waldron Island landing","island":"Waldron","role":"origin","lat":48.7033,"lon":-123.0292},{"id":"ORC-01","name":"Orcas Island collection yard","island":"Orcas","role":"collection","lat":48.5975,"lon":-122.9444},{"id":"ORC-02","name":"N0RD compound","island":"Orcas","role":"consolidation","lat":48.705,"lon":-122.905},{"id":"SHW-01","name":"Shaw Island collection yard","island":"Shaw","role":"collection","lat":48.5847,"lon":-122.9297},{"id":"SJI-01","name":"Friday Harbor collection yard","island":"San Juan","role":"collection","lat":48.5354,"lon":-123.0141}],"terminals":[{"id":"WSF-ANA","name":"Anacortes ferry terminal","kind":"state_ferry","lat":48.5072,"lon":-122.6787,"is_verified":false},{"id":"CTY-ANA","name":"Guemes Island ferry landing (Anacortes side)","kind":"county_ferry","lat":48.5172,"lon":-122.6107,"is_verified":false},{"id":"CTY-GUE","name":"Guemes Island ferry landing (island side)","kind":"county_ferry","lat":48.533,"lon":-122.618,"is_verified":false},{"id":"WSF-LOP","name":"Lopez Island (Upright Head) terminal","kind":"state_ferry","lat":48.5703,"lon":-122.8846,"is_verified":false,"coincident_with_site":"LOP-01"},{"id":"WSF-SHW","name":"Shaw Island terminal","kind":"state_ferry","lat":48.5847,"lon":-122.9297,"is_verified":false,"coincident_with_site":"SHW-01"},{"id":"WSF-ORC","name":"Orcas Island terminal","kind":"state_ferry","lat":48.5975,"lon":-122.9444,"is_verified":false,"coincident_with_site":"ORC-01"},{"id":"WSF-SJI","name":"Friday Harbor terminal","kind":"state_ferry","lat":48.5354,"lon":-123.0141,"is_verified":false,"coincident_with_site":"SJI-01"}],"routes":[{"leg_id":"CHTR-BLK-LOP","from":"NFI-BLK","to":"LOP-01","mode":"charter_boat","distance_km":4.845,"crossing_minutes":16.69,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION. Charter service does not exist: no operator, no vessel, no schedule, no quote. Distance is great-circle island-centroid to Lopez landing, so it carries the island radius as error. Crossing time is distance at an assumed 10 knots. Sailings/day is a modelled service level, not a schedule. Cancellation 8% is a guess for a small boat in Rosario Strait with no weather series consulted.","waypoints":[[48.584693,-122.819294],[48.584693,-122.827444],[48.571218,-122.881439]],"track_km":4.845,"straight_km":5.153,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-BUR-FID","from":"NFI-BUR","to":"FID-01","mode":"charter_boat","distance_km":4.139,"crossing_minutes":13.41,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION. Burrows Island charter from the west-shore landing by the lighthouse (db/014) round the north of the island, along the outside of the Flounder Bay sand spit, round its east end and up the basin to Skyline Marine Center (db/015). 4.139 km: A* to the bay entrance, hand-traced from the OSM coastline beyond it. Crossing at an assumed 10 knots. Road onward to the county landing is drayage.","waypoints":[[48.478917,-122.715378],[48.483633,-122.712321],[48.485654,-122.708246],[48.489696,-122.687871],[48.4886,-122.679],[48.48875,-122.677],[48.4899,-122.6768],[48.4912,-122.6778],[48.4931,-122.6802],[48.4943,-122.683]],"track_km":4.139,"straight_km":2.929,"has_track":false,"dray_from":null,"dray_to":null,"lands_at":{"lat":48.4943,"lon":-122.683,"name":"Flounder Bay (Skyline Marine Center)"}},{"leg_id":"CHTR-CEN-LOP","from":"NFI-CEN","to":"LOP-01","mode":"charter_boat","distance_km":10.081,"crossing_minutes":31.16,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.495086,-122.8305],[48.50115,-122.841707],[48.5409,-122.840688],[48.564481,-122.865139],[48.571218,-122.881439]],"track_km":10.081,"straight_km":9.617,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-CYP-GUE","from":"NFI-CYP","to":"GUE-01","mode":"charter_boat","distance_km":4.886,"crossing_minutes":15.83,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION, same basis as CHTR-BUR-FID. REPLACES CHTR-CYP-FID (db/012): Cypress ore is consumed at the Guemes works, so it lands there directly instead of at Anacortes. Water-routed 4.886 km to the Guemes west shore; crossing at an assumed 10 knots.","waypoints":[[48.588061,-122.693983],[48.575261,-122.672589],[48.554375,-122.652213]],"track_km":4.886,"straight_km":6.084,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-DEC-LOP","from":"NFI-DEC","to":"LOP-01","mode":"charter_boat","distance_km":9.597,"crossing_minutes":27.48,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.501824,-122.825406],[48.503171,-122.828463],[48.507887,-122.835594],[48.507887,-122.83865],[48.509908,-122.841707],[48.5409,-122.840688],[48.564481,-122.865139],[48.571218,-122.881439]],"track_km":9.597,"straight_km":8.482,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-OBS-LOP","from":"NFI-OBS","to":"LOP-01","mode":"charter_boat","distance_km":4.926,"crossing_minutes":16.79,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP.","waypoints":[[48.595473,-122.825406],[48.571218,-122.881439]],"track_km":4.926,"straight_km":5.184,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-SIN-GUE","from":"NFI-SIN","to":"GUE-01","mode":"charter_boat","distance_km":7.123,"crossing_minutes":23.08,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION, same basis as CHTR-BUR-FID. REPLACES CHTR-SIN-FID (db/012): Sinclair drilled product is consumed at the Guemes works, so it lands there directly, down Bellingham Channel, instead of at Anacortes. Water-routed 7.123 km; crossing at an assumed 10 knots.","waypoints":[[48.613663,-122.688889],[48.554375,-122.652213]],"track_km":7.123,"straight_km":8.223,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CHTR-WAL-ORC","from":"NFI-WAL","to":"ORC-01","mode":"charter_boat","distance_km":17.007,"crossing_minutes":43.13,"sailings_per_day":1.0,"cancellation_rate":0.08,"is_verified":false,"distance_basis":"water_routed_astar","source_note":"ASSUMPTION, same basis as CHTR-BLK-LOP. Waldron is the one island whose nearest hub is Orcas rather than Lopez (13.312 km against 15.078 km to Shaw).","waypoints":[[48.693164,-123.044445],[48.672952,-123.046482],[48.610968,-123.030182],[48.601536,-123.018975],[48.598841,-123.012862],[48.594125,-123.009806],[48.59143,-123.005731],[48.59143,-122.991468],[48.594799,-122.985355],[48.598167,-122.982299],[48.595473,-122.945623],[48.596146,-122.944604]],"track_km":17.007,"straight_km":13.312,"has_track":false,"dray_from":null,"dray_to":null},{"leg_id":"CTY-FID-GUE","from":"FID-01","to":"GUE-01","mode":"county_ferry","distance_km":1.0,"crossing_minutes":5.0,"sailings_per_day":16.0,"cancellation_rate":0.005,"is_verified":false,"distance_basis":"osm_ferry_way","source_note":"MIXED, and the best-sourced leg here. Operator, route and 21-vehicle / 99-passenger vessel with a 10,000 lb GVWR per-vehicle load restriction: skagitcountywa.gov, the county's own page. 16 departures/day from Anacortes: counted from the county's published non-peak Mon-Thu timetable, not hand-verified. 5-minute crossing: Wikipedia and several secondary sources, NOT found on the county page. Distance: great-circle between two ~100 m coordinate assumptions, corroborated by the county's 0.7-mile run length to 6%. Cancellation 0.5%: NO SOURCE. The county runs 365 days a year, but this is a SINGLE-VESSEL route with no relief boat, so an outage is total rather than partial and a mean rate is the wrong shape for it. Costs: zero, no cost model.","waypoints":[[48.51907,-122.623605],[48.527134,-122.624723],[48.528025,-122.624664]],"track_km":1.0,"straight_km":4.003,"has_track":true,"dray_from":null,"dray_to":null},{"leg_id":"CTY-GUE-FID","from":"GUE-01","to":"FID-01","mode":"county_ferry","distance_km":1.0,"crossing_minutes":5.0,"sailings_per_day":16.0,"cancellation_rate":0.005,"is_verified":false,"distance_basis":"osm_ferry_way","source_note":"MIXED, same basis as CTY-FID-GUE. This is the RETURN leg, finished goods back to Fidalgo for distribution. It is the leg that makes the county landing a two-touch terminal and the state ferry terminal a one-touch terminal, which is the whole of the traffic-share derivation.","waypoints":[[48.528025,-122.624664],[48.527134,-122.624723],[48.51907,-122.623605]],"track_km":1.0,"straight_km":4.003,"has_track":true,"dray_from":null,"dray_to":null},{"leg_id":"WSF-LOP-FID","from":"LOP-01","to":"FID-01","mode":"state_ferry","distance_km":18.702,"crossing_minutes":45.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"osm_ferry_way","source_note":"MIXED. Route and the four served islands: brief/terminal, not in doubt. Distance: great-circle Lopez landing to WSF-ANA, understates the sailed route, both endpoints are ~100 m assumptions. Crossing time: ASSUMPTION, order-dependent, see the block comment. Sailings/day: ASSUMPTION, WSDOT timetable could not be extracted. Cancellation: 1 - 0.986 from WSDOT 2025 performance, system-wide and extrapolated to this route. Costs: zero because no cost model exists.","waypoints":[[48.570843,-122.883081],[48.571888,-122.88064],[48.572199,-122.878932],[48.572681,-122.876063],[48.572737,-122.872468],[48.572397,-122.86694],[48.571576,-122.862488],[48.570245,-122.858979],[48.56928,-122.857356],[48.566964,-122.854676],[48.564567,-122.852319],[48.54079,-122.833672],[48.537466,-122.830775],[48.534567,-122.827277],[48.532507,-122.822964],[48.530702,-122.816463],[48.529608,-122.8123],[48.528798,-122.807021],[48.528514,-122.797215],[48.528557,-122.791035],[48.528329,-122.785821],[48.526027,-122.746167],[48.524833,-122.734194],[48.523824,-122.722564],[48.522517,-122.708766],[48.521451,-122.697566],[48.520797,-122.693145],[48.519788,-122.688618],[48.518878,-122.686064],[48.517812,-122.683618],[48.516619,-122.681408],[48.515268,-122.679563],[48.51406,-122.67834],[48.512923,-122.677331],[48.511743,-122.676966],[48.510265,-122.67688],[48.509277,-122.676988],[48.50863,-122.677183],[48.507375,-122.6775]],"track_km":18.702,"straight_km":19.177,"has_track":true,"dray_from":null,"dray_to":null},{"leg_id":"WSF-ORC-FID","from":"ORC-01","to":"FID-01","mode":"state_ferry","distance_km":23.908,"crossing_minutes":60.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"osm_ferry_way","source_note":"MIXED, same basis as WSF-LOP-FID. The great circle for this leg crosses Blakely Island, so the understatement is not marginal.","waypoints":[[48.597296,-122.943609],[48.596532,-122.942884],[48.595741,-122.942454],[48.594679,-122.941653],[48.593941,-122.940859],[48.5915,-122.937233],[48.590195,-122.931439],[48.589037,-122.923367],[48.587483,-122.912091],[48.58244,-122.88433],[48.581198,-122.880586],[48.579069,-122.874245],[48.574632,-122.864182],[48.56989,-122.85702],[48.568751,-122.855845],[48.564863,-122.851538],[48.537759,-122.829962],[48.535091,-122.826534],[48.533091,-122.822693],[48.530214,-122.812125],[48.529404,-122.807024],[48.529155,-122.797116],[48.529166,-122.791279],[48.52664,-122.74617],[48.524508,-122.722089],[48.521446,-122.69274],[48.52039,-122.688229],[48.519499,-122.685648],[48.518383,-122.683175],[48.516905,-122.680477],[48.515604,-122.678793],[48.514517,-122.677645],[48.513127,-122.67662],[48.511692,-122.676094],[48.510235,-122.676051],[48.509172,-122.676338],[48.508584,-122.676557]],"track_km":23.908,"straight_km":24.382,"has_track":true,"dray_from":null,"dray_to":null},{"leg_id":"WSF-SHW-FID","from":"SHW-01","to":"FID-01","mode":"state_ferry","distance_km":22.883,"crossing_minutes":55.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"osm_ferry_way","source_note":"MIXED, same basis as WSF-LOP-FID. Shaw receives fewer calls than this uniform figure implies; the difference is unsourced so it is not modelled.","waypoints":[[48.584669,-122.929769],[48.586826,-122.929445],[48.588319,-122.927956],[48.588919,-122.925535],[48.589273,-122.923464],[48.589027,-122.921068],[48.587919,-122.913505],[48.583501,-122.888047],[48.582608,-122.884184],[48.579206,-122.874015],[48.574787,-122.864009],[48.570014,-122.856772],[48.565056,-122.851257],[48.546049,-122.836178],[48.538053,-122.829779],[48.535464,-122.826404],[48.533307,-122.822588],[48.530441,-122.812163],[48.52964,-122.806997],[48.529409,-122.797456],[48.529424,-122.791266],[48.529147,-122.786473],[48.526912,-122.746355],[48.525802,-122.734929],[48.524831,-122.722759],[48.523491,-122.708634],[48.522396,-122.697487],[48.521764,-122.6926],[48.520639,-122.688133],[48.519691,-122.685573],[48.518504,-122.682937],[48.517144,-122.680436],[48.515726,-122.678592],[48.514589,-122.677353],[48.51326,-122.676346],[48.511737,-122.675788],[48.510288,-122.675782],[48.509133,-122.676062],[48.508584,-122.676557]],"track_km":22.883,"straight_km":22.845,"has_track":true,"dray_from":null,"dray_to":null},{"leg_id":"WSF-SJI-FID","from":"SJI-01","to":"FID-01","mode":"state_ferry","distance_km":30.568,"crossing_minutes":75.0,"sailings_per_day":6.0,"cancellation_rate":0.014,"is_verified":false,"distance_basis":"osm_ferry_way","source_note":"MIXED, same basis as WSF-LOP-FID. 75 minutes sits inside WSDOT's own \"1-2 hours\" for Anacortes to Friday Harbor, which is the only crossing time on this route with any published range at all.","waypoints":[[48.535678,-123.013985],[48.536956,-123.012426],[48.538212,-123.01142],[48.541355,-123.009904],[48.542154,-123.008647],[48.542759,-123.00617],[48.54315,-123.002491],[48.543987,-122.995443],[48.544175,-122.988005],[48.543994,-122.984139],[48.541668,-122.968579],[48.54074,-122.956137],[48.541666,-122.946544],[48.543777,-122.939324],[48.547348,-122.931857],[48.559671,-122.912963],[48.566565,-122.904979],[48.569964,-122.901825],[48.573069,-122.897995],[48.57517,-122.894032],[48.576607,-122.888925],[48.576878,-122.88217],[48.5755,-122.87251],[48.573521,-122.864803],[48.571991,-122.861592],[48.570301,-122.858699],[48.569343,-122.857253],[48.567027,-122.854571],[48.564605,-122.852208],[48.540922,-122.833512],[48.537541,-122.830595],[48.534753,-122.827191],[48.532778,-122.823057],[48.530881,-122.816358],[48.529819,-122.812313],[48.529021,-122.807073],[48.528731,-122.797431],[48.528763,-122.791106],[48.528542,-122.786253],[48.526216,-122.74614],[48.525056,-122.734156],[48.524098,-122.7226],[48.522753,-122.708771],[48.521609,-122.697493],[48.52101,-122.693042],[48.520045,-122.688645],[48.519165,-122.68601],[48.518001,-122.683432],[48.516708,-122.680999],[48.515355,-122.679248],[48.514289,-122.678089],[48.512955,-122.677152],[48.511618,-122.676724],[48.510255,-122.676687],[48.509289,-122.676901],[48.50861,-122.677041],[48.508058,-122.67717],[48.507375,-122.6775]],"track_km":30.568,"straight_km":27.684,"has_track":true,"dray_from":null,"dray_to":null}]};
 
 /* ---- exact raster georeference (Web Mercator, zoom-11 world pixels) ---- */
 const WORLD = 524288, OX = 82662, OY = 180495, VW = 1165, VH = 968;
@@ -736,7 +1010,7 @@ function drawShape(g, d){
 /* ---- state ---- */
 const S = {
   net:null,
-  layers:{ base:true, routes:true, labels:true, islands:true, terminals:true },
+  layers:{ base:true, routes:true, labels:true, islands:true, terminals:true, weather:true, resources:true },
   speed:300, simMs:0, lastWall:0, selected:null,
   K:1,                                   /* viewBox units per CSS px: keeps marks a constant screen size */
   geoSource:'fallback: traced-routes.json + live DB rows', geoLive:false
@@ -800,7 +1074,8 @@ function ingest(raw){
     if (r.track_km == null) r.track_km = +r.P.total.toFixed(3);
     if (r.straight_km == null && o && d) r.straight_km = +hav([+o.lat,+o.lon],[+d.lat,+d.lon]).toFixed(3);
     if (r.distance_km == null) r.distance_km = r.track_km;
-    r.hasTrack = r.distance_basis === 'sailed_track_traced';
+    r.hasTrack = r.distance_basis === 'sailed_track_traced' || r.distance_basis === 'osm_ferry_way';
+    r.waterRouted = r.distance_basis === 'water_routed_astar';
     r.oName = o ? o.name : r.from;
     r.dName = d ? d.name : r.to;
     /* drayage stubs: site to the first/last water waypoint, when they are not the same place */
@@ -1060,6 +1335,8 @@ function applyLayers(){
   vis(G.labels, S.layers.labels);
   vis(G.islands, S.layers.islands);
   vis(G.terminals, S.layers.terminals);
+  if (G.wx){ [G.wx, G.wxhi, G.wxtags, G.wxedit].forEach(g => vis(g, S.layers.weather)); }
+  if (G.res){ vis(G.res, S.layers.resources); resTick(true); }
   document.querySelectorAll('[data-layer]').forEach(b =>
     b.setAttribute('aria-pressed', String(!!S.layers[b.dataset.layer])));
 }
@@ -1068,22 +1345,23 @@ function applyLayers(){
 function buildCounts(){
   const n = S.net;
   const traced = n.routes.filter(r => r.hasTrack).length;
-  const straight = n.routes.length - traced;
+  const routed = n.routes.filter(r => r.waterRouted).length;
+  const straight = n.routes.length - traced - routed;
   const verified = n.routes.filter(r => r.is_verified).length;
   $('#counts').innerHTML = [
     ['Sites', n.sites.length], ['Legs', n.routes.length], ['Terminals', n.terminals.length],
-    ['Traced track', traced], ['Straight line', straight], ['Island rings', n.islands.length]
+    ['Traced track', traced], ['Water-routed', routed], ['Island rings', n.islands.length]
   ].map(row => '<div><div class="n mono">' + row[1] + '</div><div class="k">' + row[0] + '</div></div>').join('');
   /* buildNotice runs offshoreCheck and leaves the result on S._offshore for the map */
   $('#verChip').textContent = verified + ' / ' + n.routes.length + ' verified';
   $('#provline').textContent = n.routes.length + ' legs · ' + verified + ' verified · ' +
-    traced + ' on a traced track · ' + straight + ' on a straight line';
-  buildNotice(traced, straight, verified);
+    traced + ' on a traced track · ' + routed + ' water-routed' + (straight ? ' · ' + straight + ' on a straight line' : '');
+  buildNotice(traced, straight, verified, routed);
 }
 
 /* The honesty block is generated from the data that actually loaded, so it stays
    true whether the fallbacks or the live files are in play. */
-function buildNotice(traced, straight, verified){
+function buildNotice(traced, straight, verified, routed){
   const n = S.net, L = [];
   const drawn = n.routes.filter(r => r.P.wps.length > 2).length;
   const geoRouted = n.routes.filter(r => r.geoBasis).length;
@@ -1094,8 +1372,9 @@ function buildNotice(traced, straight, verified){
 
   L.push('<li><b>Distance and drawn line are two different claims.</b> The chips below report ' +
     '<code>distance_basis</code>, which is what <code>distance_km</code> was measured along: ' +
-    traced + ' legs use a traced sailed track (<code>sailed_track_traced</code>), ' +
-    straight + ' use a straight great-circle line between site coordinates ' +
+    traced + ' legs use a sailed ferry track (<code>osm_ferry_way</code> or <code>sailed_track_traced</code>), ' +
+    (routed || 0) + ' use a shortest-water path computed over the island rings (<code>water_routed_astar</code>, ' +
+    'no operator exists for these) and ' + straight + ' use a straight great-circle line between site coordinates ' +
     '(<code>great_circle_site_to_site</code>). The <em>shape drawn on the chart</em> is a separate ' +
     'thing, listed per leg as "Drawn geometry".</li>');
 
@@ -1195,8 +1474,8 @@ function buildList(){
   ul.innerHTML = S.net.routes.map(r =>
     '<li><button class="vrow" type="button" data-leg="' + r.leg_id + '" aria-pressed="false">' +
       '<span class="l1"><span class="leg mono">' + r.leg_id + '</span>' +
-      '<span class="chip ' + (r.hasTrack ? 'track' : 'straight') + '">' +
-        (r.hasTrack ? 'traced' : 'straight') + '</span></span>' +
+      '<span class="chip ' + (r.hasTrack || r.waterRouted ? 'track' : 'straight') + '">' +
+        (r.hasTrack ? 'traced' : r.waterRouted ? 'routed' : 'straight') + '</span></span>' +
       '<span class="l2"><span class="od" data-od>&hellip;</span>' +
       '<span class="mono" data-eta>&mdash;</span></span>' +
       '<span class="bar"><i style="width:0%"></i></span>' +
@@ -1269,7 +1548,7 @@ function renderDetail(){
   d.innerHTML =
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
       '<span class="chip ' + r.mode + '">' + String(r.mode).replace(/_/g,' ') + '</span>' +
-      '<span class="chip ' + (r.hasTrack ? 'track' : 'straight') + '">' + esc(r.distance_basis) + '</span>' +
+      '<span class="chip ' + (r.hasTrack || r.waterRouted ? 'track' : 'straight') + '">' + esc(r.distance_basis) + '</span>' +
       '<span class="chip unver">' + (r.is_verified ? 'verified' : 'is_verified = false') + '</span>' +
     '</div>' +
     '<dl class="dl">' +
@@ -1323,6 +1602,9 @@ function tick(now){
     /* the site replay runs on the SAME clock as the vessels, so the speed
        buttons and the pause apply to both without a second control */
     if (D.open) drillTick(false);
+    wxTick();
+    if (VIEW.on) viewLabels();
+    if (ELEV.on) elevDraw();
     acc += dt;
     if (acc > 160){ acc = 0; updateList(); }
   }
@@ -1426,6 +1708,7 @@ async function tryStyle(){
         scaleBreakNote: m.scaleBreakNote || null,
         SCALE_BREAK: m.SCALE_BREAK || null,
         northArrow: m.northArrow || m.northarrow || m.NorthArrow,
+        weatherStyle: m.weatherStyle || null,
         LABELS: m.LABELS || null
       };
       styleSource = 'live: viz-macro/style.js';
@@ -1491,7 +1774,7 @@ function renderElevator(){
   if (!host) return;
   const inset = STYLE.elevatorInset;
   if (!inset){
-    host.innerHTML = '<p style="font-size:12.5px;color:var(--arch-ink-3,#8294a5);margin:0">'
+    host.innerHTML = '<p style="font-size:12.5px;color:var(--ink-3);margin:0">'
       + 'The elevation needs <code>viz-macro/style.js</code>, which did not load. '
       + 'Serve this page over HTTP rather than opening the file directly.</p>';
     return;
@@ -1584,7 +1867,7 @@ async function openSite(id){
     if (!await D.loading[id]) D.miss[id] = true;
   }
   if (D.id !== id) return;              /* another site was clicked while fetching */
-  if (D.miss[id]){ renderUnmodelled(s); return; }
+  if (D.miss[id]){ renderUnmodelled(s); wmsOpen(s, false); return; }
 
   /* the no-warehouse view replaces the grid; put the plan back */
   if (!document.getElementById('plan')) $('#drillGrid').innerHTML = D.gridHTML;
@@ -1597,17 +1880,202 @@ async function openSite(id){
   renderSiteShell();
   renderFollowShell();
   drawPlanStatic();
+  wmsOpen(s, true);
   /* Open on the story: the clock goes to step 1 of the first lot and plays at
      60x, slow enough to read a caption. The vessels share the clock, so they
      move with it. Reduced motion stays paused. */
   const first = FW.steps.find(st => st.t0 != null);
-  if (first){
+  if (D.wantT != null){ const t = D.wantT; D.wantT = null; setSpeed(0); setSiteT(t); }
+  else if (first){
     setSiteT(first.t0);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setSpeed(60);
   } else drillTick(true);
 }
 
+/* =====================================================================
+   The WMS beside the chart. Clicking a warehouse site opens this in the
+   right-hand column, in place of the network notes: the procedures the run
+   called (procedure_chain), each a card that lights as the site clock
+   reaches it, carrying the stock movements it posted (the ledger, paired by
+   wq_id) as objects travelling from slot to slot, and the check each one
+   passes once its rows are written: a transfer nets to zero, a receipt and a
+   ship carry their reason codes, a kit consumes and produces with lineage.
+   Under them, the books as they stand at this instant, rebuilt from the
+   posted rows only, and the three oracles the export ran on the staged state
+   before it rolled back. Everything here is read from the timeline file;
+   a time the file does not give is shown as missing.
+   ===================================================================== */
+const WMS = { sig:'', moves:null, id:null };
+const WAREHOUSES = ['GUE-01', 'FID-01', 'LOP-01', 'SJI-01', 'ORC-01', 'ORC-02', 'SHW-01'];
+const WMS_ICON = { receive:'⤓', putaway:'⇡', pick:'⇣', kit:'⧉', ship:'⇥', origin:'⌖', move:'→', release:'⏚', hold:'▤',
+  tap:'⛁', dilute:'≈', extract:'⇲', smelt:'♨', process:'⚙', assemble:'⧉', grade:'≡', consolidate:'⊞',
+  'cross-dock':'⇄', screen:'▦', crate:'▣', 'build-payload':'⬆' };
+/* Which procedure_chain entry a ledger move belongs to. A site that declares
+   its own chain (params `chain`, docs/site-chain.md) lists the work-queue ids
+   of each entry, so the match is by id; the legacy chain is matched by name. */
+function chainIndexOf(tl, m){
+  const chain = tl.procedure_chain || [];
+  if (!chain.some(c => Array.isArray(c.wq))) return -1;
+  if (m.wq != null){ const i = chain.findIndex(c => Array.isArray(c.wq) && c.wq.indexOf(m.wq) >= 0); if (i >= 0) return i; }
+  const name = m.tran === 'receipt' ? 'receive' : m.tran;
+  return chain.findIndex(c => c.procedure === name);
+}
+function kitOf(tl, m){
+  const F = tl.follow || {};
+  return (F.kits || []).find(k => k.wq_id === m.wq) || null;
+}
+const WMS_ORACLE = {
+  PROV_01:['PROV-01', 'every on-hand row descends from a source'],
+  PROV_02:['PROV-02', 'the lineage graph has no cycle'],
+  LEDG_01:['LEDG-01', 'every movement names the stored item it changed']
+};
+const wmsClock = s => { if (s == null) return '—'; s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return 't+' + (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+
+/* every ledger move, with its time window and the procedure that wrote it */
+function wmsBuild(tl){
+  const times = new Map();
+  for (const L of followLots(tl)) for (const st of followSteps(tl, L.lot))
+    if (st.move && !times.has(st.move.key)) times.set(st.move.key, { t0:st.t0, t1:st.t1 });
+  let kitted = false;
+  const chain = tl.procedure_chain || [];
+  return ledgerMoves(tl).map(m => {
+    let proc = m.tran === 'receipt' ? 'receive' : m.tran === 'kit' ? 'kit' : m.tran === 'ship' ? 'ship'
+      : m.tran === 'pick' && kitted ? 'ship' : m.tran;
+    if (m.tran === 'kit') kitted = true;
+    const ci = chainIndexOf(tl, m);
+    if (ci >= 0) proc = chain[ci].procedure;
+    let t = times.get(m.key) || { t0:null, t1:null };
+    const K = m.tran === 'kit' ? kitOf(tl, m) : null;
+    if (K) t = { t0:K.start_s, t1:K.end_s };
+    return Object.assign(m, { proc:proc, ci:ci, t0:t.t0, t1:t.t1 != null ? t.t1 : t.t0 });
+  });
+}
+function wmsCheck(m){
+  const r = m.rows;
+  if (m.tran === 'putaway' || m.tran === 'pick'){
+    const by = {}; r.forEach(x => { by[x.item_number + ' ' + x.uom] = (by[x.item_number + ' ' + x.uom] || 0) + x.qty_delta; });
+    const ok = Object.values(by).every(v => Math.abs(v) < 1e-9) && r.every(x => x.stored_item_id != null);
+    const q = r.find(x => x.qty_delta > 0);
+    return { ok:ok, text:'−' + nq(q ? q.qty_delta : 0) + ' / +' + nq(q ? q.qty_delta : 0) + ' ' + (q ? q.uom : '') + ' nets to 0' + (r[0].reason_code ? ' · ' + r[0].reason_code : '') };
+  }
+  if (m.tran === 'receipt') return { ok:r.every(x => x.qty_delta > 0 && x.reason_code), text:'+' + nq(r[0].qty_delta) + ' ' + r[0].uom + ' · ' + (r[0].reason_code || 'no reason code') };
+  if (m.tran === 'ship') return { ok:r.every(x => x.qty_delta < 0 && x.reason_code), text:nq(r[0].qty_delta) + ' ' + r[0].uom + ' · ' + (r[0].reason_code || 'no reason code') };
+  if (m.tran === 'kit'){
+    const c = r.filter(x => x.qty_delta < 0), p = r.filter(x => x.qty_delta > 0);
+    return { ok:c.length > 0 && p.length > 0, text:c.map(x => nq(-x.qty_delta) + ' ' + x.uom + ' ' + x.item_number).join(' + ') + ' consumed → ' + p.map(x => nq(x.qty_delta) + ' ' + x.uom + ' ' + x.item_number).join(', ') };
+  }
+  return { ok:true, text:'' };
+}
+function wmsSlot(s){ return s ? '<span class="ws">' + esc(s) + '</span>' : '<span class="ws none">outside</span>'; }
+
+/* The WMS lives in its own column to the right of the chart and exists only
+   while a site is open; with no site open the chart takes the full width and
+   the network notes sit at the bottom of the page. */
+function wmsSide(on){
+  const card = $('#wmsCard'), grid = document.querySelector('.grid');
+  if (!card || !grid) return;
+  const was = !card.hidden;
+  card.hidden = !on; grid.classList.toggle('wmsopen', on);
+  if (was !== on) requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); capPanelToChart(); });
+}
+function wmsOpen(site, modelled){
+  const box = $('#wms');
+  if (!box) return;
+  box.hidden = false;
+  wmsSide(true);
+  WMS.id = site.id; WMS.sig = '';
+  $('#wmsTitle').textContent = site.name || site.id;
+  if (!modelled){
+    WMS.moves = null;
+    $('#wmsSub').textContent = 'no warehouse run for this site';
+    $('#wmsBody').innerHTML = '<p class="dim">' + esc(site.id) + ' is a landing, not a warehouse: it has no slot master and no timeline, so there is no WMS to show. ' +
+      'Each warehouse below runs its own procedure chain, inside one transaction that was rolled back.</p><p>' +
+      WAREHOUSES.map(id => '<button type="button" class="wmsgo" data-site="' + id + '">Open ' + esc(SHORT((S.net.byId[id] || {}).name || id)) + '</button>').join(' ') + '</p>';
+    $('#wmsBody').querySelectorAll('.wmsgo').forEach(b => b.addEventListener('click', () => openSite(b.dataset.site)));
+    return;
+  }
+  WMS.moves = wmsBuild(D.tl);
+  $('#wmsSub').textContent = 'WMS procedures, replayed on the site clock · rolled back';
+  wmsRender(timelineT(), true);
+}
+function wmsClose(){
+  const box = $('#wms');
+  if (!box) return;
+  box.hidden = true;
+  wmsSide(false);
+  WMS.id = null; WMS.moves = null;
+}
+function wmsRender(t, force){
+  if (!WMS.moves || !D.tl) return;
+  const sig = Math.floor(t);
+  if (!force && sig === WMS.sig) return;
+  WMS.sig = sig;
+  const tl = D.tl, chain = tl.procedure_chain || [], moves = WMS.moves;
+  const phase = m => m.t0 == null ? 'notime' : t < m.t0 ? 'wait' : t < m.t1 ? 'run' : 'done';
+  let h = '<div class="wmsclock"><b class="mono">' + wmsClock(t) + '</b> <span class="dim">of ' + wmsClock(tl.run.drain_s) + ' on the site clock</span></div><ol class="wmsproc">';
+  let allDone = true;
+  const byIdx = moves.some(m => m.ci >= 0);
+  for (let ci = 0; ci < chain.length; ci++){
+    const c = chain[ci];
+    const ms = moves.filter(m => byIdx ? m.ci === ci : m.proc === c.procedure);
+    let st;
+    if (c.procedure === 'release') st = 'done';          /* a precondition: the run starts at the release */
+    else if (c.procedure === 'origin' || c.procedure === 'hold') st = allDone ? 'done' : 'wait';
+    else {
+      const ph = ms.map(phase);
+      st = ph.some(p => p === 'run') ? 'run' : ph.length && ph.every(p => p === 'done') ? 'done' : ph.some(p => p === 'done') ? 'run' : ph.every(p => p === 'notime') ? 'notime' : 'wait';
+      if (st !== 'done') allDone = false;
+    }
+    h += '<li class="wp ' + st + '"><div class="wph"><span class="wi" aria-hidden="true">' + (WMS_ICON[c.procedure] || '•') + '</span>' +
+      '<b>' + esc(c.label || c.procedure) + '</b>' + (c.label && c.label.toLowerCase() !== c.procedure ? ' <span class="dim mono">' + esc(c.procedure) + (c.cell ? ' · ' + esc(c.cell) : '') + '</span>' : '') + '<span class="wst">' + (st === 'done' ? '✓ verified' : st === 'run' ? 'running' : st === 'notime' ? 'no time in file' : 'waiting') + '</span></div>';
+    if (c.check && c.procedure !== 'origin') h += '<div class="wchk"><span class="dim">verifies:</span> ' + esc(c.check) + '</div>';
+    if (c.procedure === 'release' || c.procedure === 'hold') h += '<div class="wo">' + esc(c.detail) + '</div>';
+    if (c.procedure === 'origin'){
+      h += '<div class="wo">' + (st === 'done' ? esc(c.detail) : 'runs once the components are at zero') + '</div>';
+    }
+    for (const m of ms){
+      const ph = phase(m), r0 = m.rows[0];
+      const f = ph === 'run' ? (t - m.t0) / Math.max(1e-6, m.t1 - m.t0) : ph === 'done' ? 1 : 0;
+      const items = [...new Set(m.rows.map(x => x.item_number))].join(' + ');
+      const chk = wmsCheck(m);
+      h += '<div class="wm ' + ph + '">' +
+        '<div class="wml"><span class="wit">' + esc(items) + '</span><span class="dim">' + (m.wq != null ? 'wq ' + m.wq : 'mv ' + r0.movement_id) + '</span></div>' +
+        '<div class="wtrack">' + wmsSlot(m.from) + '<span class="wline"><i style="left:' + (f * 100).toFixed(1) + '%"></i></span>' + wmsSlot(m.to) + '</div>' +
+        '<div class="wck">' + (ph === 'done' ? (chk.ok ? '<b class="ok">✓</b> ' : '<b class="bad">✗</b> ') + esc(chk.text)
+          : ph === 'run' ? 'moving · ' + Math.round(f * 100) + '% · posts at ' + wmsClock(m.t1)
+          : ph === 'notime' ? 'the file gives no time for this move' : 'due ' + wmsClock(m.t0)) + '</div></div>';
+    }
+    h += '</li>';
+  }
+  h += '</ol>';
+  /* the books at t: posted rows only */
+  const book = new Map();
+  for (const m of moves){
+    if (phase(m) !== 'done') continue;
+    for (const r of m.rows){
+      const slot = r.qty_delta < 0 ? (r.from_slot || r.to_slot) : r.to_slot;
+      if (!slot) continue;
+      const k = slot + '|' + r.item_number + '|' + r.uom;
+      book.set(k, (book.get(k) || 0) + r.qty_delta);
+    }
+  }
+  const rows = [...book.entries()].filter(([, v]) => Math.abs(v) > 1e-9);
+  h += '<h4>On hand at this instant, from posted rows</h4>' + (rows.length
+    ? '<table class="wbook"><tbody>' + rows.map(([k, v]) => { const [s, it, u] = k.split('|'); return '<tr><td class="mono">' + esc(s) + '</td><td>' + esc(it) + '</td><td class="num">' + nq(v) + ' ' + esc(u) + '</td></tr>'; }).join('') + '</tbody></table>'
+    : '<p class="dim">Nothing posted yet.</p>');
+  const o = (tl.stats && tl.stats.oracles) || {};
+  h += '<h4>Oracles, run on the staged state before the rollback</h4><ul class="wor">' + Object.keys(WMS_ORACLE).map(k => {
+    const v = o[k], ok = v === 0;
+    return '<li class="' + (v == null ? 'na' : ok ? 'ok' : 'bad') + '"><b>' + (v == null ? '?' : ok ? '✓' : '✗') + ' ' + WMS_ORACLE[k][0] + '</b> ' + esc(WMS_ORACLE[k][1]) +
+      ' <span class="dim">' + (v == null ? 'not in the file' : v + ' violation' + (v === 1 ? '' : 's')) + '</span></li>';
+  }).join('') + '</ul>' +
+  '<p class="wmore"><button type="button" id="wmsPlan">Floor plan and lot follow ↓</button></p>';
+  $('#wmsBody').innerHTML = h;
+  $('#wmsPlan').addEventListener('click', () => $('#drill').scrollIntoView({ behavior:'smooth', block:'start' }));
+}
 function closeSite(){
+  wmsClose();
   D.open = false; D.id = null; D.tl = null;
   $('#drill').hidden = true;
   try { if (location.hash.indexOf('#site=') === 0) history.replaceState(null, '', ' '); } catch(e){}
@@ -1679,6 +2147,7 @@ function planGeometry(tl){
   const pitchY = minGap(rack.map(s => s.y));
   const dock = slots.filter(s => s.zone === 'DOCK');
   const stage = slots.filter(s => s.zone === 'STAGE');
+  const factory = slots.filter(s => s.zone === 'FACTORY');
 
   const nodes = tl.geometry.nodes.map(n => ({ id:n[0], kind:n[1], floor:n[2], x:n[3], y:n[4], z:n[5] }));
   const b = tl.geometry.bbox_m;
@@ -1696,7 +2165,7 @@ function planGeometry(tl){
   for (const c of cells.values()) for (const id of c.slots) byId.get(id).cell = c;
 
   return {
-    slots:slots, byId:byId, nodes:nodes, cells:[...cells.values()], dock:dock, stage:stage,
+    slots:slots, byId:byId, nodes:nodes, cells:[...cells.values()], dock:dock, stage:stage, factory:factory,
     pitchX:pitchX, pitchY:pitchY,
     dockPitch: dock.length > 1 ? minGap(dock.map(s => s.y)) : pitchY * 2,
     lanePitch: stage.length > 1 ? minGap(stage.map(s => s.y)) : pitchY * 2,
@@ -1888,6 +2357,24 @@ function drawPlanStatic(){
         width:(g.stageStep * 0.88).toFixed(3), height:(g.lanePitch * 0.6).toFixed(3), rx:'0.12',
         fill:'var(--m-charter)', opacity:'0.16' }));
     }
+    /* the factory hall beside the warehouse: one 4 m cell per process, named
+       by the step the chain runs there */
+    if (g.factory.length){
+      const xs = g.factory.map(c => Pxy(c.x, c.y));
+      const x0 = Math.min(...xs.map(p => p[0])) - 3, x1 = Math.max(...xs.map(p => p[0])) + 3;
+      const y0 = Math.min(...xs.map(p => p[1])) - 3, y1 = Math.max(...xs.map(p => p[1])) + 3;
+      PG.zone.appendChild(el('rect', { x:x0.toFixed(3), y:y0.toFixed(3), width:(x1 - x0).toFixed(3), height:(y1 - y0).toFixed(3),
+        rx:'0.6', fill:'var(--warn-bg)', stroke:'var(--warn)', 'stroke-width':'0.12', 'stroke-dasharray':'0.6 0.4', opacity:'0.8' }));
+      const kits = (tl.follow && tl.follow.kits) || [];
+      for (const c of g.factory){
+        const p = Pxy(c.x, c.y), k = kits.find(q => q.slot === c.id);
+        PG.zone.appendChild(el('rect', { x:(p[0] - 2).toFixed(3), y:(p[1] - 2).toFixed(3), width:'4', height:'4', rx:'0.5',
+          fill:'var(--warn)', opacity:'0.18' }));
+        const t = el('text', { x:(p[0] + 2.6).toFixed(3), y:(p[1] + 0.35).toFixed(3), 'font-size':'1.0', fill:'var(--warn)' });
+        t.textContent = c.id.replace(/^FAC-/, '') + (k ? ' · ' + k.procedure : '');
+        PG.text.appendChild(t);
+      }
+    }
   }
 
   /* lift cars: a lift has no plan length, so it is drawn as the car it is */
@@ -1990,6 +2477,7 @@ function followSteps(tl, lot){
   const byWq = new Map(trips.map(t => [t.wq_id, t]));
   const chain = tl.procedure_chain || [];
   const chainFor = name => chain.find(c => c.procedure === name) || null;
+  const chainOf = (m, name) => { const i = chainIndexOf(tl, m); return i >= 0 ? chain[i] : chainFor(name); };
   const steps = [];
   let cur = lot, kitted = false;
 
@@ -2019,16 +2507,17 @@ function followSteps(tl, lot){
                       wait:Math.max(0, P[i][1] - prevExit), service:P[i][2] - P[i][1] };
         }
       }
-      st.chain = chainFor(kitted ? 'ship' : m.tran);
+      st.chain = chainOf(m, kitted ? 'ship' : m.tran);
     } else if (m.tran === 'kit'){
-      if (F && F.kit){ st.t0 = F.kit.start_s; st.t1 = F.kit.end_s; }
-      st.chain = chainFor('kit');
+      st.kit = kitOf(tl, m) || (F && F.kit) || null;
+      if (st.kit){ st.t0 = st.kit.start_s; st.t1 = st.kit.end_s; }
+      st.chain = chainOf(m, 'kit');
       const prod = m.rows.find(r => r.tran_type === 'kit_produce');
       if (prod && prod.lot_code !== cur) cur = prod.lot_code;
       kitted = true;
     } else if (m.tran === 'ship'){
       if (F && F.ship){ st.t0 = st.t1 = F.ship.at_s; }
-      st.chain = chainFor('ship');
+      st.chain = chainOf(m, 'ship');
     } else {
       st.chain = null;
     }
@@ -2040,7 +2529,7 @@ function followSteps(tl, lot){
     steps.push({ move:null, proc:'origin', trip:null, t0:last ? last.t0 : null, t1:last ? last.t1 : null,
                  notime:(F && F.origin_note) || 'a query, not an event: it has no time', chain:org });
   }
-  steps.forEach((s, i) => { s.n = i + 1; });
+  steps.forEach((s, i) => { s.n = i + 1; if (s.chain && s.chain.step == null) s.chain.step = chain.indexOf(s.chain) + 1; });
   return steps;
 }
 
@@ -2088,12 +2577,13 @@ function followState(st, t){
         ' pallets/door-h, from params)</span>' };
   }
   if (st.proc === 'kit'){
-    const k = F.kit;
+    const k = st.kit || F.kit;
+    const cellNote = /^FAC-/.test(k.slot) ? 'A factory cell beside the warehouse (zone FACTORY).' : 'The slot master has no kitting location; this is the STAGE slot the chain kitted into.';
     return { pos:at(k.slot), text:(k.seconds == null
         ? '<span class="miss">Kit duration missing</span>: ' + esc(k.note)
-        : 'Kitting: <b>' + secs(Math.min(Math.max(t - k.start_s, 0), k.seconds)) + '</b> of ' + secs(k.seconds) +
+        : esc(k.label || 'Kitting') + ': <b>' + secs(Math.min(Math.max(t - k.start_s, 0), k.seconds)) + '</b> of ' + secs(k.seconds) +
           ' <span class="dim">(' + esc(k.note) + ')</span>') +
-      '. <span class="dim">The slot master has no kitting location; this is the STAGE slot the chain kitted into.</span>' };
+      '. <span class="dim">' + cellNote + '</span>' };
   }
   if (st.proc === 'ship'){
     return { pos:at(m.from), text:'Shipped from <b>' + esc(m.from) + '</b> at t+' + fmtT(st.t0) +
@@ -2250,7 +2740,7 @@ function renderFollowList(idx, t){
     const wq = st.move && st.move.wq != null ? '<br><code>wrk.work_q</code> ' + st.move.wq +
       (st.trip ? ' &middot; travel-model trip seq ' + st.trip.seq : '') : '';
     const ch = st.chain ? '<br><b>procedure_chain step ' + st.chain.step + '</b> &mdash; ' + esc(st.chain.detail) : '';
-    const label = st.proc === 'pick' && st.afterKit ? 'pick to the shipping lane' : PROC_LABEL[st.proc] || st.proc;
+    const label = st.proc === 'kit' && st.kit && st.kit.label ? st.kit.label : st.proc === 'putaway' && st.chain && st.chain.procedure === 'move' ? 'move to the cell' : st.proc === 'pick' && st.afterKit ? 'pick to the shipping lane' : PROC_LABEL[st.proc] || st.proc;
     return '<li class="' + cls + '" data-fstep="' + i + '"><span class="n">' + st.n + '</span><div>' +
       '<span class="p p-' + (PROC_LABEL[st.proc] || '') + '">' + esc(label) + '</span><span class="w">' + when + '</span>' +
       '<div class="m mono">' + esc(stepTitle(st)) + '</div>' + lift +
@@ -2304,7 +2794,7 @@ function renderCaption(st, idx, state){
   let h;
   if (!st) h = '<div class="h"><span class="num">&middot;</span><span class="proc">before step 1</span></div>';
   else {
-    const label = st.proc === 'pick' && st.afterKit ? 'pick to lane' : PROC_LABEL[st.proc];
+    const label = st.proc === 'kit' && st.kit && st.kit.label ? st.kit.label : st.proc === 'putaway' && st.chain && st.chain.procedure === 'move' ? 'move to cell' : st.proc === 'pick' && st.afterKit ? 'pick to lane' : PROC_LABEL[st.proc];
     const lot = st.move ? st.move.rows.find(r => r.qty_delta > 0) || st.move.rows[0] : null;
     h = '<div class="h"><span class="num">' + st.n + '</span><span class="proc">' + esc(label) + '</span>' +
       (lot ? '<span class="mv">' + esc(lot.item_number) + ' ' + nq(Math.abs(lot.qty_delta)) + ' ' + esc(lot.uom) + '</span>' : '') +
@@ -2484,6 +2974,7 @@ function drillTick(force){
   if (!D.open || !D.tl || !D.g) return;
   const tl = D.tl, g = D.g, t = timelineT();
   if (!force && Math.abs(t - D.lastT) < 0.05) return;
+  wmsRender(t, force);
 
   /* the followed lot first: it may move the plan to another floor */
   const fIdx = D.fLot ? followIndex(t) : -1;
@@ -2714,6 +3205,1516 @@ function buildEvents(tl){
   return ev;
 }
 
+/* =====================================================================
+   THE WEATHER LAYER
+
+   Circular weather cells placed on the chart, drifting and growing on the
+   network clock. Two different things are on screen and they are kept
+   apart, as the site drill-down keeps its two feeds apart:
+
+     * the HIGHLIGHTS on the chart and the "right now" list are a live
+       preview, computed in this page from params/weather-rules.json with the
+       same combination rule the simulation uses (worst value per variable,
+       lowest factor per activity, never a sum);
+     * the IMPACT PANEL prints only what the simulation wrote, from
+           dotnet run --project sim/Archipelago.Sim -- weather --scenario <file>
+       into out/weather/<id>.json. When the cells on the chart stop matching
+       the run (checked by a fingerprint both sides compute identically) the
+       panel says so instead of quietly showing numbers for other weather.
+
+   Weather is scenario input. Nothing here or in the simulation writes it to
+   the ledger, and no sailing is invented: the timetable the simulation acts
+   on is derived from net.leg.sailings_per_day and labelled ASSUMPTION.
+   ===================================================================== */
+const WX = {
+  rules:null, ops:null, cells:[], seed:20261223, freezing:2500, title:'', note:'', presetId:null,
+  index:[], result:null, resultMatches:false, armed:null, editing:false, sel:null, drag:null,
+  key:'', version:0, lastHi:0, targets:null, hi:[]
+};
+const WX_TYPES = ['fog', 'wind', 'rain', 'thunderstorm'];
+const WX_FB = { fog:'#8d9ca7', wind:'#c9a800', rain:'#3aa865', thunderstorm:'#e0407e' };
+const WX_T0 = 360, WX_SPAN = 3960;                 /* page clock 0 = D0 06:00; horizon 4320 min */
+const WX_ACT_SHORT = { state_ferry:'ferry', county_ferry:'county ferry', charter_boat:'charter', mining:'mining',
+  drilling:'drilling', farming:'farming', dock_yard:'yard', drayage:'drayage', indoor:'indoor', climber_departure:'climber' };
+
+const wxMin = () => WX_T0 + S.simMs / 60000;
+function wxClock(m){
+  if (m == null || !isFinite(m)) return '—';
+  const d = Math.floor(m / 1440), tod = m - d * 1440, p = n => String(n).padStart(2, '0');
+  return 'D' + d + ' ' + p(Math.floor(tod / 60)) + ':' + p(Math.floor(tod % 60));
+}
+function wxDur(m){
+  if (m == null || !isFinite(m)) return '—';
+  const neg = m < 0; m = Math.abs(m);
+  let h = Math.floor(m / 60), mm = Math.round(m - h * 60);
+  if (mm === 60){ h++; mm = 0; }
+  return (neg ? '−' : '') + (h ? h + ' h ' + String(mm).padStart(2, '0') + ' min' : mm + ' min');
+}
+function wxStyle(type, opts){
+  const c = 'var(--arch-wx-' + type + ', ' + (WX_FB[type] || WX_FB.fog) + ')';
+  const fb = { stroke:c, fill:c, fillOpacity:(opts && opts.active === false) ? 0 : (type === 'fog' ? .26 : .18),
+               width:(opts && opts.selected) ? 2.6 : 1.8, dash:(opts && opts.active === false) ? '2 4' : '6 4', reach:'1.5 4' };
+  const r = STYLE.weatherStyle ? safe(() => STYLE.weatherStyle(type, opts || {})) : null;
+  return Object.assign(fb, r || {});
+}
+const wxColour = id => { const c = WX.cells.find(x => x.id === id); return wxStyle(c ? c.type : 'fog').stroke; };
+
+/* ---- geometry: the same formulas as Weather.cs ---- */
+function wxOffset(lat, lon, brg, km){
+  const b = brg * Math.PI / 180;
+  return [lat + km * Math.cos(b) / 111.32, lon + km * Math.sin(b) / (111.32 * Math.cos(lat * Math.PI / 180))];
+}
+/* A cell with `bursts` comes and goes: its window is cut into alternating
+   on/off spells whose lengths are drawn from on_min / off_min. Draw k is
+   FNV-1a of "seed|id|burst|k", finalised by fmix32, over 2^32, the same string and hash as
+   WeatherCell.Partition in the sim, so both sides cut the same spells. */
+function wxFnv(str){
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h;
+}
+/* MurmurHash3 fmix32, as WeatherCell.Mix */
+function wxMix(h){
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16;
+  return h >>> 0;
+}
+const WX_SPELLS = new Map();
+function wxSpells(c){
+  const b = c.bursts;
+  if (!b || !b.on_min || !b.off_min) return null;
+  const key = WX.seed + '|' + c.id + '|' + c.start_min + '|' + c.end_min + '|' + b.on_min.join(',') + '|' + b.off_min.join(',');
+  let sp = WX_SPELLS.get(key);
+  if (sp) return sp;
+  sp = []; let t = +c.start_min, on = true, k = 0;
+  while (t < c.end_min && k < 10000){
+    const u = wxMix(wxFnv(String(WX.seed) + '|' + c.id + '|burst|' + k)) / 4294967296;
+    const lo = on ? +b.on_min[0] : +b.off_min[0], hi = on ? +b.on_min[1] : +b.off_min[1];
+    const dur = Math.max(5, Math.round(lo + (hi - lo) * u));
+    if (on) sp.push([t, Math.min(+c.end_min, t + dur)]);
+    t += dur; on = !on; k++;
+  }
+  WX_SPELLS.set(key, sp);
+  return sp;
+}
+const wxInWindow = (c, m) => m >= c.start_min && m < c.end_min;
+function wxActive(c, m){
+  if (!wxInWindow(c, m)) return false;
+  const sp = wxSpells(c);
+  return !sp || sp.some(x => m >= x[0] && m < x[1]);
+}
+/* the next spell to start after m, for the "lull" label */
+function wxNextSpell(c, m){
+  const sp = wxSpells(c);
+  const n = sp && sp.find(x => x[0] > m);
+  return n ? n[0] : null;
+}
+function wxCentre(c, m){
+  const hrs = Math.max(0, Math.min(m, c.end_min) - c.start_min) / 60;
+  return wxOffset(+c.lat, +c.lon, +c.drift_bearing_deg || 0, (+c.drift_kmh || 0) * hrs);
+}
+function wxRadius(c, m){
+  if (c.radius_end_km == null || c.end_min <= c.start_min) return +c.radius_km;
+  const u = Math.min(1, Math.max(0, (m - c.start_min) / (c.end_min - c.start_min)));
+  return +c.radius_km + (+c.radius_end_km - +c.radius_km) * u;
+}
+function unproject(x, y){
+  const lon = (x + OX) / WORLD * 360 - 180;
+  const lat = 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * (y + OY) / WORLD));
+  return [lat, lon];
+}
+const kmPx = km => km * 1000 / MPP;
+function svgPt(ev){
+  /* getScreenCTM is 2D and lies once the plane is tilted, so a pointer is
+     unprojected through the view's own matrix onto the plane z = 0 */
+  if (VIEW.on) return viewUnproject(ev.clientX, ev.clientY);
+  const sv = $('#ov'), p = sv.createSVGPoint();
+  p.x = ev.clientX; p.y = ev.clientY;
+  const q = p.matrixTransform(sv.getScreenCTM().inverse());
+  return [q.x, q.y];
+}
+
+/* =====================================================================
+   THE CHART AS A PLANE
+   The basemap and the overlay sit in one element, #plane, and the view is a
+   single CSS 3D transform of it: perspective, pan, zoom, tilt about the
+   horizontal axis, heading about the vertical. Drag orbits (horizontal turns
+   the heading, vertical tilts), shift-drag or right-drag pans, the wheel
+   zooms. Nothing is reprojected: the chart is still Web Mercator, viewed at
+   an angle, so distances on it are only true when it is Flat.
+   ===================================================================== */
+const VIEW = { yaw:0, tilt:0, zoom:1, px:0, py:0, on:false, M:null, drag:null, moved:false };
+function viewApply(){
+  const st = $('#stage'), pl = $('#plane');
+  const w = st.clientWidth || VW, h = st.clientHeight || VH;
+  VIEW.on = !!(VIEW.yaw || VIEW.tilt || VIEW.zoom !== 1 || VIEW.px || VIEW.py);
+  const ox = w / 2, oy = h / 2, P = viewP(w, h);
+  /* Bring the horizon into the frame as the chart tilts: lower the whole view
+     by up to 28% of the stage, never more than it takes to put the horizon a
+     tenth of the way down. The horizon of the plane sits at oy - P cot(tilt). */
+  const tr = VIEW.tilt * Math.PI / 180;
+  const H0 = tr > 0.01 ? oy - P / Math.tan(tr) : -1e9;
+  const D = tr > 0.01 ? Math.max(0, Math.min(0.14 * h, 0.1 * h - H0)) : 0;
+  const H = H0 + D;
+  const str = 'translate(' + ox + 'px,' + (oy + D).toFixed(1) + 'px) perspective(' + P.toFixed(1) + 'px) translate(' +
+    VIEW.px.toFixed(1) + 'px,' + VIEW.py.toFixed(1) + 'px) scale(' + VIEW.zoom.toFixed(4) + ') rotateX(' +
+    VIEW.tilt.toFixed(2) + 'deg) rotateZ(' + VIEW.yaw.toFixed(2) + 'deg) translate(' + (-ox) + 'px,' + (-oy) + 'px)';
+  pl.style.transform = VIEW.on ? str : '';
+  try { VIEW.M = VIEW.on ? new DOMMatrix(str) : null; } catch(e){ VIEW.M = null; }
+  st.classList.toggle('tilted', VIEW.tilt > 0.5);
+  st.classList.toggle('viewing', VIEW.on);
+  const sky = $('#sky');
+  if (sky && VIEW.on){
+    const pc = v => (Math.max(0, Math.min(h, v)) / h * 100).toFixed(2) + '%';
+    sky.style.background = H > 2
+      ? 'linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-low) ' + pc(H - 1) + ', var(--sea-haze) ' + pc(H) + ', var(--sea-near) 100%)'
+      : 'linear-gradient(to bottom, var(--sea-haze) 0%, var(--sea-near) 100%)';
+  }
+  viewLabels();
+  elevDraw();
+  const hd = ((Math.round(VIEW.yaw) % 360) + 360) % 360;
+  $('#vLbl').textContent = VIEW.on ? 'heading ' + hd + '° · tilt ' + Math.round(VIEW.tilt) + '° · ' + VIEW.zoom.toFixed(1) + '×' : '';
+}
+/* screen -> viewBox units, by solving the 2x2 system the homography gives
+   for a point (x, y, 0) of the plane */
+function viewUnproject(cx, cy){
+  const st = $('#stage'), r = st.getBoundingClientRect(), m = VIEW.M;
+  const w = st.clientWidth || VW;
+  if (!m) return [(cx - r.left) * VW / w, (cy - r.top) * VW / w];
+  const sx = cx - r.left, sy = cy - r.top;
+  const a = m.m11 - sx * m.m14, b = m.m21 - sx * m.m24, c = sx * m.m44 - m.m41;
+  const d = m.m12 - sy * m.m14, e = m.m22 - sy * m.m24, f = sy * m.m44 - m.m42;
+  const det = a * e - b * d;
+  if (Math.abs(det) < 1e-12) return [NaN, NaN];
+  const x = (c * e - b * f) / det, y = (a * f - c * d) / det;
+  return [x * VW / w, y * VW / w];
+}
+const viewP = (w, h) => Math.max(w, h) * 0.9;
+/* The nearest corner of the chart must stay well in front of the eye: past
+   the perspective distance it projects behind the camera and the browser
+   draws nothing, or garbage. Any heading can point a corner at the viewer. */
+function viewMaxZoom(){
+  const st = $('#stage'), w = st.clientWidth || VW, h = st.clientHeight || VH;
+  const s = Math.sin(VIEW.tilt * Math.PI / 180);
+  return s < 0.02 ? 5 : Math.max(0.5, Math.min(5, 0.8 * viewP(w, h) / (s * Math.hypot(w, h) / 2)));
+}
+function viewSet(o){
+  Object.assign(VIEW, o);
+  VIEW.tilt = Math.max(0, Math.min(72, VIEW.tilt));
+  VIEW.zoom = Math.max(0.5, Math.min(viewMaxZoom(), VIEW.zoom));
+  viewApply();
+}
+/* Every name on the chart, re-projected through the view and drawn upright and
+   unforeshortened in a flat overlay, so it reads at any heading and tilt. The
+   originals stay in the plane, hidden, as the source of truth. Text sitting on
+   its own backing box (the selected vessel's tag) stays in the plane with it. */
+function viewLabels(){
+  const ov = $('#ovLbl');
+  if (!ov) return;
+  if (!VIEW.on || !VIEW.M){ if (ov.firstChild) clear(ov); return; }
+  const st = $('#stage'), w = st.clientWidth || VW, h = st.clientHeight || VH, u = VW / w;
+  const src = $('#ov'), frag = document.createDocumentFragment(), cand = [];
+  for (const t of src.querySelectorAll('text')){
+    if (t.closest('#gDeco') || !t.textContent) continue;
+    if (t.parentNode && t.parentNode.querySelector(':scope > rect')){ t.style.visibility = 'visible'; continue; }
+    let hidden = false, op = 1;
+    for (let n = t; n && n !== src; n = n.parentNode){
+      if (n.style && n.style.display === 'none'){ hidden = true; break; }
+      const o = n.getAttribute && n.getAttribute('opacity');
+      if (o != null && o !== '') op *= +o;
+    }
+    if (hidden || op < 0.02) continue;
+    const M = t.getCTM();
+    if (!M) continue;
+    const x = parseFloat(t.getAttribute('x')) || 0, y = parseFloat(t.getAttribute('y')) || 0;
+    const q = new DOMPoint(M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f, 0, 1).matrixTransform(VIEW.M);
+    if (!(q.w > 0.05)) continue;
+    const sx = q.x / q.w, sy = q.y / q.w;
+    if (sx < -80 || sy < -30 || sx > w + 80 || sy > h + 30) continue;
+    const cs = getComputedStyle(t), c = t.cloneNode(true);
+    ['x', 'y', 'transform', 'class', 'style'].forEach(a => c.removeAttribute(a));
+    c.setAttribute('x', '0'); c.setAttribute('y', '0');
+    c.style.cssText = 'font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';font-family:' + cs.fontFamily +
+      ';fill:' + cs.fill + ';stroke:' + cs.stroke + ';stroke-width:' + cs.strokeWidth + ';text-anchor:' + cs.textAnchor +
+      ';letter-spacing:' + cs.letterSpacing + ';paint-order:stroke fill;stroke-linejoin:round';
+    const sc = Math.hypot(M.a, M.b) * u;
+    const g = el('g', { transform:'translate(' + (sx * u).toFixed(2) + ' ' + (sy * u).toFixed(2) + ') scale(' + sc.toFixed(4) + ')',
+      opacity: op < 1 ? op.toFixed(3) : null });
+    g.appendChild(c);
+    /* its box, roughly, for the collision pass */
+    const fs = parseFloat(cs.fontSize) || 10, bw = t.textContent.length * fs * 0.56 * sc, bh = fs * 1.15 * sc;
+    const x0 = sx * u - (cs.textAnchor === 'end' ? bw : cs.textAnchor === 'middle' ? bw / 2 : 0);
+    const prio = t.closest('#gLabels') ? 3 : t.closest('#gRes') ? 2 : 1;
+    cand.push({ g:g, prio:prio, y:sy, b:[x0, sy * u - bh * 0.8, x0 + bw, sy * u + bh * 0.2] });
+  }
+  /* turned, the names crowd: place place-names first, then cargo, then
+     weather tags, nearest first, and drop any that would overprint one
+     already placed. Every dropped one is still in the plane, and in the panels. */
+  cand.sort((a, b) => b.prio - a.prio || b.y - a.y);
+  const placed = [];
+  for (const c of cand){
+    const b = c.b;
+    if (placed.some(p => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1])) continue;
+    placed.push(b); frag.appendChild(c.g);
+  }
+  clear(ov); ov.appendChild(frag);
+}
+/* =====================================================================
+   The elevator, stood up off the plane. A checkbox in the view controls
+   draws the tether rising perpendicular to the chart from the elevator base
+   (FID-01) as a parabola: its horizontal reach grows with the square of its
+   height, leaning south, toward the equator, because a tether anchored at
+   48.5° N cannot hang straight up (see "Three legs, because Anacortes is not
+   on the equator" below). It is a SCHEMATIC: the height is a fraction of the
+   chart, not 35,786 km, and the climb is compressed into three hours of the
+   page's clock so it can be watched. The departures and the cargo are the
+   simulation's: the climber leaves at each slot of out/weather/*.json
+   (weather or plan side, as the resource strip uses), and carries the item
+   when the item was staged for that slot.
+   ===================================================================== */
+const ELEV = { on:false, climbMin:180 };
+function elevPoint(x, y, z){
+  const st = $('#stage'), w = st.clientWidth || VW, s = w / VW, u = VW / w;
+  if (!VIEW.M) return [x, y];
+  const q = new DOMPoint(x * s, y * s, z * s, 1).matrixTransform(VIEW.M);
+  if (!(q.w > 0.05)) return null;
+  return [q.x / q.w * u, q.y / q.w * u];
+}
+function elevDraw(){
+  const ov = $('#ovElev');
+  if (!ov) return;
+  clear(ov);
+  if (!ELEV.on || !S.net) return;
+  const base = resSiteXY('FID-01');
+  if (!base) return;
+  const k = S.K, flat = !VIEW.M || VIEW.tilt < 3;
+  const col = 'var(--arch-elevator,#8b5cf6)';
+  const H = 0.5 * VH, LEAN = 0.12 * VH, N = 48;
+  const curve = [], foot = [];
+  for (let i = 0; i <= N; i++){
+    const t = i / N, x = base[0], y = base[1] + LEAN * t * t;
+    const a = elevPoint(x, y, H * t), b = elevPoint(x, y, 0);
+    if (!a || !b) return;
+    curve.push(a); foot.push(b);
+  }
+  const g = el('g', {});
+  const b0 = elevPoint(base[0], base[1], 0);
+  if (flat){
+    /* seen from straight above, a perpendicular curve is a point: say so */
+    g.appendChild(el('circle', { cx:b0[0], cy:b0[1], r:13 * k, fill:'none', stroke:col, 'stroke-width':2.2 * k, 'stroke-dasharray':(3 * k) + ' ' + (2.5 * k) }));
+    const t = el('text', { x:b0[0] + 16 * k, y:b0[1] - 12 * k, 'font-size':(9.5 * k).toFixed(2), fill:col, stroke:'var(--halo)', 'stroke-width':3 * k, 'stroke-linejoin':'round', 'paint-order':'stroke fill', 'font-weight':600 });
+    t.textContent = 'elevator rises here · tilt to see it';
+    g.appendChild(t); ov.appendChild(g); return;
+  }
+  /* the curtain between the tether and its footprint reads as "standing up" */
+  g.appendChild(el('path', { d:dPath(curve.concat(foot.slice().reverse())) + 'Z', fill:col, 'fill-opacity':.1, stroke:'none' }));
+  g.appendChild(el('path', { d:dPath(foot), fill:'none', stroke:col, 'stroke-width':1.2 * k, 'stroke-dasharray':(4 * k) + ' ' + (3 * k), opacity:.7 }));
+  /* height rungs, a quarter of the drawn height apart */
+  for (const t of [0.25, 0.5, 0.75]){
+    const i = Math.round(t * N);
+    g.appendChild(el('path', { d:dPath([curve[i], foot[i]]), stroke:col, 'stroke-width':.9 * k, opacity:.35, fill:'none' }));
+  }
+  g.appendChild(el('path', { d:dPath(curve), fill:'none', stroke:'var(--halo)', 'stroke-width':6 * k, 'stroke-linecap':'round', opacity:.8 }));
+  g.appendChild(el('path', { d:dPath(curve), fill:'none', stroke:col, 'stroke-width':3 * k, 'stroke-linecap':'round' }));
+  /* the counterweight end, and what the top stands for */
+  const top = curve[N];
+  g.appendChild(el('circle', { cx:top[0], cy:top[1], r:5 * k, fill:col, stroke:'var(--halo)', 'stroke-width':1.4 * k }));
+  const lab = (x, y, s, size, weight, anchor) => {
+    const t = el('text', { x:x, y:y, 'font-size':(size * k).toFixed(2), fill:'var(--ink)', stroke:'var(--halo)', 'stroke-width':3 * k,
+      'stroke-linejoin':'round', 'paint-order':'stroke fill', 'font-weight':weight || 500, 'text-anchor':anchor || 'start' });
+    t.textContent = s; g.appendChild(t); return t;
+  };
+  lab(top[0] + 9 * k, top[1] - 4 * k, 'GEO · 35,786 km', 10.5, 700);
+  lab(top[0] + 9 * k, top[1] + 9 * k, 'not to scale: drawn at half the chart', 8.5, 500);
+  g.appendChild(el('circle', { cx:b0[0], cy:b0[1], r:7 * k, fill:'var(--surface)', stroke:col, 'stroke-width':2.4 * k }));
+  /* the climber: the latest departure within the compressed climb window */
+  const src = resSource(), r = WX.result, m = wxMin();
+  const side = src ? src.side : 'base';
+  const slots = (r && r.climber && r.climber.slots) || [];
+  const cargo = (r && r.climber && r.climber.cargo_at_base) || [];
+  const depOf = s => side === 'wx' ? s.wx_dep : s.base_dep;
+  let ride = null;
+  for (const s of slots){ const d = depOf(s); if (d != null && m >= d && m < d + ELEV.climbMin && (!ride || d > depOf(ride))) ride = s; }
+  const itemOn = d => cargo.find(c => c.side === side && c.flow === 'ITEM' && Math.abs(c.departs - d) < 0.5);
+  const staged = cargo.find(c => c.side === side && c.flow === 'ITEM' && m >= c.staged && m < c.departs);
+  let caption;
+  if (ride){
+    const d = depOf(ride), t = (m - d) / ELEV.climbMin;   /* an even rate up the drawn height */
+    const i = Math.max(0, Math.min(N, Math.round(t * N))), p = curve[i];
+    const it = itemOn(d);
+    g.appendChild(el('rect', { x:p[0] - 8 * k, y:p[1] - 8 * k, width:16 * k, height:16 * k, rx:3 * k, fill:'var(--surface)', stroke:col, 'stroke-width':2 * k }));
+    if (it) g.appendChild(el('path', { d:resGlyphD('star', 5.2 * k), fill:'var(--r-item)', stroke:'var(--halo)', 'stroke-width':.9 * k, transform:'translate(' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + ')' }));
+    else g.appendChild(el('rect', { x:p[0] - 3.5 * k, y:p[1] - 3.5 * k, width:7 * k, height:7 * k, fill:col, opacity:.45 }));
+    caption = (it ? 'the item D' + it.day + ' climbing' : 'climber climbing, no tracked cargo') + ' · left ' + wxClock(d) + (ride.held_min > 0.5 && side === 'wx' ? ' (held ' + wxDur(ride.held_min) + ')' : '');
+    lab(p[0] + 12 * k, p[1] + 3.5 * k, caption, 9.5, 600);
+  } else {
+    const next = slots.map(depOf).filter(d => d != null && d > m).sort((a, b) => a - b)[0];
+    if (staged){
+      g.appendChild(el('path', { d:resGlyphD('star', 5.2 * k), fill:'var(--r-item)', stroke:'var(--halo)', 'stroke-width':.9 * k, transform:'translate(' + b0[0].toFixed(2) + ' ' + b0[1].toFixed(2) + ')' }));
+      caption = 'the item D' + staged.day + ' staged · climber ' + wxClock(staged.departs);
+    } else caption = !slots.length ? 'climber times load with the simulation result' : next != null ? 'next climber ' + wxClock(next) : 'no climber left in the horizon';
+    lab(b0[0] + 11 * k, b0[1] + 16 * k, caption, 9.5, 600);
+  }
+  ov.appendChild(g);
+}
+function viewWire(){
+  const st = $('#stage');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = (to) => {
+    if (reduce){ viewSet(to); return; }
+    const from = { yaw:VIEW.yaw, tilt:VIEW.tilt, zoom:VIEW.zoom, px:VIEW.px, py:VIEW.py }, t0 = performance.now();
+    const step = now => {
+      const u = Math.min(1, (now - t0) / 380), k = u * u * (3 - 2 * u), o = {};
+      for (const key in to) o[key] = from[key] + (to[key] - from[key]) * k;
+      viewSet(o);
+      if (u < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  $('#vTilt').addEventListener('click', () => ease({ tilt: VIEW.tilt > 20 ? 0 : 60, yaw: VIEW.tilt > 20 ? VIEW.yaw : VIEW.yaw - 18 }));
+  $('#vLeft').addEventListener('click', () => ease({ yaw: VIEW.yaw - 15 }));
+  $('#vRight').addEventListener('click', () => ease({ yaw: VIEW.yaw + 15 }));
+  $('#vReset').addEventListener('click', () => ease({ yaw: Math.round(VIEW.yaw / 360) * 360, tilt:0, zoom:1, px:0, py:0 }));
+  /* the elevator stands perpendicular to the chart, so switching it on from
+     a flat view tilts the chart enough to see it */
+  $('#vElev').addEventListener('change', ev => {
+    ELEV.on = ev.target.checked;
+    if (ELEV.on && VIEW.tilt < 20){
+      /* bring the base toward the middle so the tether stays in frame */
+      const b = resSiteXY('FID-01'), w = st.clientWidth || VW;
+      ease({ tilt:55, yaw:VIEW.yaw + 20, px: b ? -(b[0] / VW - 0.5) * w * 0.7 : VIEW.px, py: b ? -(b[1] / VH - 0.5) * w * 0.3 : VIEW.py });
+    }
+    elevDraw();
+  });
+
+  const busy = ev => WX.armed || WX.drag || ev.target.closest('#gWxEdit, .viewctl, .legend, .attrib');
+  /* THE NO-DROP CURSOR. A drag that began on the basemap <img> was taken by
+     the browser as an image drag-and-drop: the cursor became a circle with a
+     line through it and the orbit froze until the button was let go. Images
+     in the stage are not draggable, and a native drag can never start here. */
+  st.querySelectorAll('img').forEach(im => { im.draggable = false; });
+  st.addEventListener('dragstart', ev => ev.preventDefault());
+  st.addEventListener('selectstart', ev => { if (VIEW.drag) ev.preventDefault(); });
+  /* Motion is damped: the pointer moves a TARGET and the view follows it a
+     fraction of the way each frame, so a jerky mouse reads as a smooth
+     camera. Letting go while turning carries the heading on and lets it die
+     away. Tilt resists near its limits instead of stopping dead, and never
+     reaches edge-on, where the chart collapses to a line. */
+  const TGT = { yaw:0, tilt:0, px:0, py:0, vy:0, run:false, last:0 };
+  const TILT_MAX = 68;
+  const soft = t => t < 0 ? t * 0.25 : t > TILT_MAX ? TILT_MAX + (t - TILT_MAX) * 0.25 : t;
+  const follow = () => {
+    const k = reduce ? 1 : 0.28;
+    if (!VIEW.drag && Math.abs(TGT.vy) > 0.02){ TGT.yaw += TGT.vy; TGT.vy *= 0.92; }
+    if (!VIEW.drag){ TGT.tilt = Math.max(0, Math.min(TILT_MAX, TGT.tilt)); }
+    const o = { yaw: VIEW.yaw + (TGT.yaw - VIEW.yaw) * k, tilt: VIEW.tilt + (TGT.tilt - VIEW.tilt) * k,
+                px: VIEW.px + (TGT.px - VIEW.px) * k, py: VIEW.py + (TGT.py - VIEW.py) * k };
+    viewSet(o);
+    const left = Math.abs(TGT.yaw - VIEW.yaw) + Math.abs(TGT.tilt - VIEW.tilt) + Math.abs(TGT.px - VIEW.px) + Math.abs(TGT.py - VIEW.py);
+    if (VIEW.drag || left > 0.05 || Math.abs(TGT.vy) > 0.02) requestAnimationFrame(follow);
+    else TGT.run = false;
+  };
+  const kick = () => { if (!TGT.run){ TGT.run = true; requestAnimationFrame(follow); } };
+  st.addEventListener('pointerdown', ev => {
+    if (busy(ev) || (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 2)) return;
+    if (ev.pointerType === 'mouse') ev.preventDefault();
+    VIEW.drag = { x:ev.clientX, y:ev.clientY, pan: ev.shiftKey || ev.button === 2, id: ev.pointerId,
+                  yaw:VIEW.yaw, tilt:VIEW.tilt, px:VIEW.px, py:VIEW.py, lx:ev.clientX, lt:performance.now() };
+    Object.assign(TGT, { yaw:VIEW.yaw, tilt:VIEW.tilt, px:VIEW.px, py:VIEW.py, vy:0 });
+    VIEW.moved = false;
+  });
+  addEventListener('pointermove', ev => {
+    const d = VIEW.drag; if (!d) return;
+    const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+    if (!VIEW.moved && Math.hypot(dx, dy) < 5) return;
+    if (!VIEW.moved){
+      VIEW.moved = true; st.classList.add('orbiting');
+      /* capture only once it is a drag, so a plain click still lands on its route or site */
+      try { st.setPointerCapture(d.id); } catch(e){}
+    }
+    if (d.pan){ TGT.px = d.px + dx; TGT.py = d.py + dy; }
+    else {
+      const now = performance.now(), dt = Math.max(8, now - d.lt);
+      TGT.vy = 0.6 * TGT.vy + 0.4 * ((ev.clientX - d.lx) * 0.3) * (16 / dt);
+      d.lx = ev.clientX; d.lt = now;
+      TGT.yaw = d.yaw + dx * 0.3;
+      TGT.tilt = soft(d.tilt - dy * 0.25);
+    }
+    kick();
+  });
+  const end = ev => {
+    const d = VIEW.drag; if (!d) return;
+    VIEW.drag = null; st.classList.remove('orbiting');
+    try { st.releasePointerCapture(d.id); } catch(e){}
+    if (d.pan || performance.now() - d.lt > 90) TGT.vy = 0;
+    TGT.vy = Math.max(-6, Math.min(6, TGT.vy));
+    kick();
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  /* a drag that orbited must not also land as a click on a route or a site */
+  st.addEventListener('click', ev => { if (VIEW.moved){ ev.stopPropagation(); ev.preventDefault(); VIEW.moved = false; } }, true);
+  st.addEventListener('contextmenu', ev => { if (!busy(ev)) ev.preventDefault(); });
+  /* A plain wheel scrolls the page, as everywhere else on it; Ctrl or Cmd with
+     the wheel (and a trackpad pinch, which arrives as one) zooms the chart. */
+  let hintT = 0;
+  st.addEventListener('wheel', ev => {
+    if (busy(ev)) return;
+    if (!ev.ctrlKey && !ev.metaKey){
+      clearTimeout(hintT);
+      $('#vLbl').textContent = 'Ctrl + scroll to zoom';
+      hintT = setTimeout(() => viewApply(), 1400);
+      return;
+    }
+    ev.preventDefault();
+    viewSet({ zoom: VIEW.zoom * Math.exp(-ev.deltaY * 0.0015) });
+  }, { passive:false });
+  new ResizeObserver(viewApply).observe(st);
+  viewApply();
+}
+
+/* ---- the field and the rules: a mirror of WeatherField / ActivityTrack ---- */
+function wxCond(c){
+  const t = WX.rules && WX.rules.weather_types[c.type];
+  return t ? t.conditions_by_intensity[c.intensity] : null;
+}
+/* The simulation draws one gust factor per cell from the scenario seed. The
+   page uses that exact value when the loaded run matches the cells, and the
+   middle of the declared range otherwise - and says which. */
+function wxGust(c){
+  if (WX.result && WX.resultMatches){
+    const rc = WX.result.scenario.cells.find(x => x.id === c.id);
+    if (rc && rc.gust_factor != null) return rc.gust_factor;
+  }
+  const g = WX.rules.weather_types[c.type].gust_factor_range;
+  return g ? (g[0] + g[1]) / 2 : 1;
+}
+function wxState(lat, lon, m){
+  const s = { vis:Infinity, wind:0, gust:0, spread:0, rain:0, ltg:Infinity, cloud:Infinity, c:{} };
+  for (const c of WX.cells){
+    if (!wxActive(c, m)) continue;
+    const k = wxCond(c); if (!k) continue;
+    const edge = Math.max(0, hav([lat, lon], wxCentre(c, m)) - wxRadius(c, m));
+    if (edge <= 0){
+      if (k.visibility_nm != null && k.visibility_nm < s.vis){ s.vis = k.visibility_nm; s.c.vis = c.id; }
+      if (k.wind_kt != null){
+        if (k.wind_kt > s.wind){ s.wind = k.wind_kt; s.c.wind = c.id; }
+        const g = k.wind_kt * wxGust(c);
+        if (g > s.gust){ s.gust = g; s.c.gust = c.id; }
+        if (g - k.wind_kt > s.spread){ s.spread = g - k.wind_kt; s.c.spread = c.id; }
+      }
+      if (k.rain_mm_h != null && k.rain_mm_h > s.rain){ s.rain = k.rain_mm_h; s.c.rain = c.id; }
+    }
+    if (k.lightning && edge < s.ltg){ s.ltg = edge; s.c.ltg = c.id; }
+    if (k.thick_cloud && (k.cloud_top_m || 0) > WX.freezing && edge < s.cloud){ s.cloud = edge; s.c.cloud = c.id; }
+  }
+  return s;
+}
+const WX_VAR = {
+  visibility_nm_lt:['vis', (v, t) => v < t], wind_kt_gte:['wind', (v, t) => v >= t],
+  gust_kt_gte:['gust', (v, t) => v >= t], gust_spread_kt_gte:['spread', (v, t) => v >= t],
+  rain_mm_h_gte:['rain', (v, t) => v >= t], lightning_within_km:['ltg', (v, t) => v <= t],
+  thick_cloud_freezing_within_km:['cloud', (v, t) => v <= t]
+};
+function wxTest(rule, s){
+  const name = Object.keys(rule.when)[0], spec = WX_VAR[name];
+  if (!spec) return null;
+  return spec[1](s[spec[0]], +rule.when[name]) ? (s.c[spec[0]] || '?') : null;
+}
+/* One activity at one point at minute m. The resume lags (the 30-minute
+   lightning rule, the wet-ground recovery) are honoured by looking back. */
+function wxEval(act, lat, lon, m){
+  const a = WX.rules && WX.rules.activities[act];
+  if (!a || !a.rules.length) return null;
+  const mm = Math.floor(m), memo = new Map();
+  const st = t => { let v = memo.get(t); if (!v){ v = wxState(lat, lon, t + 0.5); memo.set(t, v); } return v; };
+  let best = null;
+  for (const r of a.rules){
+    const fac = r.effect.hold ? 0 : +r.effect.factor, lag = +r.effect.resume_after_min || 0;
+    let cell = wxTest(r, st(mm)), rec = false, u = mm + lag;
+    if (!cell && lag > 0){
+      for (let k = 1; k <= lag; k++){
+        const c2 = wxTest(r, st(mm - k));
+        if (c2){ cell = c2; rec = true; u = mm - k + lag; break; }
+      }
+    }
+    if (!cell) continue;
+    if (!best || fac < best.f || (fac === best.f && u > best.u))
+      best = { f:fac, rule:r.id, cell:cell, rec:rec, u:u, basis:r.basis, note:r.note || '', act:act };
+  }
+  return best && best.f < 1 ? best : null;
+}
+const wxEffText = e => (e.f <= 0 ? 'HOLD' : '×' + e.f.toFixed(2)) + ' · ' + e.rule + (e.rec ? ' (recovering)' : '');
+
+/* ---- what can be slowed: every site activity, the climber, every leg ---- */
+function wxBuildTargets(){
+  if (!S.net || !WX.ops) return null;
+  const t = [], byId = S.net.byId;
+  for (const row of WX.ops.site_activities.rows){
+    const s = byId[row.site]; if (!s) continue;
+    const at = row.at && row.at.lat != null ? row.at : null;   /* a farm plot, the Flounder Bay marina */
+    t.push({ kind:'site', id:row.site, act:row.activity, label:row.label, lat:at ? +at.lat : +s.lat, lon:at ? +at.lon : +s.lon,
+      key:row.site + (at ? '@' + at.lat + ',' + at.lon : '') });
+  }
+  for (const r of S.net.routes){
+    const samples = [];
+    const w = r.P.wps;
+    for (let i = 0; i < w.length - 1; i++){
+      const seg = hav(w[i], w[i+1]), n = Math.max(1, Math.ceil(seg / 0.5));
+      for (let k = (i ? 1 : 0); k <= n; k++){
+        const u = k / n;
+        samples.push([w[i][0] + (w[i+1][0] - w[i][0]) * u, w[i][1] + (w[i+1][1] - w[i][1]) * u]);
+      }
+    }
+    t.push({ kind:'leg', id:r.leg_id, act:r.mode, label:r.leg_id, samples:samples });
+  }
+  return t;
+}
+function wxComputeHi(m){
+  const out = [];
+  if (!WX.rules || !WX.targets) return out;
+  /* nothing active in the longest look-back window means nothing to do */
+  const anyNear = WX.cells.some(c => c.end_min > m - 481 && c.start_min <= m);   /* lulls are inside the window, so this still holds */
+  if (!anyNear) return out;
+  for (const tg of WX.targets){
+    if (tg.kind === 'site'){
+      const e = wxEval(tg.act, tg.lat, tg.lon, m);
+      if (e) out.push({ tg:tg, e:e });
+    } else {
+      const runs = []; let cur = null, worst = null;
+      tg.samples.forEach((p, i) => {
+        const e = wxEval(tg.act, p[0], p[1], m);
+        if (e){
+          if (!cur){ cur = { a:i, b:i, e:e }; runs.push(cur); }
+          else { cur.b = i; if (e.f < cur.e.f) cur.e = e; }
+          if (!worst || e.f < worst.f) worst = e;
+        } else cur = null;
+      });
+      if (runs.length) out.push({ tg:tg, e:worst, runs:runs });
+    }
+  }
+  return out;
+}
+
+/* ---- drawing ---- */
+function wxDraw(force){
+  if (!G.wx) return;
+  const m = wxMin(), k = S.K;
+  clear(G.wx); clear(G.wxedit);
+  if (!S.layers.weather){ clear(G.wxhi); clear(G.wxtags); return; }
+  for (const c of WX.cells){
+    const act = wxActive(c, m), sel = WX.sel === c.id;
+    const lull = !act && wxInWindow(c, m);
+    if (!act && !lull && !WX.editing && !sel) continue;
+    const ctr = wxCentre(c, Math.max(c.start_min, Math.min(m, c.end_min)));
+    const p = px(ctr), r = kmPx(wxRadius(c, Math.max(c.start_min, Math.min(m, c.end_min))));
+    const st = wxStyle(c.type, { active:act, selected:sel });
+    const g = el('g', { 'data-cell':c.id, opacity: act ? 1 : lull && !sel && !WX.editing ? .35 : .55 });
+    if (c.type === 'thunderstorm' && act){
+      /* the reach of the outdoor-work lightning rule, so a held site outside
+         the cell is visibly inside something */
+      const reach = (WX.rules && WX.rules.activities.dock_yard.rules.find(x => x.when.lightning_within_km) || {}).when;
+      if (reach) g.appendChild(el('circle', { cx:p[0], cy:p[1], r: r + kmPx(+reach.lightning_within_km), fill:'none',
+        stroke:st.stroke, 'stroke-width':1.1*k, 'stroke-dasharray':scaleDash(st.reach, k), opacity:.75 }));
+    }
+    g.appendChild(el('circle', { cx:p[0], cy:p[1], r:r, fill:st.fill, 'fill-opacity':st.fillOpacity,
+      stroke:st.stroke, 'stroke-width':st.width * k, 'stroke-dasharray':scaleDash(st.dash, k) }));
+    if (+c.drift_kmh > 0){
+      const q = px(wxOffset(ctr[0], ctr[1], +c.drift_bearing_deg, +c.drift_kmh));   /* one hour of drift */
+      const ang = Math.atan2(q[1] - p[1], q[0] - p[0]), h = 5 * k;
+      g.appendChild(el('path', { d:'M' + p[0] + ' ' + p[1] + 'L' + q[0] + ' ' + q[1] +
+        'M' + (q[0] - h*Math.cos(ang - .5)) + ' ' + (q[1] - h*Math.sin(ang - .5)) + 'L' + q[0] + ' ' + q[1] +
+        'L' + (q[0] - h*Math.cos(ang + .5)) + ' ' + (q[1] - h*Math.sin(ang + .5)),
+        fill:'none', stroke:st.stroke, 'stroke-width':1.6*k, 'stroke-linecap':'round' }));
+    }
+    const t = el('text', { x:p[0], y:p[1] - r - 4*k, 'text-anchor':'middle', 'font-size':(10*k).toFixed(2),
+      fill:st.stroke, stroke:'var(--halo)', 'stroke-width':3*k });
+    const nx = lull ? wxNextSpell(c, m) : null;
+    t.textContent = c.id + ' · ' + c.intensity + (act ? '' : ' · ' + (lull ? (nx != null ? 'lull, back ' + wxClock(nx) : 'lull, done') :
+      m < c.start_min ? 'from ' + wxClock(c.start_min) : 'ended'));
+    g.appendChild(t);
+    G.wx.appendChild(g);
+
+    if (WX.editing){
+      const body = el('circle', { cx:p[0], cy:p[1], r:r, fill:'transparent', stroke:'none', class:'wxbody',
+        style:'cursor:move;pointer-events:all', 'data-cell':c.id });
+      const ttl = el('title'); ttl.textContent = 'Drag to move ' + c.id; body.appendChild(ttl);
+      body.addEventListener('pointerdown', ev => wxStartDrag(ev, c, 'move'));
+      G.wxedit.appendChild(body);
+      const hd = el('circle', { cx:p[0] + r, cy:p[1], r:6*k, fill:'var(--surface)', stroke:st.stroke,
+        'stroke-width':2*k, style:'cursor:ew-resize;pointer-events:all' });
+      const t2 = el('title'); t2.textContent = 'Drag to change the radius of ' + c.id; hd.appendChild(t2);
+      hd.addEventListener('pointerdown', ev => wxStartDrag(ev, c, 'radius'));
+      G.wxedit.appendChild(hd);
+    }
+  }
+  if (WX.armed){
+    const cover = el('rect', { x:0, y:0, width:VW, height:VH, fill:'transparent', style:'pointer-events:all;cursor:crosshair' });
+    cover.addEventListener('pointerdown', wxStartPlace);
+    G.wxedit.insertBefore(cover, G.wxedit.firstChild);
+  }
+  /* the highlights, throttled: they walk every leg sample */
+  const key = Math.floor(m) + '|' + WX.version;
+  const now = performance.now();
+  if (force || (key !== WX.key && now - WX.lastHi > 90)){
+    WX.key = key; WX.lastHi = now;
+    WX.hi = wxComputeHi(m);
+    wxDrawHi(); wxRenderNow(m); wxMarkNow(m);
+  }
+}
+function wxDrawHi(){
+  clear(G.wxhi); clear(G.wxtags);
+  const k = S.K;
+  for (const h of WX.hi){
+    const col = wxColour(h.e.cell);
+    if (h.tg.kind === 'leg'){
+      for (const run of h.runs){
+        const pts = h.tg.samples.slice(run.a, run.b + 1).map(px);
+        if (pts.length === 1) pts.push(pts[0]);
+        G.wxhi.appendChild(el('path', { d:dPath(pts), fill:'none', stroke:col, 'stroke-width':(run.e.f <= 0 ? 8 : 6)*k,
+          'stroke-linecap':'round', 'stroke-linejoin':'round', opacity: run.e.f <= 0 ? .62 : .42 }));
+      }
+      /* tag only a leg that is on hold; a slowed leg is the band alone, and
+         every one of them is listed, with its rule, under "right now" */
+      if (h.e.f <= 0){
+        const mid = h.runs[0], pt = px(h.tg.samples[Math.floor((mid.a + mid.b) / 2)]);
+        wxTagAt(pt[0] + 6*k, pt[1] + 12*k, h.tg.id + ' HOLD', col);
+      }
+    } else {
+      const p = px([h.tg.lat, h.tg.lon]);
+      G.wxhi.appendChild(el('circle', { cx:p[0], cy:p[1], r:(h.tg.act === 'climber_departure' ? 15 : 11)*k, fill:'none',
+        stroke:col, 'stroke-width':(h.e.f <= 0 ? 3 : 2)*k, 'stroke-dasharray': h.e.f <= 0 ? null : (3*k) + ' ' + (2*k) }));
+    }
+  }
+  /* one tag per site, listing every activity there that is slowed */
+  const bySite = {};
+  for (const h of WX.hi) if (h.tg.kind === 'site') (bySite[h.tg.key || h.tg.id] = bySite[h.tg.key || h.tg.id] || []).push(h);
+  for (const id in bySite){
+    const t0 = bySite[id][0].tg, p = px([t0.lat, t0.lon]);
+    bySite[id].forEach((h, i) => wxTagAt(p[0] + 9*k, p[1] - (12 + 11*i)*k,
+      (WX_ACT_SHORT[h.tg.act] || h.tg.act) + ' ' + (h.e.f <= 0 ? 'HOLD' : '×' + h.e.f.toFixed(2)), wxColour(h.e.cell)));
+  }
+}
+function wxTagAt(x, y, text, col){
+  const k = S.K, g = el('g', {});
+  g.appendChild(el('circle', { cx:x, cy:y - 3.4*k, r:2.6*k, fill:col }));
+  const t = el('text', { x:x + 5*k, y:y, 'font-size':(9.5*k).toFixed(2), fill:'var(--ink)',
+    stroke:'var(--halo)', 'stroke-width':3*k, 'stroke-linejoin':'round' });
+  t.textContent = text;
+  g.appendChild(t);
+  G.wxtags.appendChild(g);
+}
+
+/* ---- placing, moving and resizing ---- */
+function wxStartPlace(ev){
+  if (!WX.armed) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const [lat, lon] = unproject(...svgPt(ev)), m = Math.floor(wxMin());
+  const type = WX.armed;
+  let n = 1; while (WX.cells.some(c => c.id === type + '-' + n)) n++;
+  const c = { id:type + '-' + n, type:type, intensity:'moderate', lat:+lat.toFixed(4), lon:+lon.toFixed(4),
+    radius_km:0.5, radius_end_km:null, drift_kmh:0, drift_bearing_deg:0, start_min:m, end_min:m + 240 };
+  WX.cells.push(c); WX.sel = c.id;
+  WX.drag = { mode:'place', id:c.id, target:ev.target };
+  try { ev.target.setPointerCapture(ev.pointerId); } catch(e){}
+  wxDirty();
+}
+function wxStartDrag(ev, c, mode){
+  ev.preventDefault(); ev.stopPropagation();
+  WX.sel = c.id;
+  const m = wxMin(), [lat, lon] = unproject(...svgPt(ev)), ctr = wxCentre(c, m);
+  WX.drag = { mode:mode, id:c.id, dLat:ctr[0] - lat, dLon:ctr[1] - lon, target:ev.target };
+  try { ev.target.setPointerCapture(ev.pointerId); } catch(e){}
+  wxRenderList(); wxRenderEditor();
+}
+function wxDragMove(ev){
+  const d = WX.drag; if (!d) return;
+  const c = WX.cells.find(x => x.id === d.id); if (!c) return;
+  const m = Math.max(c.start_min, Math.min(wxMin(), c.end_min)), [lat, lon] = unproject(...svgPt(ev));
+  if (d.mode === 'move'){
+    /* the cell is drawn at its DRIFTED position, so move the start point by
+       the inverse of the drift so the drawn centre lands under the pointer */
+    const hrs = Math.max(0, m - c.start_min) / 60;
+    const s0 = wxOffset(lat + d.dLat, lon + d.dLon, (+c.drift_bearing_deg + 180) % 360, (+c.drift_kmh || 0) * hrs);
+    c.lat = +s0[0].toFixed(4); c.lon = +s0[1].toFixed(4);
+  } else {
+    const r = Math.max(0.5, hav(wxCentre(c, m), [lat, lon]));
+    if (d.mode === 'place') c.radius_km = +r.toFixed(2);
+    else {
+      const now = wxRadius(c, m) || 1, f = r / now;
+      c.radius_km = +(c.radius_km * f).toFixed(2);
+      if (c.radius_end_km != null) c.radius_end_km = +(c.radius_end_km * f).toFixed(2);
+    }
+  }
+  wxDirty(true);
+}
+function wxDragEnd(){
+  const d = WX.drag; if (!d) return;
+  WX.drag = null;
+  if (d.mode === 'place'){
+    const c = WX.cells.find(x => x.id === d.id);
+    if (c && c.radius_km < 1) c.radius_km = 4;     /* a click without a drag still makes a usable cell */
+    wxArm(null);
+  }
+  wxDirty();
+}
+function wxArm(type){
+  WX.armed = WX.armed === type ? null : type;
+  document.querySelectorAll('#wxTypes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wx === WX.armed)));
+  $('#stage').classList.toggle('placing', !!WX.armed);
+  $('#wxHint').textContent = WX.armed
+    ? 'Placing ' + WX.armed + ': press at the centre, drag to the edge, release. Esc cancels.'
+    : (WX.editing ? 'Drag a cell to move it, drag its round handle to change its radius.' : 'Pick a type, then drag on the chart: press at the centre, release at the edge.');
+  wxDraw(true);
+}
+
+/* ---- state changes ---- */
+function wxSig(){
+  const f = (v, d) => (+v).toFixed(d);
+  const parts = WX.cells.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).map(c => [
+    c.id, c.type, c.intensity, f(c.lat, 4), f(c.lon, 4), f(c.radius_km, 2),
+    f(c.radius_end_km != null ? c.radius_end_km : c.radius_km, 2), f(c.drift_kmh || 0, 1),
+    f(c.drift_bearing_deg || 0, 0), f(c.start_min, 0), f(c.end_min, 0)].join('|') +
+    (c.bursts ? '|b:' + [c.bursts.on_min[0], c.bursts.on_min[1], c.bursts.off_min[0], c.bursts.off_min[1]].map(v => f(v, 0)).join(',') : ''));
+  const str = String(WX.seed) + '#' + f(WX.freezing, 0) + '#' + parts.join(';');
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+function wxDirty(light){
+  WX.version++;
+  WX.resultMatches = !!(WX.result && WX.result.scenario.signature === wxSig());
+  wxDraw(true);
+  if (!light){ wxRenderList(); wxRenderEditor(); wxRenderImpact(); }
+  else wxRenderStatus();
+  resTick(true);
+}
+
+/* ---- the left-hand panel ---- */
+function wxRenderList(){
+  const ul = $('#wxList'); if (!ul) return;
+  ul.innerHTML = WX.cells.map(c => '<li><button type="button" data-cell="' + esc(c.id) + '" aria-pressed="' + (WX.sel === c.id) + '">' +
+    '<span class="wxsw" style="color:' + wxStyle(c.type).stroke + '"></span><span class="t">' + esc(c.id) + '</span>' +
+    '<span>' + esc(c.type) + ', ' + esc(c.intensity) + '</span>' +
+    '<span class="w mono">' + wxClock(c.start_min) + '–' + wxClock(c.end_min).slice(3) + '</span></button></li>').join('');
+  ul.querySelectorAll('button').forEach(b => b.addEventListener('click', () => wxSelect(b.dataset.cell)));
+}
+function wxSelect(id){ WX.sel = WX.sel === id ? null : id; wxRenderList(); wxRenderEditor(); wxDraw(true); }
+function wxRenderEditor(){
+  const box = $('#wxEditor'); if (!box) return;
+  const c = WX.cells.find(x => x.id === WX.sel);
+  if (!c){ box.innerHTML = ''; return; }
+  const ints = Object.keys(WX.rules.weather_types[c.type].conditions_by_intensity);
+  const tm = v => { const d = Math.floor(v / 1440), t = v - d*1440, p = n => String(n).padStart(2, '0');
+    return { d:d, hm:p(Math.floor(t / 60)) + ':' + p(Math.floor(t % 60)) }; };
+  const s0 = tm(c.start_min), s1 = tm(c.end_min);
+  const daySel = (id, d) => '<select id="' + id + '">' + [0,1,2].map(i => '<option value="' + i + '"' + (i === d ? ' selected' : '') + '>D' + i + '</option>').join('') + '</select>';
+  const k = wxCond(c) || {};
+  const phys = [k.visibility_nm != null ? 'visibility ' + k.visibility_nm + ' nm' : null, k.wind_kt != null ? 'wind ' + k.wind_kt + ' kt' : null,
+    k.rain_mm_h != null ? 'rain ' + k.rain_mm_h + ' mm/h' : null, k.lightning ? 'lightning' : null].filter(Boolean).join(', ');
+  box.innerHTML =
+    '<label>Type</label><select id="wxeType">' + WX_TYPES.map(t => '<option' + (t === c.type ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+    '<label>Intensity</label><select id="wxeInt">' + ints.map(t => '<option' + (t === c.intensity ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+    '<label>Start</label><span class="pair">' + daySel('wxeSD', s0.d) + '<input type="time" id="wxeST" value="' + s0.hm + '"></span>' +
+    '<label>End</label><span class="pair">' + daySel('wxeED', s1.d) + '<input type="time" id="wxeET" value="' + s1.hm + '"></span>' +
+    '<label>Radius km</label><span class="pair"><input type="number" id="wxeR0" min="0.5" step="0.5" value="' + c.radius_km + '"> to ' +
+      '<input type="number" id="wxeR1" min="0.5" step="0.5" placeholder="same" value="' + (c.radius_end_km != null ? c.radius_end_km : '') + '"></span>' +
+    '<label>Comes and goes</label><span class="pair"><input type="checkbox" id="wxeBu"' + (c.bursts ? ' checked' : '') + '> ' +
+      '<span class="dim">' + (c.bursts ? 'on ' + c.bursts.on_min.join('–') + ' min, off ' + c.bursts.off_min.join('–') + ' min, spells drawn from the seed' : 'on for the whole window') + '</span></span>' +
+    '<label>Drift</label><span class="pair"><input type="number" id="wxeDK" min="0" step="1" value="' + (c.drift_kmh || 0) + '"> km/h toward ' +
+      '<input type="number" id="wxeDB" min="0" max="359" step="5" value="' + (c.drift_bearing_deg || 0) + '">°</span>' +
+    '<span class="full"><span class="dim">' + esc(phys || '—') + ' (rules file)</span>' +
+      '<button type="button" id="wxeDel">Delete ' + esc(c.id) + '</button></span>';
+  const num = id => { const v = $('#' + id).value; return v === '' ? null : +v; };
+  const tmin = (d, t) => { const [h, mm] = ($('#' + t).value || '00:00').split(':').map(Number); return +$('#' + d).value * 1440 + h * 60 + mm; };
+  const apply = () => {
+    c.type = $('#wxeType').value;
+    const ok = Object.keys(WX.rules.weather_types[c.type].conditions_by_intensity);
+    c.intensity = ok.includes($('#wxeInt').value) ? $('#wxeInt').value : ok[Math.min(1, ok.length - 1)];
+    c.start_min = tmin('wxeSD', 'wxeST'); c.end_min = Math.max(c.start_min + 10, tmin('wxeED', 'wxeET'));
+    c.radius_km = Math.max(0.5, num('wxeR0') || 1); c.radius_end_km = num('wxeR1');
+    c.drift_kmh = Math.max(0, num('wxeDK') || 0); c.drift_bearing_deg = ((num('wxeDB') || 0) % 360 + 360) % 360;
+    if ($('#wxeBu').checked && !c.bursts) c.bursts = c.type === 'thunderstorm' ? { on_min:[25, 70], off_min:[30, 110] } : { on_min:[35, 110], off_min:[20, 80] };
+    if (!$('#wxeBu').checked) c.bursts = null;
+    wxDirty();
+  };
+  box.querySelectorAll('select,input').forEach(i => i.addEventListener('change', apply));
+  $('#wxeDel').addEventListener('click', () => { WX.cells = WX.cells.filter(x => x !== c); WX.sel = null; wxDirty(); });
+}
+function wxRenderNow(m){
+  const box = $('#wxNow'); if (!box) return;
+  if (!WX.hi.length){ box.innerHTML = WX.cells.length ? '<b>' + wxClock(m) + '</b> &mdash; nothing on the network is slowed right now.' : ''; return; }
+  box.innerHTML = '<b>' + wxClock(m) + ', preview</b> &mdash; what the weather is doing now:<ul>' + WX.hi.map(h =>
+    '<li>' + (h.tg.kind === 'leg' ? '<span class="mono">' + esc(h.tg.id) + '</span>' : esc(h.tg.label)) + ': <b>' + esc(wxEffText(h.e)) +
+    '</b> <span class="cellchip" style="color:' + wxColour(h.e.cell) + '">' + esc(h.e.cell) + '</span> <span class="dim">' + esc(h.e.basis) + '</span></li>').join('') + '</ul>';
+}
+
+/* ---- the impact panel: the simulation's numbers, only ---- */
+function wxChip(id){ return '<button type="button" class="cellchip" data-cell="' + esc(id) + '" style="color:' + wxColour(id) + '">' + esc(id) + '</button>'; }
+function wxRenderStatus(){
+  const s = $('#wxStatus'); if (!s) return;
+  const r = WX.result;
+  if (!r){ s.className = 'wxstat stale'; s.innerHTML = '<b>No simulation result for these cells.</b> ' + wxRunHint(); return; }
+  s.className = 'wxstat ' + (WX.resultMatches ? 'ok' : 'stale');
+  s.innerHTML = WX.resultMatches
+    ? 'From the simulation: <code>out/weather/' + esc(r.scenario.id) + '.json</code>, scenario <code>' + esc(r.scenario_file) +
+      '</code>, seed ' + r.scenario.seed + ', generated ' + esc(r.generated_utc) + '. Fingerprint <code>' + esc(r.scenario.signature) +
+      '</code> matches the cells on the chart.'
+    : '<b>The cells were changed after this run.</b> The numbers below are for <code>' + esc(r.scenario_file) +
+      '</code> as simulated (fingerprint <code>' + esc(r.scenario.signature) + '</code>, chart now <code>' + wxSig() +
+      '</code>); the chart highlights are already the new cells. ' + wxRunHint();
+}
+function wxRunHint(){
+  return 'Save the scenario into <code>params/weather-scenarios/</code> and run <code>dotnet run --project sim\\Archipelago.Sim -- weather --scenario params\\weather-scenarios\\&lt;file&gt;.json</code>, then reload.';
+}
+function wxRenderImpact(){
+  const box = $('#wxImpact'); if (!box) return;
+  const r = WX.result;
+  if (!r){ box.innerHTML = '<div class="wxstat stale" id="wxStatus"></div>'; wxRenderStatus(); return; }
+  const sm = r.summary, crit = sm.critical_path[0] || {};
+  const critTxt = crit.missed_horizon ? 'missed' : (crit.delay_min != null ? (crit.delay_min > 0.5 ? '+' + wxDur(crit.delay_min) : 'on time') : '—');
+  let h = '<div class="wxstat" id="wxStatus"></div>';
+  h += '<div class="wxkpi">' +
+    '<div><div class="n mono">' + sm.sailings_delayed + '<span class="dim">/' + sm.sailings_total + '</span></div><div class="k">sailings delayed</div></div>' +
+    '<div><div class="n mono">' + sm.sailings_cancelled + '</div><div class="k">cancelled</div></div>' +
+    '<div><div class="n mono">' + sm.held_operations + '</div><div class="k">held operations</div></div>' +
+    '<div><div class="n mono">' + sm.climbers_held + '</div><div class="k">climbers held</div></div>' +
+    '<div class="crit"><div class="n mono">' + critTxt + '</div><div class="k">day-0 item to orbit</div></div></div>';
+
+  /* the cascade, day 0: every step that added delay on the way to the climber */
+  const itemFlow = r.flows.find(f => f.day === crit.day && f.flow === crit.flow);
+  if (itemFlow){
+    const def = WX.ops.flows.rows.find(f => f.id === itemFlow.flow) || { after:[] };
+    const chain = (def.after || []).map(id => r.flows.find(f => f.day === crit.day && f.flow === id)).filter(Boolean).concat([itemFlow]);
+    const lis = [];
+    for (const f of chain) for (const s of f.steps){
+      const add = s.added_delay_min, last = s.kind === 'climb';
+      if (!last && !(add != null && Math.abs(add) >= 1)) continue;
+      lis.push('<li class="' + (last ? 'end' : add > 0 ? 'hit' : '') + '"><div class="l1"><b>' + esc(f.flow) + '</b> <span>' + esc(s.label) + '</span>' +
+        '<span class="d ' + (add > 0 ? 'plus' : '') + '">' + (add != null ? (add > 0 ? '+' : '') + wxDur(add) : '—') + '</span>' +
+        (s.wx ? '<span class="dim mono">ends ' + wxClock(s.wx.end) + (s.base ? ', plan ' + wxClock(s.base.end) : '') + '</span>' : '') + '</div>' +
+        '<div class="why">' + esc(s.why) + ' ' + (s.causes || []).slice(0, 2).map(c => wxChip(c.cell)).join(' ') + '</div></li>');
+    }
+    h += '<h3>Critical path to the next climber, day 0</h3>' +
+      '<p class="dim" style="margin:0 0 6px">Plan: the item leaves on the <b class="mono">' + wxClock(crit.base_departure) + '</b> climber. With this weather: <b class="mono">' +
+      (crit.missed_horizon ? 'none inside the horizon' : wxClock(crit.wx_departure)) + '</b>. Cells on its path: ' + ((crit.cells || []).map(wxChip).join(' ') || 'none') + '.</p>' +
+      '<ul class="wxcasc">' + (lis.join('') || '<li>No step on the critical path was delayed.</li>') + '</ul>';
+  }
+
+  /* climber slots and cargo at the base */
+  const cl = r.climber;
+  h += '<div class="wxsplit"><div><h3>Climber departures at ' + esc(cl.base_site) + '</h3><div class="wxscroll"><table class="wxtbl"><thead><tr><th>slot</th><th>plan</th><th>weather</th><th>held</th><th>cause</th></tr></thead><tbody>' +
+    cl.slots.map(s => '<tr data-a="' + s.sched + '" data-b="' + s.wx_dep + '"><td class="num">' + wxClock(s.sched) + '</td><td class="num">' + wxClock(s.base_dep) + '</td><td class="num">' + wxClock(s.wx_dep) +
+      '</td><td class="num">' + (s.held_min + s.pushed_min > 0.5 ? wxDur(s.held_min + s.pushed_min) : '') + '</td><td>' + (s.causes || []).slice(0, 1).map(c => wxChip(c.cell) + ' <span class="dim">' + esc(c.rule) + '</span>').join('') + '</td></tr>').join('') +
+    '</tbody></table></div>' +
+    '<p class="dim" style="margin:6px 0 0">Cargo at the base: ' + cl.cargo_at_base.filter(x => x.side === 'wx').map(x => {
+      const b = cl.cargo_at_base.find(y => y.side === 'base' && y.flow === x.flow && y.day === x.day);
+      return '<b>' + esc(x.flow) + ' D' + x.day + '</b> staged ' + wxClock(x.staged) + ', departs ' + wxClock(x.departs) + ' (waits ' + wxDur(x.wait_min) + (b ? '; plan ' + wxClock(b.staged) + ' → ' + wxClock(b.departs) : '') + ')';
+    }).join('; ') + '. Staging cutoff ' + cl.cutoff_min + ' min before the climber.</p></div>';
+
+  /* hours lost per site */
+  const sites = r.site_ops.filter(s => s.lost_min > 0.05).sort((a, b) => b.lost_min - a.lost_min);
+  const maxL = Math.max(1, ...sites.map(s => s.lost_min));
+  h += '<div><h3>Hours lost per site, inside each shift</h3>' + (sites.length ? '<table class="wxtbl"><tbody>' + sites.map(s =>
+    '<tr data-site="' + esc(s.site) + '" title="' + esc(s.holds.map(x => wxClock(x.from) + '–' + wxClock(x.to) + ' ' + x.rule + (x.recovering ? ' (recovering)' : '') + ' [' + x.cell + ']').join('\n')) + '">' +
+    '<td><b>' + esc(s.at && s.at.name ? s.at.name : s.site) + '</b> <span class="dim">' + esc(WX_ACT_SHORT[s.activity] || s.activity) + '</span></td>' +
+    '<td style="width:38%"><div class="hbar"><i style="width:' + (100 * s.lost_min / maxL).toFixed(1) + '%"></i></div></td>' +
+    '<td class="num">' + (s.lost_min / 60).toFixed(1) + ' h</td><td>' + (s.causes || []).slice(0, 1).map(c => wxChip(c.cell)).join('') + '</td></tr>').join('') +
+    '</tbody></table>' : '<p class="dim">No outdoor work was held or slowed.</p>') + '</div></div>';
+
+  /* sailings */
+  const del = r.sailings.filter(s => s.delayed);
+  h += '<h3>Delayed and cancelled sailings (' + del.length + ' of ' + r.sailings.length + ' in the derived timetable)</h3>' +
+    (del.length ? '<div class="wxscroll"><table class="wxtbl"><thead><tr><th>leg</th><th>scheduled</th><th>held</th><th>slower</th><th>arrives</th><th>late by</th><th>cause</th></tr></thead><tbody>' +
+      del.map(s => '<tr data-a="' + s.sched + '" data-b="' + (s.wx.cancelled ? s.sched + (s.wx.held_min || 0) : s.wx.arr) + '"><td class="mono">' + esc(s.leg_id) + '</td><td class="num">' + wxClock(s.sched) +
+        '</td><td class="num">' + (s.wx.held_min > 0.5 ? wxDur(s.wx.held_min) : '') + '</td><td class="num">' + (s.wx.slow_min > 0.5 ? wxDur(s.wx.slow_min) : '') +
+        '</td><td class="num">' + (s.wx.cancelled ? '<b>cancelled</b>' : wxClock(s.wx.arr)) + '</td><td class="num">' + (s.arr_delay_min != null ? wxDur(s.arr_delay_min) : '') +
+        '</td><td>' + (s.causes || []).slice(0, 1).map(c => wxChip(c.cell) + ' <span class="dim">' + esc(c.rule) + '</span>').join('') + '</td></tr>').join('') +
+      '</tbody></table></div>' : '<p class="dim">None.</p>');
+
+  /* minutes by cell */
+  h += '<h3>Which cell did it</h3><p style="margin:0">' + (sm.minutes_by_cell.length ? sm.minutes_by_cell.map(x => wxChip(x.cell) + ' <span class="mono">' + wxDur(x.minutes) + '</span>').join(' &nbsp; ') : 'No cell touched anything.') +
+    '</p><p class="dim" style="margin:4px 0 0">Minutes of work lost or held, summed over sailings, site shifts and climber holds. A minute at factor f counts as (1 − f).</p>';
+  h += '<p class="dim" style="margin:10px 0 0">' + (r.notes || []).map(esc).join(' ') + '</p>';
+  box.innerHTML = h;
+  box.querySelectorAll('.cellchip').forEach(b => b.addEventListener('click', () => { WX.sel = b.dataset.cell; wxRenderList(); wxRenderEditor(); wxDraw(true); }));
+  wxRenderStatus();
+  wxMarkNow(wxMin());
+}
+/* rows whose interval contains the clock get a tint, so the table follows play */
+function wxMarkNow(m){
+  document.querySelectorAll('#wxImpact tr[data-a]').forEach(tr => {
+    const a = +tr.dataset.a, b = +tr.dataset.b;
+    tr.classList.toggle('now', isFinite(a) && isFinite(b) && m >= a && m <= b);
+  });
+}
+
+/* ---- loading: rules, ops, presets and the simulation's results ---- */
+async function wxFetch(paths){
+  for (const u of paths){
+    try { const r = await fetch(u, { cache:'no-store' }); if (r.ok) return await r.json(); } catch(e){}
+  }
+  return null;
+}
+async function wxLoadPreset(id){
+  const item = WX.index.find(x => x.id === id);
+  WX.presetId = id; WX.result = null; WX.sel = null;
+  if (!item){ WX.cells = []; WX.title = 'Empty'; wxDirty(); return; }
+  const sc = await wxFetch(['../' + item.scenario_file, item.scenario_file]);
+  if (sc){
+    WX.cells = (sc.cells || []).map(c => Object.assign({ radius_end_km:null, drift_kmh:0, drift_bearing_deg:0 }, c));
+    WX.seed = sc.seed != null ? sc.seed : 20261223; WX.freezing = sc.freezing_level_m != null ? sc.freezing_level_m : 2500;
+    WX.title = sc.title || id; WX.note = sc.note || '';
+  }
+  if (item.file) WX.result = await wxFetch(['../out/weather/' + item.file, 'out/weather/' + item.file]);
+  /* record the preset in the address, unless the address already deep-links a site or a leg */
+  if (!location.hash || /^#wx=/.test(location.hash) && !/&t=/.test(location.hash))
+    try { history.replaceState(null, '', location.pathname + location.search + '#wx=' + id); } catch(e){}
+  wxDirty();
+}
+function wxSave(){
+  const id = (WX.presetId ? WX.presetId : 'scenario') + (WX.resultMatches ? '' : '-edited');
+  const doc = { schema:'archipelago.weather-scenario/1', id:id, title:(WX.title || id) + (WX.resultMatches ? '' : ' (edited)'),
+    seed:WX.seed, freezing_level_m:WX.freezing, note:WX.note || 'Saved from the network page.',
+    cells:WX.cells.map(c => ({ id:c.id, type:c.type, intensity:c.intensity, lat:+(+c.lat).toFixed(4), lon:+(+c.lon).toFixed(4),
+      radius_km:+(+c.radius_km).toFixed(2), radius_end_km:c.radius_end_km != null ? +(+c.radius_end_km).toFixed(2) : null,
+      drift_kmh:+(+c.drift_kmh || 0).toFixed(1), drift_bearing_deg:Math.round(+c.drift_bearing_deg || 0),
+      start_min:Math.round(c.start_min), end_min:Math.round(c.end_min),
+      bursts:c.bursts ? { on_min:c.bursts.on_min.slice(), off_min:c.bursts.off_min.slice() } : undefined })) };
+  const text = JSON.stringify(doc, null, 2);
+  /* A sandboxed frame (a published artifact) refuses downloads, so the same
+     JSON also goes to the clipboard, and the hint says which of the two worked. */
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type:'application/json' }));
+    a.download = id + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch(e){}
+  const hint = $('#wxHint');
+  const say = msg => { if (hint) hint.textContent = msg; };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(
+      () => say('Saved ' + id + '.json. The JSON is also on the clipboard: paste it into params/weather-scenarios/ if the download was blocked.'),
+      () => say('Saved ' + id + '.json. If no file appeared, downloads are blocked here and the clipboard was refused too.'));
+  } else say('Saved ' + id + '.json.');
+}
+async function wxBoot(){
+  $('#wxTypes').innerHTML = WX_TYPES.map(t => '<button type="button" data-wx="' + t + '" aria-pressed="false"><i style="color:' +
+    wxStyle(t).stroke + '"></i>' + t + '</button>').join('');
+  document.querySelectorAll('#wxTypes button').forEach(b => b.addEventListener('click', () => wxArm(b.dataset.wx)));
+  $('#wxEdit').addEventListener('click', () => {
+    WX.editing = !WX.editing; $('#wxEdit').setAttribute('aria-pressed', String(WX.editing));
+    $('#ov').style.touchAction = WX.editing ? 'none' : '';
+    wxArm(WX.armed);   /* refresh the hint */
+  });
+  $('#wxClear').addEventListener('click', () => { WX.cells = []; WX.sel = null; wxDirty(); });
+  $('#wxDownload').addEventListener('click', wxSave);
+  $('#wxPreset').addEventListener('change', () => wxLoadPreset($('#wxPreset').value));
+  window.addEventListener('pointermove', wxDragMove);
+  window.addEventListener('pointerup', wxDragEnd);
+  window.addEventListener('pointercancel', wxDragEnd);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && WX.armed) wxArm(null); });
+
+  const [rules, ops, idx] = await Promise.all([
+    wxFetch(['../params/weather-rules.json', 'params/weather-rules.json']),
+    wxFetch(['../params/network-ops.json', 'params/network-ops.json']),
+    wxFetch(['../out/weather/index.json', 'out/weather/index.json'])
+  ]);
+  if (!rules || !ops){
+    $('#wxChip').textContent = 'unavailable';
+    $('#wxImpact').innerHTML = '<p class="dim">The weather layer needs <code>params/weather-rules.json</code> and <code>params/network-ops.json</code> over HTTP. Serve the repository root with <code>python -m http.server 8732</code>.</p>';
+    return;
+  }
+  WX.rules = rules; WX.ops = ops;
+  WX.index = (idx && idx.results) || [];
+  if (!WX.index.length){
+    /* no simulation output yet: the presets still load, with no numbers */
+    WX.index = ['fog-rosario', 'pacific-front', 'thunderstorm-fidalgo'].map(id => ({ id:id, title:id, file:null, scenario_file:'params/weather-scenarios/' + id + '.json' }));
+  }
+  $('#wxChip').textContent = 'rules: params/weather-rules.json';
+  $('#wxChip').classList.add('live');
+  $('#wxPreset').innerHTML = WX.index.map(x => '<option value="' + esc(x.id) + '">' + esc(x.title) + '</option>').join('') + '<option value="">(no weather)</option>';
+  WX.targets = wxBuildTargets();
+  /* #wx=<preset>&t=D0-13:30 opens a preset at a moment, paused */
+  const tm = /(?:^|[#&])t=D(\d)-(\d\d):(\d\d)/.exec(location.hash);
+  if (tm){
+    const want = +tm[1] * 1440 + +tm[2] * 60 + +tm[3];
+    S.simMs = Math.max(0, Math.min(WX_SPAN - 1, want - WX_T0)) * 60000;
+    setSpeed(0);
+  }
+  const m = /(?:^|[#&])wx=([\w-]+)/.exec(location.hash);
+  const want = m && WX.index.some(x => x.id === m[1]) ? m[1] : (WX.index.some(x => x.id === 'pacific-front') ? 'pacific-front' : WX.index[0].id);
+  $('#wxPreset').value = want;
+  await wxLoadPreset(want);
+}
+/* called from tick(): keep the scrub on the clock, and the clock on the horizon */
+function wxTick(){
+  if (S.simMs >= WX_SPAN * 60000) S.simMs = S.simMs % (WX_SPAN * 60000);
+  const m = wxMin(), sc = $('#clockScrub');
+  if (sc && document.activeElement !== sc) sc.value = String(Math.round(m - WX_T0));
+  const lb = $('#scrubLbl'); if (lb) lb.textContent = wxClock(m);
+  if (WX.rules) wxDraw(false);
+  resTick(false);
+}
+
+/* =====================================================================
+   RESOURCES IN MOTION
+   What each consignment is, how much of its load has been collected, and
+   its trip to the terminal, at the network clock. Every instant comes from
+   the simulation's flows in out/weather/<preset>.json: the WEATHER timings
+   when the cells on the chart match the simulated run, the PLAN timings
+   otherwise (edited cells, or "(no weather)"). The page only interpolates
+   between a step's start and end. No tonnage is shown because
+   params/network-ops.json states none: "62%" is the share of the step's
+   time that has elapsed, not a quantity.
+   ===================================================================== */
+/* A resource is the flow id's prefix: GAS-SIN, GAS-CYP and GAS-BUR are all
+   drilled product. Several sources of one resource on one boat, one truck or
+   one stockpile are drawn as ONE token with a pip per load. */
+const RES_DEF = {
+  ORE:  { name:'Ore',             glyph:'hex',   col:'var(--r-ore)',  act:'mining'   },
+  GAS:  { name:'Drilled product', glyph:'drop',  col:'var(--r-gas)',  act:'drilling' },
+  CROP: { name:'Crop',            glyph:'leaf',  col:'var(--r-crop)', act:'farming'  },
+  BLK:  { name:'Blakely load',    glyph:'crate', col:'var(--r-blk)'  },
+  ITEM: { name:'The item',        glyph:'star',  col:'var(--r-item)' }
+};
+const RES_ORDER = ['GAS', 'ORE', 'CROP', 'ITEM'];
+const RES = { cache:null, wall:0, key:'' };
+
+const resKind = id => String(id || '').split('-')[0];
+function resDef(id){ return RES_DEF[resKind(id)] || { name:id, glyph:'crate', col:'var(--ink-2)' }; }
+function resGlyphD(kind, r){
+  const f = v => (v * r).toFixed(2);
+  switch (kind){
+    case 'hex': {
+      let d = '';
+      for (let i = 0; i < 6; i++){ const a = Math.PI / 6 + i * Math.PI / 3; d += (i ? 'L' : 'M') + f(1.1 * Math.cos(a)) + ' ' + f(1.1 * Math.sin(a)); }
+      return d + 'Z';
+    }
+    case 'drop': return 'M0 ' + f(-1.2) + 'C' + f(.55) + ' ' + f(-.45) + ' ' + f(.95) + ' ' + f(.05) + ' ' + f(.95) + ' ' + f(.4) +
+      'A' + f(.95) + ' ' + f(.95) + ' 0 0 1 ' + f(-.95) + ' ' + f(.4) + 'C' + f(-.95) + ' ' + f(.05) + ' ' + f(-.55) + ' ' + f(-.45) + ' 0 ' + f(-1.2) + 'Z';
+    case 'leaf': return 'M' + f(-.95) + ' ' + f(.95) + 'C' + f(-1.05) + ' ' + f(-.3) + ' ' + f(-.1) + ' ' + f(-1.05) + ' ' + f(1) + ' ' + f(-1) +
+      'C' + f(1.05) + ' ' + f(.1) + ' ' + f(.3) + ' ' + f(1.05) + ' ' + f(-.95) + ' ' + f(.95) + 'Z' +
+      'M' + f(-.95) + ' ' + f(.95) + 'L' + f(.4) + ' ' + f(-.4);
+    case 'star': return 'M0 ' + f(-1.3) + 'L' + f(.33) + ' ' + f(-.33) + 'L' + f(1.3) + ' 0L' + f(.33) + ' ' + f(.33) +
+      'L0 ' + f(1.3) + 'L' + f(-.33) + ' ' + f(.33) + 'L' + f(-1.3) + ' 0L' + f(-.33) + ' ' + f(-.33) + 'Z';
+    default: return 'M' + f(-1) + ' ' + f(-.85) + 'H' + f(1) + 'V' + f(.85) + 'H' + f(-1) + 'Z' +
+      'M' + f(-1) + ' ' + f(-.85) + 'L' + f(1) + ' ' + f(.85) + 'M' + f(1) + ' ' + f(-.85) + 'L' + f(-1) + ' ' + f(.85);
+  }
+}
+function resGlyphSVG(id, px){
+  const d = resDef(id);
+  return '<svg viewBox="-10 -10 20 20" width="' + px + '" height="' + px + '" aria-hidden="true"><path d="' + resGlyphD(d.glyph, 6.6) +
+    '" fill="' + d.col + '" stroke="var(--halo)" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+}
+
+/* which flows, and which side of them */
+function resSource(){
+  const r = WX.result;
+  if (r && Array.isArray(r.flows) && r.flows.length){
+    RES.cache = r.flows;
+    return WX.resultMatches
+      ? { flows:r.flows, side:'wx', why:'weather timings from the simulation, ' + (r.scenario && r.scenario.id || 'this preset') }
+      : { flows:r.flows, side:'base', why:'plan timings: the cells on the chart no longer match the simulated run' };
+  }
+  if (RES.cache) return { flows:RES.cache, side:'base', why:'plan timings, no weather' };
+  return null;
+}
+const resT = (st, side) => (st && st[side] && st[side].start != null) ? st[side] : null;
+const resSiteName = id => { const s = S.net && S.net.byId[id]; return s ? SHORT(s.name) : id; };
+function resSiteXY(id){ const s = S.net && S.net.byId[id]; return s ? project(+s.lat, +s.lon) : null; }
+function resLeg(id){ return (S.net && S.net.routes.find(r => r.leg_id === id)) || null; }
+
+/* the sequence of places a flow visits, for "Cypress → Guemes" */
+function resStops(f){
+  const out = [];
+  for (const st of f.steps){
+    const at = st.kind === 'sail' ? (resLeg(st.leg) || {}).to : st.kind === 'climb' ? 'orbit' : st.site;
+    if (at && out[out.length - 1] !== at) out.push(at);
+  }
+  return out;
+}
+function resFinalSite(f){
+  for (let i = f.steps.length - 1; i >= 0; i--){
+    const st = f.steps[i];
+    if (st.site) return st.site;
+    if (st.kind === 'sail'){ const r = resLeg(st.leg); if (r) return r.to; }
+  }
+  return null;
+}
+/* when an input is used up: the first step of the flow that waits for it,
+   made at the site where the input was delivered */
+function resConsumedAt(src, f){
+  const rows = (WX.ops && WX.ops.flows && WX.ops.flows.rows) || [];
+  const user = rows.find(x => (x.after || []).indexOf(f.flow) >= 0);
+  if (!user) return null;
+  const u = src.flows.find(x => x.flow === user.id && x.day === f.day);
+  if (!u) return null;
+  const site = resFinalSite(f);
+  const st = u.steps.find(s => s.site === site && s.activity !== 'drayage' && resT(s, src.side));
+  return st ? { at:resT(st, src.side).start, by:user.id } : null;
+}
+
+function resState(src, f, m){
+  const side = src.side, steps = f.steps;
+  let first = null;
+  for (const st of steps){ const t = resT(st, side); if (t){ first = t; break; } }
+  if (!first) return { phase:'unscheduled' };
+  if (m < first.start) return { phase:'pending', at:first.start };
+  for (let i = 0; i < steps.length; i++){
+    const st = steps[i], t = resT(st, side);
+    if (!t || st.kind === 'wait') continue;
+    if (t.ready != null && m >= t.ready && m < t.start) return { phase:'waiting', i:i, st:st, t:t };
+    if (m >= t.start && m < t.end) return { phase:'active', i:i, st:st, t:t, frac:(m - t.start) / Math.max(1e-6, t.end - t.start) };
+  }
+  const end = side === 'wx' ? f.wx_end : f.base_end;
+  if (end != null && m >= end){
+    const c = resConsumedAt(src, f);
+    if (c && m >= c.at) return { phase:'consumed', end:end, by:c.by, at:c.at };
+    return { phase:'done', end:end };
+  }
+  return { phase:'gap' };
+}
+/* where a step happens: its own "at" (a farm plot, the Flounder Bay marina)
+   or its site */
+function resStepXY(st){
+  if (st && st.at && st.at.lat != null) return project(+st.at.lat, +st.at.lon);
+  return st && st.site ? resSiteXY(st.site) : null;
+}
+/* the source's short name: "Decatur", "San Juan Valley" */
+function resSrcName(f){
+  const st = f.steps.find(s => s.kind !== 'wait');
+  if (!st) return f.flow;
+  if (st.at && st.at.name) return String(st.at.name).replace(/ farm$/, '').replace(/,.*$/, '');
+  const s = S.net && S.net.byId[st.site];
+  return s ? (s.island || SHORT(s.name)) : st.site;
+}
+/* the truck's straight line: from where the load is (the end of the last
+   sailing, or the last place it was worked) to where it goes next (the start
+   of the next sailing, or the next place) */
+function resDrayPath(f, i){
+  const st = f.steps[i], nx = f.steps[i + 1], pv = f.steps[i - 1];
+  const legEnd = r => r.P.pts[r.P.pts.length - 1];
+  let a = null, b = null;
+  if (pv && pv.kind === 'sail'){ const r = resLeg(pv.leg); if (r) a = legEnd(r); }
+  else if (pv && pv.kind !== 'wait') a = resStepXY(pv);
+  if (nx && nx.kind === 'sail'){ const r = resLeg(nx.leg); if (r) b = r.P.pts[0]; }
+  else if (nx && nx.kind !== 'climb') b = resStepXY(nx);
+  a = a || resStepXY(st); b = b || resStepXY(st);
+  if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) < 1) return null;
+  return [a, b];
+}
+function resStatus(f, s, m){
+  const pct = v => Math.round(v * 100) + '%';
+  const left = t => wxDur(Math.max(0, t.end - m));
+  switch (s.phase){
+    case 'pending': return 'starts ' + wxClock(s.at);
+    case 'unscheduled': return 'not scheduled inside the horizon';
+    case 'consumed': return 'used in ' + resDef(s.by).name.toLowerCase() + ' at ' + wxClock(s.at);
+    case 'done': return f.flow === 'ITEM' ? 'on the climber, ' + wxClock(s.end) : 'delivered to ' + resSiteName(resFinalSite(f)) + ' at ' + wxClock(s.end);
+    case 'gap': return 'between steps';
+  }
+  const st = s.st;
+  if (s.phase === 'waiting'){
+    if (st.kind === 'sail') return 'loaded at the landing, waits for the ' + wxClock(s.t.start) + ' ' + st.leg;
+    if (st.kind === 'climb') return 'staged, waits for the ' + wxClock(s.t.start) + ' climber';
+    return 'waiting to ' + st.label;
+  }
+  if (st.kind === 'sail'){ const r = resLeg(st.leg); return 'aboard ' + st.leg + ' to ' + (r ? resSiteName(r.to) : '?') + ', ' + left(s.t) + ' to go'; }
+  if (st.activity === 'drayage') return st.label + ', ' + left(s.t) + ' to go';
+  if (s.i === 0 && f.flow !== 'ITEM') return st.label + ': ' + pct(s.frac) + ' of the load collected';
+  return st.label + ': ' + pct(s.frac);
+}
+
+/* ---- the chart ---- */
+function resTag(g, x, y, def, text, k){
+  const t = el('text', { x:x, y:y, 'font-size':(9.5 * k).toFixed(2), fill:'var(--ink)',
+    stroke:'var(--halo)', 'stroke-width':3 * k, 'stroke-linejoin':'round' });
+  const a = el('tspan', { fill:def.col }); a.textContent = def.name;
+  const b = el('tspan', {}); b.textContent = ' ' + text;
+  t.appendChild(a); t.appendChild(b); g.appendChild(t);
+}
+function resToken(g, x, y, def, k, ring, frac, dashed){
+  const R = 8.6 * k;
+  g.appendChild(el('circle', { cx:x, cy:y, r:R, fill:'var(--surface)', stroke:'var(--halo)', 'stroke-width':1.2 * k, opacity:.94 }));
+  if (ring){
+    g.appendChild(el('circle', { cx:x, cy:y, r:R - 1.4 * k, fill:'none', stroke:'color-mix(in srgb, ' + def.col + ' 28%, transparent)', 'stroke-width':2.6 * k }));
+    const fr = Math.max(0, Math.min(1, frac));
+    if (fr > 0.002){
+      const rr = R - 1.4 * k;
+      const d = fr >= 0.999
+        ? 'M' + x + ' ' + (y - rr) + 'A' + rr + ' ' + rr + ' 0 1 1 ' + (x - 0.01) + ' ' + (y - rr)
+        : (() => { const a = -Math.PI / 2 + fr * 2 * Math.PI;
+            return 'M' + x + ' ' + (y - rr) + 'A' + rr + ' ' + rr + ' 0 ' + (fr > 0.5 ? 1 : 0) + ' 1 ' + (x + rr * Math.cos(a)).toFixed(2) + ' ' + (y + rr * Math.sin(a)).toFixed(2); })();
+      g.appendChild(el('path', { d:d, fill:'none', stroke:def.col, 'stroke-width':2.6 * k, 'stroke-linecap':'round',
+        'stroke-dasharray': dashed ? (2.2 * k) + ' ' + (1.8 * k) : null }));
+    }
+  } else {
+    g.appendChild(el('circle', { cx:x, cy:y, r:R - 1 * k, fill:'none', stroke:def.col, 'stroke-width':2 * k }));
+  }
+  const p = el('path', { d:resGlyphD(def.glyph, 4.1 * k), fill:def.col, stroke:'var(--halo)', 'stroke-width':0.9 * k,
+    'stroke-linejoin':'round', transform:'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')' });
+  g.appendChild(p);
+}
+function resTrail(g, pts, def, k, done){
+  if (!pts || pts.length < 2) return;
+  g.appendChild(el('path', { d:dPath(pts), fill:'none', stroke:def.col, 'stroke-width':(done ? 3.4 : 1.6) * k,
+    'stroke-linecap':'round', 'stroke-linejoin':'round', opacity: done ? .9 : .6,
+    'stroke-dasharray': done ? null : (4 * k) + ' ' + (3.5 * k) }));
+}
+function resPathPts(P, a, b){
+  const out = [], n = Math.max(2, Math.ceil(Math.abs(b - a) * 40));
+  for (let j = 0; j <= n; j++){ const q = atFraction(P, a + (b - a) * j / n); out.push([q.x, q.y]); }
+  return out;
+}
+/* what each producing site does, drawn on the chart: a field patch at each of
+   the four San Juan farm plots, a hollow drop at a drill site, a hollow hex at
+   a pit. From params/network-ops.json site_activities, so it follows the file. */
+function resSitesLayer(g, k){
+  const rows = (WX.ops && WX.ops.site_activities && WX.ops.site_activities.rows) || [];
+  const KIND = { mining:'ORE', drilling:'GAS', farming:'CROP' };
+  for (const r of rows){
+    const kind = KIND[r.activity];
+    if (!kind) continue;
+    const def = RES_DEF[kind], xy = r.at && r.at.lat != null ? project(+r.at.lat, +r.at.lon) : resSiteXY(r.site);
+    if (!xy) continue;
+    const gg = el('g', { class:'resSite', transform:'translate(' + xy[0].toFixed(2) + ' ' + xy[1].toFixed(2) + ')' });
+    const ttl = el('title', {}); ttl.textContent = (r.label || r.activity) + ' · ' + r.activity; gg.appendChild(ttl);
+    if (kind === 'CROP' && r.at){
+      /* a plot: a rounded field with furrows */
+      const w = 22 * k, h = 14 * k;
+      gg.appendChild(el('rect', { x:-w / 2, y:-h / 2, width:w, height:h, rx:3 * k, transform:'rotate(-18)',
+        fill:'color-mix(in srgb, ' + def.col + ' 22%, transparent)', stroke:def.col, 'stroke-width':1.1 * k }));
+      for (let j = -2; j <= 2; j++)
+        gg.appendChild(el('path', { d:'M' + (-w / 2 + 3 * k) + ' ' + (j * 2.4 * k) + 'H' + (w / 2 - 3 * k), transform:'rotate(-18)',
+          stroke:def.col, 'stroke-width':.8 * k, opacity:.7 }));
+      const t = el('text', { x:0, y:h / 2 + 10 * k, 'text-anchor':'middle', 'font-size':(8.4 * k).toFixed(2), fill:'var(--ink-2)',
+        stroke:'var(--halo)', 'stroke-width':2.6 * k, 'stroke-linejoin':'round', 'font-style':'italic' });
+      t.textContent = String(r.at.name || '').replace(/ farm$/, '').replace(/,.*$/, '');
+      gg.appendChild(t);
+    } else {
+      gg.appendChild(el('path', { d:resGlyphD(def.glyph, 7.4 * k), fill:'color-mix(in srgb, ' + def.col + ' 18%, transparent)',
+        stroke:def.col, 'stroke-width':1.3 * k, 'stroke-linejoin':'round', opacity:.9 }));
+    }
+    g.appendChild(gg);
+  }
+}
+/* n loads in one token: a pip each under it, or a number past six */
+function resPips(g, x, y, def, k, n){
+  if (n < 2) return;
+  const R = 8.6 * k, cy = y + R + 3.4 * k;
+  if (n > 6){
+    const t = el('text', { x:x, y:cy + 3 * k, 'text-anchor':'middle', 'font-size':(8 * k).toFixed(2), 'font-weight':700, fill:def.col,
+      stroke:'var(--halo)', 'stroke-width':2.4 * k, 'stroke-linejoin':'round' });
+    t.textContent = '×' + n; g.appendChild(t); return;
+  }
+  for (let j = 0; j < n; j++)
+    g.appendChild(el('circle', { cx:x + (j - (n - 1) / 2) * 3.6 * k, cy:cy, r:1.45 * k, fill:def.col, stroke:'var(--halo)', 'stroke-width':.7 * k }));
+}
+const RES_SLOTS = [[15, -13], [15, 13], [-15, -13], [-15, 13], [0, -24], [0, 24], [30, 0], [-30, 0]];
+function resDraw(m){
+  const g = G.res;
+  if (!g) return;
+  clear(g);
+  if (!S.net || !S.layers.resources) return;
+  const k = S.K;
+  resSitesLayer(g, k);
+  const src = resSource();
+  if (!src) return;
+  const used = {};
+  const slotAt = (key, x, y) => { const n = used[key] = (used[key] || 0) + 1; const o = RES_SLOTS[(n - 1) % RES_SLOTS.length]; return [x + o[0] * k, y + o[1] * k]; };
+  const vis = [];
+  for (const f of src.flows){
+    const s = resState(src, f, m);
+    if (s.phase === 'pending' || s.phase === 'unscheduled' || s.phase === 'consumed' || s.phase === 'gap') continue;
+    if (s.phase === 'done' && f.flow !== 'ITEM' && !resConsumedAt(src, f) && m - s.end > 180) continue;   /* nothing uses it: shown for 3 h */
+    if (s.phase === 'done' && f.flow === 'ITEM' && m - s.end > 90) continue;
+    vis.push({ f:f, s:s });
+  }
+  /* one token per resource per place: the boat, the truck, the shelf */
+  const locKey = (f, s) => {
+    if (s.phase === 'done') return 'F|' + resFinalSite(f);
+    const st = s.st;
+    if (st.kind === 'sail') return (s.phase === 'active' ? 'S|' : 'L|') + st.leg + '|' + s.t.start;
+    if (st.kind === 'climb') return 'C|' + s.t.start;
+    if (s.phase === 'active' && st.activity === 'drayage'){ const p = resDrayPath(f, s.i); if (p) return 'D|' + p[0].join() + '|' + p[1].join() + '|' + s.t.start; }
+    const xy = resStepXY(st) || [0, 0];
+    return 'W|' + s.phase + '|' + xy.join() + '|' + st.label;
+  };
+  const groups = new Map();
+  for (const v of vis){
+    const gk = resKind(v.f.flow) + '|' + locKey(v.f, v.s);
+    if (!groups.has(gk)) groups.set(gk, []);
+    groups.get(gk).push(v);
+  }
+  const title = gr => gr.map(v => resDef(v.f.flow).name + ' D' + v.f.day + ', ' + resSrcName(v.f) + ': ' + resStatus(v.f, v.s, m)).join('\n');
+  const addTitle = (gg, gr) => { const t = el('title', {}); t.textContent = title(gr); gg.appendChild(t); };
+  const moving = [], parked = [];
+  for (const gr of groups.values()){
+    const v = gr[0], f = v.f, s = v.s, def = resDef(f.flow), st = s.st, n = gr.length;
+    const many = n > 1 ? ' ×' + n : '';
+    if (s.phase === 'active' && st.kind === 'sail'){
+      const r = resLeg(st.leg);
+      if (!r) continue;
+      const q = atFraction(r.P, s.frac);
+      moving.push(() => {
+        const gg = el('g', { class:'resTok' });
+        addTitle(gg, gr);
+        resTrail(gg, resPathPts(r.P, 0, s.frac), def, k, true);
+        resTrail(gg, resPathPts(r.P, s.frac, 1), def, k, false);
+        resToken(gg, q.x, q.y, def, k, false, 0, false);
+        resPips(gg, q.x, q.y, def, k, n);
+        resTag(gg, q.x + 12 * k, q.y + 3.4 * k, def, many + ' → ' + resSiteName(r.to), k);
+        g.appendChild(gg);
+      });
+      continue;
+    }
+    if (s.phase === 'active' && st.activity === 'drayage'){
+      const p = resDrayPath(f, s.i);
+      if (p){
+        const x = p[0][0] + (p[1][0] - p[0][0]) * s.frac, y = p[0][1] + (p[1][1] - p[0][1]) * s.frac;
+        moving.push(() => {
+          const gg = el('g', { class:'resTok' });
+          addTitle(gg, gr);
+          resTrail(gg, [p[0], [x, y]], def, k, true);
+          resTrail(gg, [[x, y], p[1]], def, k, false);
+          resToken(gg, x, y, def, k, false, 0, false);
+          resPips(gg, x, y, def, k, n);
+          g.appendChild(gg);
+        });
+        continue;
+      }
+    }
+    /* parked: at a site, at a landing, or delivered */
+    let key, base, frac = 1, dashed = false, tag = null;
+    if (s.phase === 'waiting' && st.kind === 'sail'){
+      const r = resLeg(st.leg);
+      if (!r) continue;
+      base = r.P.pts[0]; key = 'L:' + st.leg; dashed = true;
+    } else if (s.phase === 'waiting' && st.kind === 'climb'){
+      key = 'FID-01'; base = resSiteXY('FID-01'); dashed = true; tag = ' staged · climber ' + wxClock(s.t.start);
+    } else if (s.phase === 'waiting'){
+      base = resStepXY(st); key = base && base.join(); dashed = true;
+    } else if (s.phase === 'active'){
+      base = resStepXY(st); key = base && base.join(); frac = gr.reduce((a, x) => a + x.s.frac, 0) / n;
+      if (f.flow === 'ITEM') tag = ' ' + String(st.label).split(' ')[0] + ' ' + Math.round(frac * 100) + '%';
+    } else if (s.phase === 'done'){
+      if (f.flow === 'ITEM'){ key = 'FID-01'; base = resSiteXY('FID-01'); tag = ' ↑ on the climber'; }
+      else { const fs = resFinalSite(f); key = fs; base = resSiteXY(fs); }
+    }
+    if (!base) continue;
+    parked.push({ key:key, base:base, def:def, frac:frac, dashed:dashed, tag:tag, done:s.phase === 'done', gr:gr });
+  }
+  for (const p of parked){
+    const xy = slotAt(p.key, p.base[0], p.base[1]);
+    const gg = el('g', { class:'resTok', opacity: p.done ? .92 : 1 });
+    addTitle(gg, p.gr);
+    gg.appendChild(el('path', { d:dPath([p.base, xy]), stroke:p.def.col, 'stroke-width':1 * k, opacity:.6, fill:'none' }));
+    resToken(gg, xy[0], xy[1], p.def, k, true, p.frac, p.dashed);
+    resPips(gg, xy[0], xy[1], p.def, k, p.gr.length);
+    if (p.done){   /* delivered: a check badge instead of a caption */
+      gg.appendChild(el('circle', { cx:xy[0] + 6.6 * k, cy:xy[1] - 6.6 * k, r:3.4 * k, fill:'var(--ok, #2f855a)', stroke:'var(--halo)', 'stroke-width':.9 * k }));
+      gg.appendChild(el('path', { d:'M' + (xy[0] + 4.9 * k) + ' ' + (xy[1] - 6.6 * k) + 'l' + 1.2 * k + ' ' + 1.3 * k + 'l' + 2.4 * k + ' ' + (-2.6 * k),
+        stroke:'#fff', 'stroke-width':1 * k, fill:'none', 'stroke-linecap':'round' }));
+    }
+    if (p.tag){
+      resTag(gg, xy[0] + (xy[0] >= p.base[0] ? 11 : -11) * k, xy[1] + 3.4 * k, p.def, p.tag, k);
+      if (xy[0] < p.base[0]) gg.lastChild.setAttribute('text-anchor', 'end');
+    }
+    g.appendChild(gg);
+  }
+  moving.forEach(fn => fn());
+}
+
+/* ---- the panel: one card per resource, a pip per source ---- */
+function resPipSVG(def, s, frac){
+  const r = 7, c = 2 * Math.PI * r, done = s.phase === 'done' || s.phase === 'consumed';
+  const f = done ? 1 : s.phase === 'pending' || s.phase === 'unscheduled' ? 0 : Math.max(0, Math.min(1, frac));
+  return '<svg viewBox="-10 -10 20 20" width="20" height="20" aria-hidden="true">' +
+    '<circle r="' + r + '" fill="' + (done ? def.col : 'var(--surface)') + '" stroke="color-mix(in srgb, ' + def.col + ' 30%, transparent)" stroke-width="2.6"/>' +
+    (done ? '' : '<circle r="' + r + '" fill="none" stroke="' + def.col + '" stroke-width="2.6" transform="rotate(-90)" stroke-dasharray="' + (f * c).toFixed(2) + ' ' + c.toFixed(2) + '"' +
+      (s.phase === 'waiting' ? ' opacity=".55"' : '') + '/>') +
+    (s.phase === 'consumed' ? '<path d="M-3.4 0H3.4" stroke="var(--surface)" stroke-width="2"/>' : done ? '<path d="M-3 .2l2 2.2 4-4.4" stroke="var(--surface)" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : '') +
+    '</svg>';
+}
+function resRenderPanel(m, force){
+  const box = $('#resRows'), why = $('#resWhy');
+  if (!box) return;
+  const now = performance.now();
+  const src = S.net ? resSource() : null;
+  const key = (src ? src.why : '') + '|' + Math.floor(m);
+  if (!force && (key === RES.key || now - RES.wall < 220)) return;
+  RES.key = key; RES.wall = now;
+  if (!src){
+    why.textContent = 'needs the simulation output in out/weather/';
+    box.innerHTML = '<p class="dim" style="margin:0">No flows loaded. Run <code>dotnet run --project sim\\Archipelago.Sim -- weather --all</code> and serve the repository root.</p>';
+    return;
+  }
+  why.textContent = src.why + '. A ring is the share of a load\'s journey elapsed, not tonnage: no quantity is modelled.';
+  const side = src.side;
+  const span = f => {
+    const firstT = f.steps.map(st => st.kind === 'wait' ? null : resT(st, side)).find(Boolean);
+    const t0 = firstT ? firstT.start : 0;
+    const times = f.steps.map(st => resT(st, side)).filter(Boolean);
+    const t1 = (side === 'wx' ? f.wx_end : f.base_end) || (times.length ? times[times.length - 1].end : t0 + 1);
+    return [t0, Math.max(t0 + 1, t1)];
+  };
+  const journey = (f, def, t0, t1) => {
+    const pc = x => (Math.max(0, Math.min(1, (x - t0) / (t1 - t0))) * 100).toFixed(2) + '%';
+    let segs = '';
+    for (const st of f.steps){
+      const t = resT(st, side);
+      if (!t || st.kind === 'wait') continue;
+      if (t.ready != null && t.start > t.ready + 0.5)
+        segs += '<span class="w" style="left:' + pc(t.ready) + ';width:calc(' + pc(t.start) + ' - ' + pc(t.ready) + ')" title="waiting ' + esc(wxDur(t.start - t.ready)) + '"></span>';
+      if (t.end > t.start)
+        segs += '<span style="left:' + pc(t.start) + ';width:calc(' + pc(t.end) + ' - ' + pc(t.start) + ');background:' +
+          (st.kind === 'sail' ? def.col : 'color-mix(in srgb, ' + def.col + ' ' + (st.activity === 'drayage' ? 35 : 60) + '%, transparent)') +
+          '" title="' + esc(st.label + ' ' + wxClock(t.start) + '–' + wxClock(t.end)) + '"></span>';
+    }
+    const mk = (m >= t0 && m <= t1) ? '<span class="mk" style="left:' + pc(m) + '"></span>' : '';
+    return '<div class="rj" aria-hidden="true">' + segs + mk + '</div>';
+  };
+  const cards = [];
+  for (const kind of RES_ORDER){
+    const def = RES_DEF[kind];
+    const all = src.flows.filter(f => resKind(f.flow) === kind).map(f => ({ f:f, s:resState(src, f, m) }));
+    if (!all.length) continue;
+    /* the day on show: the earliest with a load still moving, else the last delivered */
+    const days = [...new Set(all.map(v => v.f.day))].sort((a, b) => a - b);
+    const busy = d => all.some(v => v.f.day === d && (v.s.phase === 'active' || v.s.phase === 'waiting' || v.s.phase === 'gap' || (v.s.phase === 'done' && m - v.s.end < 360)));
+    const started = d => all.some(v => v.f.day === d && v.s.phase !== 'pending' && v.s.phase !== 'unscheduled');
+    const day = days.find(busy) ?? [...days].reverse().find(started) ?? days[0];
+    const rows = all.filter(v => v.f.day === day);
+    const dest = [...new Set(rows.map(v => resSiteName(resFinalSite(v.f))))].join(', ');
+    const cnt = {}; rows.forEach(v => { const p = v.s.phase === 'consumed' ? 'used' : v.s.phase === 'done' ? (kind === 'ITEM' ? 'in orbit' : 'delivered')
+      : v.s.phase === 'active' ? (v.s.st.kind === 'sail' ? 'aboard' : v.s.st.activity === 'drayage' ? 'on a truck' : v.s.i === 0 ? def.act || 'working' : 'handling')
+      : v.s.phase === 'waiting' ? 'waiting' : v.s.phase === 'pending' ? 'not started' : 'between steps'; cnt[p] = (cnt[p] || 0) + 1; });
+    const summary = Object.entries(cnt).map(([p, n]) => n + ' ' + p).join(' · ');
+    /* the slowest load sets the bar: that is the one the item waits for */
+    let slow = rows[0], sT = span(slow.f);
+    rows.forEach(v => { const t = span(v.f); if (t[1] > sT[1]){ slow = v; sT = t; } });
+    const pips = kind === 'ITEM' ? '' : '<div class="rp">' + rows.map(v => {
+      const [t0, t1] = span(v.f);
+      return '<span title="' + esc(resSrcName(v.f) + ': ' + resStatus(v.f, v.s, m)) + '">' + resPipSVG(def, v.s, (m - t0) / (t1 - t0)) + '<b>' + esc(resSrcName(v.f)) + '</b></span>';
+    }).join('') + '</div>';
+    const live = rows.some(v => v.s.phase === 'active' || v.s.phase === 'waiting');
+    const status = kind === 'ITEM' ? resStatus(slow.f, slow.s, m)
+      : rows.length + ' load' + (rows.length > 1 ? 's' : '') + ': ' + summary + (rows.length > 1 && slow.s.phase !== 'consumed' && slow.s.phase !== 'done' ? '. Slowest: ' + resSrcName(slow.f) : '');
+    cards.push('<div class="resrow' + (kind === 'ITEM' ? ' item' : '') + (live ? ' live' : rows.every(v => v.s.phase === 'pending') ? ' idle' : '') + '">' + resGlyphSVG(kind, 18) +
+      '<span class="rn">' + esc(def.name) + '<i>D' + day + '</i></span>' +
+      '<span class="rr">' + esc(kind === 'ITEM' ? resStops(slow.f).map(id => id === 'orbit' ? 'orbit' : resSiteName(id)).join(' → ') : '→ ' + dest) + '</span>' +
+      pips + journey(slow.f, def, sT[0], sT[1]) +
+      '<span class="rs">' + esc(status) + '</span></div>');
+  }
+  box.innerHTML = cards.join('');
+}
+function resTick(force){
+  if (!S.net) return;
+  const m = wxMin();
+  resDraw(m);
+  resRenderPanel(m, force);
+}
+
 function rebuild(){
   measure();
   renderElevator();
@@ -2724,20 +4725,26 @@ function rebuild(){
   drawVessels(S.simMs / 60000);
   updateList();
   $('#clockT').textContent = fmtClock(S.simMs);
+  /* the geography file can replace every leg's track: re-sample them */
+  WX.targets = wxBuildTargets(); WX.key = '';
+  if (WX.rules){ wxDraw(true); wxRenderList(); wxRenderImpact(); }
+  resTick(true);
   const sel = S.selected; S.selected = null; if (sel) select(sel); else renderDetail();
   chips();
 }
 
 /* ---- boot ---- */
 function boot(){
-  ['Islands','Dray','Routes','Sites','Terminals','Vessels','Labels','Deco','Hit']
+  ['Islands','Dray','Routes','Sites','Terminals','Vessels','Res','Labels','Deco','Hit','Wx','WxHi','WxTags','WxEdit']
     .forEach(n => { G[n.toLowerCase()] = document.getElementById('g' + n); });
 
   S.net = ingest(BAKED);
   if (window.innerWidth < 640) S.layers.labels = false;
   /* #LEG-ID deep-links to one leg, #site=SITE-ID opens one site */
   const frag = decodeURIComponent(location.hash.slice(1) || '');
-  const wantSite = frag.indexOf('site=') === 0 ? frag.slice(5) : null;
+  const wantSite = frag.indexOf('site=') === 0 ? frag.slice(5).split('&')[0] : null;
+  const wantT = /(?:^|&)st=(\d+(?:\.\d+)?)/.exec(frag);   /* #site=FID-01&st=2400 opens it at t+40:00, paused */
+  if (wantT) D.wantT = +wantT[1];
   if (!wantSite && frag && S.net.routes.some(r => r.leg_id === frag)) S.selected = frag;
   rebuild();
   if (wantSite) openSite(wantSite);
@@ -2745,6 +4752,7 @@ function boot(){
   D.gridHTML = $('#drillGrid').innerHTML;
   wireFollow();
   $('#drillClose').addEventListener('click', closeSite);
+  $('#wmsClose').addEventListener('click', closeSite);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && D.open) closeSite(); });
 
   document.querySelectorAll('[data-speed]').forEach(b =>
@@ -2775,6 +4783,19 @@ function boot(){
     S.layers.base = false; applyLayers();
     $('#srcChips').insertAdjacentHTML('afterbegin', '<span class="chip fb">basemap raster failed to load</span>');
   });
+
+  const scrub = $('#clockScrub');
+  scrub.addEventListener('input', () => {
+    S.simMs = +scrub.value * 60000;
+    if (S.net){ drawVessels(S.simMs / 60000); $('#clockT').textContent = fmtClock(S.simMs); if (D.open) drillTick(true); }
+    wxTick();
+  });
+  wxBoot();
+  viewWire();
+  /* #...&view=HEADING,TILT[,ZOOM] opens the chart already turned */
+  const vm = /(?:^|[#&])view=(-?[\d.]+),([\d.]+)(?:,([\d.]+))?/.exec(location.hash);
+  if (vm) setTimeout(() => viewSet({ yaw:+vm[1], tilt:+vm[2], zoom:vm[3] ? +vm[3] : 1 }), 0);
+  if (/(?:^|[#&])elev=1/.test(location.hash)){ ELEV.on = true; $('#vElev').checked = true; }
 
   requestAnimationFrame(tick);
 

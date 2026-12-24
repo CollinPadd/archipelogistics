@@ -101,6 +101,7 @@ done in `README.md`, all four parts.
 | `docs/img/first-frame-2026-12-23-2floors.png` | The first frame the renderer ever produced, captured from a real Vulkan run |
 | `sim/Archipelago.Sim/TimelineRun.cs` + `out/<site>/timeline.json` | **The site drill-down export, 2026-12-23.** `-- timeline` runs the real operations and the real travel model in one transaction, exports a replayable window, and **rolls back — there is no `--commit` flag**. See `docs/site-drilldown.md` |
 | `video/` | **15-second concept video, 2026-12-23.** Four Blender 5.3 shot scripts, each self-contained and re-runnable, reading `out/FID-01/timeline.json` and `out/network/geography.json`; `STYLE.md` is the shared spec, `assemble.py` stitches to `archipelago-15s.mp4` (14.0 s with crossfades). Rendered on the laptop iGPU at 16–24 TAA samples; the desktop 4060 Ti can re-render at 64. `frames/` is not shipped. An attention-getter for the page, not a model |
+| `params/weather-rules.json`, `params/network-ops.json`, `params/weather-scenarios/` + `out/weather/` | **The weather layer, 2026-12-23.** `-- weather --all` writes a baseline-vs-weather schedule per scenario; nothing touches the database. See `docs/weather.md` |
 | `viz-macro/index.html` | The network chart. **Sites are now clickable and open a 2D plan of the building in true metres** with its work running on the vessels' own clock. `#site=FID-01` deep-links one |
 
 ## What is verified, and what is not — read this before claiming anything works
@@ -627,6 +628,83 @@ LOP-01 at a quarter the scale — 7.4 m of doors against 5.6 m of storage. It is
 the template, not a quirk of site-01**, which is a much stronger argument that the door clustering is a
 generator artefact rather than a real building's layout. That question still needs the owner.
 
+### THE NETWORK PAGE HAS A WEATHER LAYER — 2026-12-23 (weather session)
+
+Full write-up in `docs/weather.md`. In short:
+
+- **Weather is scenario input, never ledger data.** `-- weather` reads `loc.site` and `net.leg` read-only
+  (the transaction is rolled back) and writes only `out/weather/`. `net.sailing` stays empty: the
+  timetable the weather acts on is **derived in memory** from `net.leg.sailings_per_day` and labelled
+  `ASSUMPTION`, like the flows, shifts and climber cadence in `params/network-ops.json`.
+- **Every threshold is in `params/weather-rules.json`, with a basis.** The sources include the NWS
+  marine definitions, COLREGS Rules 6/19/35, the AMS rain bands and OSHA/NOAA 30/30 lightning. Launch
+  holds for the climber are adapted from 14 CFR 417 App. G (10 nm / 30 min lightning; thick cloud into
+  freezing within 5 nm, used for icing too) and the NASA Artemis II wind limits. Each adaptation is
+  stated. The shear proxy is the one rule with no source at all.
+- **Overlapping cells take the worst effect, never the sum.** That is tested by exact equality, as are
+  the other three cases the brief named: a cell that covers nothing, fog over one leg, and the lightning
+  hold on the climber (+70 min exactly).
+- **What the presets found.** Fog delays the most sailings (22 of 192, 4 cancelled) and moves the item
+  to orbit by **0 min**. The Pacific front and the Fidalgo thunderstorm each cost the day-0 item **24 h**,
+  and in both cases through a missed **1-a-day charter** or a **farm shift boundary**, never the climber.
+  A held climber recovers in hours. The cadence worth sourcing first is the charters'.
+- **The page.** Place, drag and resize cells on the chart, with drift and a growing or shrinking radius.
+  A scrub on the network clock and a live preview of what is slowed and why come from the same rules file.
+  The impact panel shows **only the simulation's numbers**, and a fingerprint both sides compute
+  identically flags it as stale the moment the cells change. `#wx=pacific-front&t=D0-08:30` deep-links a
+  moment.
+
+- **Later the same day:** cells can **come and go** (`bursts`, seeded spells cut the same way in C# and
+  the page, and checked equal for all 7 Pacific-front cells). The Pacific front preset is now showery,
+  with returns on D1 and D2: still +24 h to orbit, through the same missed charter, and 14 held ops. The
+  **chart is a 3D plane**: drag to orbit, shift-drag to pan, wheel to zoom, and the pointer is
+  unprojected so weather editing works tilted. See `docs/weather.md`.
+
+- **Then: Sinclair and Cypress sail straight to Guemes** (owner's request). `db/012_direct_to_guemes.sql`
+  adds `CHTR-CYP-GUE` (4.886 km) and `CHTR-SIN-GUE` (7.123 km) and retires `CHTR-CYP-FID` and
+  `CHTR-SIN-FID`; nothing referenced them. The tracks come from the new `tools/route_legs.py`: the same
+  A* as `geography.py`, run over the rings already in `geography.json` because the OSM cache is not on
+  disk. A positive control re-routed the two retired legs and `CHTR-BUR-FID` to within 0.6% of their
+  stored tracks. Use `py -3.11` for it, the interpreter with Pillow. The ore and drilled-product flows
+  now land at the Guemes west shore, truck 6 min to the works and are received there. The page's baked
+  legs were re-baked from the live `net.leg`; the old copy predated `db/011`. Weather re-run: fog and
+  front are unchanged, and the storm has 6 held ops (+1, the new Guemes yard). The page gained a
+  **`Resources` layer**: what each load is, how much is collected, and its trip to the terminal, all
+  from the simulation's flows. `video/story0_origins.py` still draws the old Fidalgo legs; it is a
+  rendered film and was not re-rendered.
+
+- **Then: the flows rebuilt** (owner's request, 2026-12-23). Drilling on Sinclair, Cypress and Burrows;
+  mining on Decatur, Center, Obstruction, Blakely and Waldron (the islands with no product; no site
+  added); San Juan farms only, on four plots, each a step `"at"` position. `db/013_burrows_flounder_bay.sql`
+  lands the Burrows charter at Flounder Bay (Skyline Marine Center), and the load
+  trucks on to the county landing. `db/014_burrows_west_landing.sql` then moved the Burrows landing to
+  the island's west point by the lighthouse (the old point, called a centroid in 009, sat on the
+  north-east horn in Burrows Pass), so the boat sails 2.536 km round the north shore. `db/015_flounder_bay_channel.sql`: a sand spit closes Flounder Bay off from Burrows Bay, so the
+  track now keeps south of the spit, rounds its free east end and runs up the basin to Skyline (4.139 km).
+  Past the bay entrance it is hand-traced from the OSM coastline (Overpass, 2026-12-23), because the 75 m
+  mask cannot resolve the channel; the route's basis says so. Then two page features: an `Elevator`
+  checkbox (a perpendicular parabola tether at the Fidalgo base, climber on the simulated departures) and
+  a WMS panel in the right-hand column when a warehouse is clicked (procedures, ledger moves verified as
+  they post, books at the instant, oracles). `tools/route_legs.py` gained `@LAT,LON,NAME` landing overrides and
+  `--dump LAT,LON` (prints the water mask; the inner marina basin is sealed at 75 m). The sim honours
+  `"at"` on steps and site activities (`WeatherSchedule.cs`, `WeatherRun.cs`). Re-run: fog 21/192 +0,
+  front 4/192 +18 h, storm 3/192 (2 cancelled) +18 h; the item's plan is now the D1 08:00 climber
+  because ore via Lopez lands at 18:12. 112 tests pass, 0 invariants violated. The page: one token per
+  resource per place with pips, per-resource cards, producing-site glyphs, farm plots, upright labels
+  with collision culling when turned, `#view=` in the hash. Four critique agents reviewed the visuals;
+  their advice is summarised in the conversation, not yet acted on beyond these.
+
+**Verified:** `dotnet test` **112 passed** (104 + 8 `WeatherTests`); `check_invariants.py --dsn` **0
+violated**; `-- timeline` still rolls back clean. The page was rendered headless in Chrome in both
+themes; its fingerprint equals the C# one for every preset, and synthetic pointer events placed, flagged
+and moved a cell.
+
+**Environment trap on this desktop.** If VS Code was started before the user-level variables were set,
+its shells do not have `ARCHIPELAGO_DSN`. 77 tests then fail with "ARCHIPELAGO_DSN is not set", and
+`check_invariants.py` reports `psycopg not installed`, because psycopg cannot find libpq without
+`C:\Program Files\PostgreSQL\16\bin` on PATH. Restart the editor, or read the variable from the user
+registry. Use `py -3.14`; the bare `python` on PATH is a different interpreter.
+
 ### THE DRILL-DOWN FOLLOWS ONE LOT THROUGH ITS PROCEDURES — 2026-12-23 (later session)
 
 Full write-up in `docs/site-drilldown.md`, section *Following one lot*. In short:
@@ -831,3 +909,32 @@ segment. This may bind before the lifts do, which would make the 1.41× finding 
   is the functional checklist archipelago's coverage was measured against. Do not edit it from here.
 - `../shearline/` — the .NET crash-and-retry harness this is eventually the system under test for. Read
   `../shearline` only if wiring that up; the invariant `scope` field already encodes what it needs.
+
+
+### EVERY WAREHOUSE RUNS ITS OWN CHAIN; GUEMES TAPS CASKS AND HAS A FACTORY — 2026-12-23
+
+- **Per-site chains.** `params/site-*.json` may declare a `chain` block (`docs/site-chain.md`);
+  `-- timeline --site X` runs it (sim `SiteChain.cs`) in place of the legacy FAB-TANK kit. All six
+  warehouses now have one and a timeline: GUE-01, FID-01, LOP-01, SJI-01, ORC-01, SHW-01. Every run:
+  oracles PROV-01/PROV-02/LEDG-01 at 0, nothing persisted after rollback.
+- **GUE-01.** `params/site-gue.json`: one floor, 3 doors, and a `factory` block (six cells beyond the
+  north end of the rack: TAP, BLEND, LEACH, SMELT, FORGE, ASSY; zone FACTORY, zone_type repack,
+  path-node kind kitting). The chain taps 120 L and 60 L off two 200 L casks (the rest stays on tap,
+  on the books), cuts the draw 1 : 1.5 with diluent, leaches 2% key minerals from 1,500 kg of crop,
+  smelts ore to ingot at 70%, processes ingots with the concentrate into billet and assembles the
+  product with the blend. Items and the litre unit: `db/016`. Yard items: `db/017`. New yard
+  geometry: `params/site-sji.json`, `site-orc.json`, `site-shw.json`.
+- **Generator.** `tools/generate_site.py` emits the factory cells; `load_site.py` adds the FACTORY
+  zone; every rack-slot filter now excludes FACTORY.
+- **Page.** The WMS panel shows each site's own procedures with what each verifies; the floor plan
+  draws the factory hall; the lot follow labels tap/dilute/... steps. The network card and "Read
+  this before you trust the picture" moved to the bottom of the page; the WMS column only exists
+  while a site is open, otherwise the chart is full width. Orbit drag no longer triggers the
+  browser's image drag (the no-drop cursor), is damped with a little momentum, and tilt stops at
+  68 degrees with soft resistance.
+- **ORC-02, the N0RD compound** (owner's name): a second warehouse on Orcas, north near Eastsound
+  (position ASSUMPTION), `params/site-n0rd.json`. It receives and holds 20 L of the works' OIL-BLEND,
+  released only after 36 finished GUE-PRODUCT ("dozens", owner). It is not an elevator leg; the
+  elevator is unchanged.
+- **Next brief:** `PROMPT-next-orcas-elevator-leg.md` (Delft 2015 / Haber 1910 thesis applied to
+  logistics, the Orcas "N0RD compound" as a second elevator leg). Its open questions need the owner.

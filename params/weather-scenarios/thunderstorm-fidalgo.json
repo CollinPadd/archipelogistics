@@ -1,0 +1,12 @@
+{
+  "schema": "archipelago.weather-scenario/1",
+  "id": "thunderstorm-fidalgo",
+  "title": "Summer thunderstorm over Fidalgo",
+  "seed": 20261223,
+  "freezing_level_m": 3800,
+  "note": "An afternoon convective cell building over the south end of Fidalgo and tracking north-northeast across Anacortes and Guemes, growing as it goes, with a weaker trailing cell an hour behind. Lightning reaches the elevator base, the dock and the county ferry. Summer freezing level 3,800 m; the anvil reaches well above it. Illustrative, not a recorded event.",
+  "cells": [
+    { "id": "storm-main", "type": "thunderstorm", "intensity": "severe", "lat": 48.465, "lon": -122.700, "radius_km": 4.0, "radius_end_km": 7.0, "drift_kmh": 14, "drift_bearing_deg": 20, "start_min": 780, "end_min": 930 },
+    { "id": "storm-trail", "type": "thunderstorm", "intensity": "moderate", "lat": 48.455, "lon": -122.690, "radius_km": 3.0, "radius_end_km": 4.0, "drift_kmh": 14, "drift_bearing_deg": 20, "start_min": 900, "end_min": 1050 }
+  ]
+}

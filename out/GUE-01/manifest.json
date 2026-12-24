@@ -1,0 +1,21 @@
+{
+ "site_id": "GUE-01",
+ "param_sha256_12": "441c43031d15",
+ "presentation_applied": true,
+ "presentation_factors": {
+  "vertical": 3.0,
+  "aisle": 2.2,
+  "rack": 1.0
+ },
+ "slots": 288,
+ "operational_slots": 31,
+ "graph_nodes": 39,
+ "graph_edges": 44,
+ "extent_true_m": {
+  "x": 28.7,
+  "y": 10.1,
+  "z": 3.6
+ },
+ "extent_presentation_z_m": 3.6,
+ "validation_problems": []
+}
