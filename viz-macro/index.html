@@ -7,7 +7,7 @@
 <meta name="description" content="Live simulated vessel movement across the San Juan Islands logistics network, with the provenance of every leg stated on the face of the chart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f5; --surface-3:#e3e8ee;
@@ -558,22 +558,451 @@ select,.wxedit input{font:inherit;font-size:.76rem;color:var(--ink);background:v
 .story p{margin:0 0 10px;font-size:.78rem;color:var(--ink-2)}
 .story video{display:block;width:100%;height:auto;border-radius:8px;background:#0c1116}
 
+/* ---- oomph: map ---- */
+/* One light, from the upper left; shadows fall down-right, flat. Nothing here
+   animates an element that carries a filter or a blend mode. */
+.stage{--oo-foam:#ffffff;--oo-shadow:#0a2236;--oo-shore:#ffffff;--oo-shore-op:.55;--oo-vig:rgba(6,40,62,.20);--oo-beacon:var(--warn);
+  --oo-glass:color-mix(in srgb,var(--surface) 72%,transparent);--oo-glass-hi:rgba(255,255,255,.65)}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .stage{--oo-foam:#d6ecff;--oo-shadow:#000000;--oo-shore:#7fc8ef;--oo-shore-op:.2;--oo-vig:rgba(0,0,0,.55);
+    --oo-glass:color-mix(in srgb,var(--surface) 70%,transparent);--oo-glass-hi:rgba(255,255,255,.08)}
+}
+:root[data-theme="dark"] .stage{--oo-foam:#d6ecff;--oo-shadow:#000000;--oo-shore:#7fc8ef;--oo-shore-op:.2;--oo-vig:rgba(0,0,0,.55);
+  --oo-glass:color-mix(in srgb,var(--surface) 70%,transparent);--oo-glass-hi:rgba(255,255,255,.08)}
+/* lens vignette over the water, under the controls */
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  box-shadow:inset 0 0 90px 10px var(--oo-vig), inset 0 0 0 1px color-mix(in srgb,var(--oo-vig) 60%,transparent)}
+.stage svg.lbl,.stage .viewctl,.stage .legend,.stage .attrib{z-index:2}
+#ov .shore{fill:none;stroke:var(--oo-shore);stroke-opacity:var(--oo-shore-op);stroke-linejoin:round}
+#ov .oo-wake{fill:none;stroke:var(--oo-foam);stroke-linecap:round;stroke-linejoin:round}
+#ov .oo-wakef{fill:var(--oo-foam);stroke:none}
+#ov .oo-shadow{fill:var(--oo-shadow)}
+/* night sky over the tilted chart (dark theme), warm haze on the horizon (light) */
+.stage .stars{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:radial-gradient(ellipse 75% 16% at 50% var(--hz,0%),rgba(255,244,222,.85),rgba(255,244,222,0) 72%)}
+.stage.tilted .stars{opacity:1}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .stage .stars{
+    background:
+      radial-gradient(1px 1px at 23px 31px,#fff 60%,transparent 100%),
+      radial-gradient(1px 1px at 71px 9px,rgba(255,255,255,.8) 60%,transparent 100%),
+      radial-gradient(1.4px 1.4px at 113px 67px,#e6f0ff 60%,transparent 100%),
+      radial-gradient(1px 1px at 41px 97px,rgba(255,255,255,.7) 60%,transparent 100%),
+      radial-gradient(1.6px 1.6px at 151px 23px,#fff6dd 60%,transparent 100%),
+      radial-gradient(ellipse 80% 14% at 50% var(--hz,0%),rgba(90,140,200,.35),transparent 70%),
+      linear-gradient(to bottom,#03070d,#0a1726 var(--hz,0%));
+    background-size:97px 113px,131px 89px,173px 151px,113px 127px,211px 193px,100% 100%,100% 100%;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--hz,0%) - 2%),transparent calc(var(--hz,0%) + 3%));
+    mask-image:linear-gradient(to bottom,#000 calc(var(--hz,0%) - 2%),transparent calc(var(--hz,0%) + 3%))}
+}
+:root[data-theme="dark"] .stage .stars{
+  background:
+    radial-gradient(1px 1px at 23px 31px,#fff 60%,transparent 100%),
+    radial-gradient(1px 1px at 71px 9px,rgba(255,255,255,.8) 60%,transparent 100%),
+    radial-gradient(1.4px 1.4px at 113px 67px,#e6f0ff 60%,transparent 100%),
+    radial-gradient(1px 1px at 41px 97px,rgba(255,255,255,.7) 60%,transparent 100%),
+    radial-gradient(1.6px 1.6px at 151px 23px,#fff6dd 60%,transparent 100%),
+    radial-gradient(ellipse 80% 14% at 50% var(--hz,0%),rgba(90,140,200,.35),transparent 70%),
+    linear-gradient(to bottom,#03070d,#0a1726 var(--hz,0%));
+  background-size:97px 113px,131px 89px,173px 151px,113px 127px,211px 193px,100% 100%,100% 100%;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(var(--hz,0%) - 2%),transparent calc(var(--hz,0%) + 3%));
+  mask-image:linear-gradient(to bottom,#000 calc(var(--hz,0%) - 2%),transparent calc(var(--hz,0%) + 3%))}
+/* glass controls: one highlight edge on top, one soft shadow below */
+.stage .viewctl,.stage .legend{background:linear-gradient(to bottom,var(--oo-glass-hi),transparent 60%),var(--oo-glass);
+  -webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);
+  border:1px solid color-mix(in srgb,var(--line-2) 70%,transparent);border-radius:12px;
+  box-shadow:0 1px 0 var(--oo-glass-hi) inset,0 6px 18px rgba(8,24,40,.18),0 1px 3px rgba(8,24,40,.12)}
+.stage .viewctl{padding:5px;gap:5px}
+.stage .viewctl button,.stage .viewctl .vchk{height:36px;min-width:38px;border-radius:9px;
+  background:color-mix(in srgb,var(--surface) 86%,transparent);border-color:color-mix(in srgb,var(--line-2) 80%,transparent);
+  transition:background .15s,border-color .15s,transform .1s}
+.stage .viewctl button:hover,.stage .viewctl .vchk:hover{background:var(--surface);border-color:var(--accent)}
+.stage .viewctl button:active{transform:translateY(1px)}
+.stage .viewctl .vchk:has(input:checked){border-color:var(--arch-elevator,#8b5cf6);
+  background:color-mix(in srgb,var(--arch-elevator,#8b5cf6) 14%,var(--surface));box-shadow:0 0 0 3px color-mix(in srgb,var(--arch-elevator,#8b5cf6) 18%,transparent)}
+.stage.viewing #vReset{border-color:var(--accent);color:var(--accent)}
+@media (pointer:coarse){.stage .viewctl button,.stage .viewctl .vchk{height:44px;min-width:44px}}
+.stage .legend{padding:9px 11px;gap:7px;font-weight:500;color:var(--ink)}
+.stage .legend i{width:20px;border-top-width:4px;border-radius:3px;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--halo) 70%,transparent)}
+.stage .attrib{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@media (max-width:560px){.stage .legend{padding:6px 8px;gap:4px;font-size:.62rem;border-radius:10px}.stage .legend i{width:14px;border-top-width:3px}
+  .stage::after{box-shadow:inset 0 0 40px 4px var(--oo-vig)}}
+/* the clock under the chart: a live dot while it runs, still when paused */
+.clockbar{background:linear-gradient(to bottom,var(--surface-2),var(--surface))}
+.clk .t{color:var(--ink);font-size:1.32rem;letter-spacing:.04em}
+.clk::before{content:"";align-self:center;width:8px;height:8px;border-radius:50%;background:var(--verified);flex:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--verified) 22%,transparent);animation:oo-live 1.6s ease-in-out infinite}
+.clockbar:has([data-speed="0"][aria-pressed="true"]) .clk::before{animation:none;background:var(--ink-3);box-shadow:none}
+@keyframes oo-live{50%{opacity:.35;transform:scale(.8)}}
+@media (prefers-reduced-motion: reduce){.clk::before{animation:none}.stage .viewctl button{transition:none}}
+
+/* ---- oomph: hero & type ---- */
+/* Page palette: cold Salish water by day, deep sea at night. Same variable
+   names as above, so every panel follows; contrast re-checked in both. */
+:root{
+  --bg:#e8eef2; --surface-2:#edf2f6; --line:#cfd9e1; --line-2:#b7c4cf;
+  --signal:#ff4b33;
+  --display:Archivo,"Arial Narrow",Inter,system-ui,sans-serif;
+  --shadow:0 1px 2px rgba(8,28,44,.06), 0 12px 30px -10px rgba(8,28,44,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#06111a; --surface:#0b1a25; --surface-2:#10222f; --surface-3:#17303f;
+    --line:#1c3343; --line-2:#2a4658; --ink-2:#a9bac7; --ink-3:#7f93a1;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 16px 36px -12px rgba(0,0,0,.65);
+  }
+  :root:not([data-theme="light"]) .card{box-shadow:inset 0 1px 0 rgba(170,215,240,.05),var(--shadow)}
+}
+:root[data-theme="dark"]{
+  --bg:#06111a; --surface:#0b1a25; --surface-2:#10222f; --surface-3:#17303f;
+  --line:#1c3343; --line-2:#2a4658; --ink-2:#a9bac7; --ink-3:#7f93a1;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 16px 36px -12px rgba(0,0,0,.65);
+}
+:root[data-theme="dark"] .card{box-shadow:inset 0 1px 0 rgba(170,215,240,.05),var(--shadow)}
+body{font-size:16px;background:var(--bg)}
+.card{border-radius:14px}
+.hd h2{font-family:var(--display);font-stretch:110%;font-weight:750;font-size:1.02rem;
+  letter-spacing:-.005em;text-transform:none;color:var(--ink)}
+button{border-radius:9px;font-size:.84rem;transition:background-color .15s,border-color .15s,color .15s}
+
+/* The hero band: a night over the islands. It is night in both themes, so
+   its colours are fixed here rather than read from the page palette. */
+header.top.hero{display:block;position:relative;margin:0;overflow:hidden;
+  --pt:68px; --pb:150px; padding:0 0 var(--pb);
+  color:#eef5f9;
+  background:
+    radial-gradient(1100px 560px at 8% -6%,rgba(150,200,228,.17),transparent 62%),
+    radial-gradient(800px 260px at 62% 100%,rgba(70,140,180,.2),transparent 72%),
+    linear-gradient(#030912 0%,#071628 42%,#0e2940 80%,#173b53 100%);
+  border-bottom:1px solid rgba(160,210,235,.1)}
+header.top.hero::before{content:"";position:absolute;inset:0 0 var(--pb);pointer-events:none;opacity:.7;
+  background:
+    radial-gradient(1.2px 1.2px at 33% 3%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 37% 30%,#dfefff 98%,transparent),
+    radial-gradient(1.4px 1.4px at 48% 9%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 64% 22%,#cfe6ff 98%,transparent),
+    radial-gradient(1.2px 1.2px at 78% 6%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 88% 26%,#dfefff 98%,transparent),
+    radial-gradient(1px 1px at 4% 6%,#cfe6ff 98%,transparent),
+    radial-gradient(1.3px 1.3px at 95% 12%,#fff 98%,transparent)}
+.hero-strip{position:absolute;left:0;bottom:0;width:100%;height:160px;display:block;pointer-events:none}
+.hero-in{position:relative;z-index:1;max-width:1500px;margin:0 auto;padding:var(--pt) 16px 0;
+  display:grid;grid-template-columns:minmax(0,1fr) 104px minmax(0,1.22fr);grid-template-rows:auto 1fr;row-gap:28px}
+.hero .brand{grid-column:1;grid-row:1;align-self:end;position:relative;z-index:2}
+.hero .brand h1{margin:0;font-family:var(--display);font-weight:800;font-stretch:118%;
+  font-size:clamp(34px,1.6vw + 26px,52px);line-height:1.05;letter-spacing:-.022em;color:#f3f8fb}
+.hero .brand h1 span{display:block;color:#8fd2ef}
+.hero .brand p{margin:16px 0 0;font-size:16px;line-height:1.5;color:#a9c0cf;max-width:56ch}
+.hero .brand #provline{color:#e3eef5;font-weight:500}
+.hero .hbtns{position:absolute;top:18px;right:16px;z-index:3}
+.hero #themeBtn{color:#e6f0f6;background:rgba(255,255,255,.07);border:1px solid rgba(200,230,245,.24);
+  border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600}
+.hero #themeBtn:hover{background:rgba(255,255,255,.15);border-color:rgba(200,230,245,.45)}
+.hero #themeBtn:focus-visible{outline:2px solid #8fd2ef}
+.hero .story{grid-column:1 / -1;grid-row:1 / 3;display:grid;grid-template-columns:subgrid;grid-template-rows:subgrid;
+  margin:0;padding:0;position:relative;z-index:1;background:none;border:0;box-shadow:none}
+.hero .story-copy{grid-column:1;grid-row:2;align-self:start;border-top:1px solid rgba(170,215,240,.16);padding-top:22px}
+.hero .story h2{margin:0 0 8px;font-family:var(--display);font-stretch:112%;font-weight:750;font-size:22px;
+  line-height:1.15;color:#eef5f9;display:flex;align-items:center;gap:10px}
+.hero .story h2::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--signal);
+  box-shadow:0 0 0 4px rgba(255,75,51,.18),0 0 14px 2px rgba(255,75,51,.55)}
+.hero .story p{margin:0;font-size:16px;line-height:1.62;color:#b6c9d6;max-width:62ch}
+.hero .story-media{grid-column:3;grid-row:1 / 3;align-self:center;min-width:0}
+.hero .story video{display:block;width:100%;height:auto;border-radius:14px;background:#050c14;
+  border:1px solid rgba(180,220,242,.2);
+  box-shadow:0 0 0 7px rgba(255,255,255,.035),0 30px 70px -18px rgba(0,0,0,.85)}
+
+/* the tether: a line up out of Fidalgo, fading into the night */
+.hero .tether{grid-column:2;grid-row:1 / 3;position:relative;z-index:0;pointer-events:none}
+.tether .t-in{position:absolute;left:50%;width:0;top:calc(-1 * var(--pt));bottom:calc(-1 * (var(--pb) - 90px))}
+.tether i{position:absolute;display:block}
+.tether .t-line{left:-1px;width:2px;top:0;bottom:31px;
+  background:linear-gradient(to top,rgba(226,240,248,.9),rgba(226,240,248,.4) 55%,rgba(226,240,248,0))}
+.tether .t-refl{left:-1px;width:2px;top:100%;height:54px;background:linear-gradient(rgba(226,240,248,.35),rgba(226,240,248,0))}
+.tether .t-climb{left:-4px;width:8px;height:14px;border-radius:2px;background:#eaf4fa;bottom:40px;
+  box-shadow:0 0 10px 1px rgba(190,228,250,.55);animation:tClimb 18s linear infinite}
+.tether .t-bcn{left:-3.5px;width:7px;height:7px;border-radius:50%;background:var(--signal);
+  box-shadow:0 0 0 3px rgba(255,75,51,.18),0 0 14px 3px rgba(255,75,51,.55);animation:tBlink 2.6s ease-in-out infinite}
+.tether .t-b1{bottom:28px}
+.tether .t-b2{bottom:40%;animation-delay:.9s}
+.tether .t-b3{bottom:76%;animation-delay:1.8s}
+.tether .t-base{position:absolute;left:-90px;bottom:-1px;width:180px;height:34px;display:block}
+@keyframes tClimb{0%{bottom:40px;opacity:0}6%{opacity:1}82%{opacity:1}100%{bottom:calc(100% - 30px);opacity:0}}
+@keyframes tBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.tether .t-climb,.tether .t-bcn{animation:none}.tether .t-climb{bottom:46%}}
+
+@media (max-width:900px){
+  header.top.hero{--pt:66px;--pb:130px}
+  .hero-in{display:block;padding-left:14px;padding-right:14px}
+  .hero .story{display:flex;flex-direction:column;gap:22px;margin-top:22px}
+  .hero .story-media{order:-1}
+  /* on a phone the tether keeps to the right margin, clear of the text */
+  .hero .tether{position:absolute;top:var(--pt);bottom:0;right:15px;width:0;opacity:.75}
+  .hero .brand,.hero .story-copy{padding-right:22px}  .hero .brand h1{font-size:clamp(32px,6vw + 12px,44px)}
+}
+@media (max-width:560px){.hero .story h2{font-size:20px}}
+
+/* ---- oomph: panels ---- */
+/* Everything under the chart, finished to the same standard as the first
+   screen: key figures large, the "now" in the accent, timelines that fill. */
+:root{--o-now:var(--accent);--o-done:var(--verified);--o-fig:var(--display,Inter,system-ui,sans-serif);
+  --o-fade:color-mix(in srgb,var(--surface) 62%,transparent)}
+
+/* resources in motion: a departure board */
+.respanel{padding:16px 16px 18px;background:linear-gradient(var(--surface-2),var(--surface) 70%)}
+.respanel .rhd{gap:4px 14px;margin-bottom:12px}
+.respanel .rhd b{font-family:var(--o-fig);font-stretch:110%;font-weight:800;font-size:1.15rem;letter-spacing:-.01em;
+  text-transform:none;color:var(--ink)}
+.respanel .rhd span{font-size:.76rem;line-height:1.45}
+.resrows{gap:10px}
+.resrow{grid-template-columns:22px minmax(0,1fr) auto;column-gap:10px;row-gap:2px;padding:11px 13px 12px;
+  border-radius:12px;font-size:.78rem}
+.resrow svg{grid-column:1;grid-row:1/3;align-self:start;margin-top:2px}
+.resrow .rn{grid-column:2;grid-row:1;font-family:var(--o-fig);font-stretch:108%;font-weight:750;font-size:1rem;letter-spacing:-.005em}
+.resrow .rn i{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;background:var(--surface-3);
+  color:var(--ink-2);font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:.68rem;font-variant-numeric:tabular-nums;vertical-align:2px}
+.resrow .rr{grid-column:2;grid-row:2;color:var(--ink);font-weight:600}
+.resrow .rbig{grid-column:3;grid-row:1/3;align-self:center;text-align:right;font-size:.7rem;font-weight:600;color:var(--ink-3);line-height:1.1}
+.resrow .rbig b{display:block;font-family:var(--o-fig);font-weight:800;font-size:2.1rem;line-height:.9;letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+.resrow.live .rbig b{color:var(--o-now)}
+.resrow.live{border-color:color-mix(in srgb,var(--o-now) 40%,var(--line))}
+.resrow .rj{height:10px;margin:10px 0 7px;border-radius:5px;overflow:visible}
+.resrow .rj .fu{background:var(--o-fade);border-radius:0 5px 5px 0}
+.resrow .rj .mk{width:2px;margin-left:-1px;top:-5px;bottom:-5px;border-radius:1px;background:var(--ink);z-index:1}
+.resrow .rj .mk::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;
+  background:var(--surface);border:3px solid var(--o-now);box-sizing:border-box}
+.resrow .rs{font-size:.76rem;line-height:1.4;color:var(--ink-2)}
+.resrow.live .rs{color:var(--ink)}
+.resrow.live .rs::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;vertical-align:1px;
+  background:var(--o-now);box-shadow:0 0 0 0 color-mix(in srgb,var(--o-now) 45%,transparent);animation:oLive 1.8s ease-out infinite}
+@keyframes oLive{70%{box-shadow:0 0 0 7px color-mix(in srgb,var(--o-now) 0%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.resrow .rp{gap:6px 12px;margin:9px 0 1px}
+.resrow .rp span{font-size:.75rem;color:var(--ink)}
+.resrow.heli svg ellipse,.resrow.heli svg path{fill:var(--ink)}
+.resrow.heli svg line{stroke:var(--ink)}
+.resrow .hpp{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;margin:9px 0 6px}
+.resrow .hpp i{width:18px;height:8px;border-radius:4px;background:var(--surface-3)}
+.resrow .hpp i.on{background:var(--ink-3)}
+.resrow .hpp i.fl{box-shadow:inset 0 0 0 2px var(--o-now)}
+.resrow .hpp i.fl.on{background:var(--o-now)}
+@media (max-width:560px){.resrows{grid-template-columns:minmax(0,1fr)}.resrow .rbig b{font-size:1.8rem}}
+
+/* the warehouse WMS: a clock you can read across the room, a timeline that fills */
+.wmshd{padding:13px 14px}
+.wmshd b{font-family:var(--o-fig);font-stretch:110%;font-weight:800;font-size:1.15rem;letter-spacing:-.01em}
+.wmshd span{font-size:.72rem}
+.wmshd button,.wmsbody button{min-height:34px;border-radius:9px}
+.wmsbody{padding:14px 14px 16px;font-size:.76rem}
+.wmsclock{margin-bottom:16px;padding:12px 14px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.oclk{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.wmsclock .oclk b{font-size:1.9rem;font-weight:700;line-height:1;letter-spacing:-.03em;color:var(--o-now)}
+.oclk .dim{font-size:.74rem}
+.otrack{position:relative;height:6px;margin-top:12px;border-radius:3px;background:var(--surface-3)}
+.otrack i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--o-now)}
+.otrack em{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;box-sizing:border-box;
+  background:var(--surface);border:3px solid var(--o-now)}
+ol.wmsproc:before{display:none}
+.wp{padding:0 0 16px 42px}
+.wp::before{content:"";position:absolute;left:15px;top:34px;bottom:4px;width:2px;border-radius:1px;background:var(--line-2)}
+.wp:last-child::before{display:none}
+.wp.done::before{background:var(--o-done)}
+.wp.run::before{background:linear-gradient(var(--o-now),var(--line-2))}
+.wph{min-height:32px;gap:8px}
+.wph b{font-size:.92rem;font-weight:700}
+.wi{width:32px;height:32px;font-size:.95rem}
+.wp.done .wi{background:color-mix(in srgb,var(--o-done) 14%,var(--surface));border-color:var(--o-done);color:var(--o-done)}
+.wp.done .wi::after{content:"\2713";position:absolute;right:-5px;bottom:-5px;width:16px;height:16px;border-radius:50%;
+  display:grid;place-items:center;font-size:10px;font-weight:800;line-height:1;background:var(--o-done);color:var(--surface);border:2px solid var(--surface)}
+.wp.run .wi{background:var(--o-now);color:var(--accent-ink)}
+.wp.run .wph b{color:var(--o-now)}
+.wp.run .wst{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--o-now) 14%,transparent)}
+.wchk{margin:3px 0 6px;font-size:.74rem}
+.wm{margin:7px 0 0;padding:9px 11px;border-radius:10px}
+.wm.run{border-color:var(--o-now);box-shadow:0 0 0 3px color-mix(in srgb,var(--o-now) 14%,transparent),var(--shadow)}
+.wit{font-size:.8rem}
+.wtrack{gap:7px;margin:8px 0 6px}
+.wline{height:4px;border-radius:2px;background:var(--surface-3)}
+.wline b{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--o-now);transition:width .25s linear}
+.wm.done .wline b{background:var(--o-done)}
+.wline i{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--surface);border:2.5px solid var(--ink-3);box-sizing:border-box}
+.wm.run .wline i{background:var(--surface);border-color:var(--o-now)}
+.wm.done .wline i{background:var(--o-done);border-color:var(--o-done)}
+.wck{font-size:.72rem}
+.wmsbody h4{margin:18px 0 7px;font-family:var(--o-fig);font-stretch:108%;font-size:.92rem;font-weight:750;
+  text-transform:none;letter-spacing:-.005em;color:var(--ink)}
+table.wbook td{padding:5px 4px;font-size:.72rem}
+table.wbook td.num{font-size:.8rem;color:var(--ink)}
+ul.wor li{padding:5px 0;font-size:.74rem;border-bottom:1px solid var(--line)}
+ul.wor li:last-child{border-bottom:0}
+
+/* site drill-down */
+.drillhead{padding:14px 16px}
+.drillhead h2{font-family:var(--o-fig);font-stretch:110%;font-weight:800;font-size:1.35rem;letter-spacing:-.015em}
+.drillhead p{font-size:.8rem}
+.procrow > div{padding:12px 13px}
+.procrow > div div{padding:0;background:none}
+.procrow .n{font-family:var(--o-fig);font-weight:800;font-size:1.75rem;line-height:1;letter-spacing:-.02em}
+.procrow .k{text-transform:none;letter-spacing:0;font-size:.7rem;margin-top:3px}
+.procrow .n + .k{margin-top:6px;font-weight:700;color:var(--ink-2)}
+.feedhd{padding:11px 12px}
+.feedhd h3,.fsteps h3{font-family:var(--o-fig);font-stretch:108%;font-size:.95rem;font-weight:750;letter-spacing:-.005em;
+  text-transform:none;color:var(--ink)}
+.fsteps h3{padding:12px 12px 4px}
+.fsteps .sub{padding:0 12px 9px;font-size:.7rem}
+.fsteps li{position:relative;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:8px 12px;min-height:40px;
+  border-top:0;font-size:.74rem;box-sizing:border-box}
+.fsteps li::before{content:"";position:absolute;left:23px;top:0;bottom:0;width:2px;background:var(--line)}
+.fsteps li:first-child::before{top:50%}
+.fsteps li:last-child::before{bottom:50%}
+.fsteps li.done::before{background:var(--follow)}
+.fsteps li .n{position:relative;z-index:1;width:24px;height:24px;border-width:2px;background:var(--surface);font-size:.7rem}
+.fsteps li.done .n{background:color-mix(in srgb,var(--follow) 24%,var(--surface))}
+.fsteps li.cur{background:color-mix(in srgb,var(--follow) 13%,var(--surface))}
+.fsteps li.cur .n{background:var(--follow);box-shadow:0 0 0 4px color-mix(in srgb,var(--follow) 22%,transparent)}
+.fsteps li.cur .m{color:var(--ink);font-weight:600}
+ul.feed li{padding:7px 12px;font-size:.73rem}
+ul.feed li:first-child{background:color-mix(in srgb,var(--o-now) 8%,var(--surface));animation:oFeed 1.2s ease-out}
+ul.feed li:first-child .t{color:var(--o-now);font-weight:700}
+@keyframes oFeed{from{background:color-mix(in srgb,var(--o-now) 24%,var(--surface))}}
+ul.feed li.fol:first-child{background:color-mix(in srgb,var(--follow) 10%,var(--surface))}
+
+/* weather: the five numbers first, big */
+.wxkpi{border-radius:12px;margin-bottom:16px}
+.wxkpi > div{padding:12px 14px 13px}
+.wxkpi > div div{padding:0;background:none}
+.wxkpi .crit .n{font-size:1.5rem}
+.wxkpi .n{font-family:var(--o-fig);font-weight:800;font-size:1.9rem;line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.wxkpi .n .dim{font-size:.55em;font-weight:700;letter-spacing:0}
+.wxkpi .k{margin-top:6px;font-size:.72rem;text-transform:none;letter-spacing:0;color:var(--ink-2)}
+.wxkpi .crit{background:color-mix(in srgb,var(--alert,#c0392b) 7%,var(--surface))}
+.wximpact{padding:14px 16px}
+.wximpact h3{margin:20px 0 8px;font-family:var(--o-fig);font-stretch:108%;font-size:.95rem;font-weight:750;
+  letter-spacing:-.005em;text-transform:none;color:var(--ink)}
+.wxcasc{border-left-width:2px;margin-left:8px}
+.wxcasc li{padding:4px 0 9px 18px}
+.wxcasc li::before{left:-8px;top:7px;width:14px;height:14px;box-sizing:border-box}
+.wxcasc .d{font-size:.8rem}
+.wxtbl{font-size:.74rem}
+.wxtbl th{text-transform:none;letter-spacing:0;font-size:.7rem;padding:6px 8px;background:var(--surface-2)}
+.wxtbl td{padding:6px 8px}
+.wxtbl tr.now td{background:color-mix(in srgb,var(--o-now) 14%,transparent);font-weight:700}
+.wxscroll{border-radius:10px}
+.hbar{height:10px;border-radius:5px}
+.hbar i{border-radius:5px}
+.wxstat{border-radius:10px;padding:9px 12px}
+
+/* the elevator: a band of night, like the top of the page, with the tether rising out of it */
+.elev{margin-top:34px;border-top:0;padding-top:0}
+.elevhead{position:relative;overflow:hidden;display:block;margin:0 0 16px;padding:40px 32px 36px;border-radius:14px;
+  color:#eef5f9;border:1px solid rgba(160,210,235,.14);
+  background:
+    radial-gradient(1.2px 1.2px at 12% 22%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 31% 12%,#dfefff 98%,transparent),
+    radial-gradient(1.3px 1.3px at 47% 30%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 58% 10%,#cfe6ff 98%,transparent),
+    radial-gradient(1.2px 1.2px at 71% 26%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 92% 18%,#dfefff 98%,transparent),
+    radial-gradient(700px 260px at 85% 120%,rgba(70,140,180,.28),transparent 70%),
+    linear-gradient(100deg,#030912 0%,#071628 45%,#0e2940 100%)}
+.elevhead::after{content:"";position:absolute;right:15%;top:0;bottom:0;width:16px;pointer-events:none;
+  background:
+    radial-gradient(circle at 50% calc(100% - 14px),var(--signal,#ff4b33) 3.5px,rgba(255,75,51,.25) 5px,transparent 9px),
+    radial-gradient(circle at 50% 46%,#eaf4fa 3px,transparent 4px),
+    linear-gradient(to top,rgba(226,240,248,.9),rgba(226,240,248,.35) 60%,rgba(226,240,248,0)) center / 2px 100% no-repeat}
+.elevhead h2{position:relative;margin:0;font-family:var(--o-fig);font-weight:800;font-stretch:118%;
+  font-size:clamp(32px,2vw + 22px,52px);line-height:1;letter-spacing:-.022em;color:#f3f8fb}
+.elevtag{position:relative;margin:14px 0 0;max-width:min(52ch,calc(100% - 70px));font-size:16px;line-height:1.5;color:#a9c0cf}
+.elevtag b{color:#8fd2ef;font-weight:700;white-space:nowrap}
+.elev3d{border-radius:14px;box-shadow:var(--shadow)}
+.elev3dbar{padding:11px 14px}
+.elev3dbar b{font-family:var(--o-fig);font-stretch:108%;font-size:15px;font-weight:750}
+.schem{margin-top:28px;padding-top:20px}
+.schemhead h3{font-family:var(--o-fig);font-stretch:108%;font-size:18px;font-weight:750;letter-spacing:-.01em}
+.elevpanel{border-radius:12px;padding:16px}
+.elevpaneltitle{font-size:13px;letter-spacing:0;text-transform:none;font-weight:700;color:var(--ink-2)}
+.elevnotes h3{font-family:var(--o-fig);font-stretch:108%;font-size:16px;font-weight:750}
+.elevnotes h3.warnhead + p strong{color:var(--warn)}
+.elevfacts .v{font-family:var(--o-fig);font-size:15px;font-weight:800;color:var(--ink)}
+.elevnote{border-radius:0 8px 8px 0}
+@media (max-width:560px){.elevhead{padding:28px 20px 26px}.elevhead::after{right:9%}.elevtag{font-size:15px}}
+
+/* network notes and the footer */
+.netwrap{margin-top:28px}
+.netcard .counts div{padding:12px 13px}
+.netcard .counts .n{font-family:var(--o-fig);font-weight:800;font-size:1.7rem;line-height:1;letter-spacing:-.02em}
+.netcard .counts .k{margin-top:5px;text-transform:none;letter-spacing:0;font-size:.72rem;color:var(--ink-2)}
+.netcard .notice{padding:13px 15px;font-size:.78rem;line-height:1.5}
+.netcard .notice > b{font-family:var(--o-fig);font-stretch:108%;font-size:.98rem;font-weight:750}
+footer.foot{margin-top:32px;padding:22px 2px 34px;border-top:1px solid var(--line-2);font-size:.78rem;line-height:1.6}
+footer.foot p{max-width:115ch;margin:0 0 10px}
+footer.foot strong{color:var(--ink);font-family:var(--o-fig);font-stretch:108%;font-weight:750}
+.src{gap:8px;margin-bottom:16px}
+
+@media (prefers-reduced-motion:reduce){
+  .resrow.live .rs::before,ul.feed li:first-child{animation:none}
+  .wline b,.wline i{transition:none}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-
-<header class="top">
-  <div class="brand">
-    <h1>Archipelago VesselWatch</h1>
-    <p>Simulated sailings over the San Juan Islands logistics network &mdash; <span id="provline">loading</span></p>
-  </div>
-  <div class="hbtns">
-    <button id="themeBtn" type="button" title="Switch light / dark">Theme</button>
-  </div>
-</header>
-
-<section class="card story" aria-label="Concept video">
+<header class="top hero">
+  <svg class="hero-strip" aria-hidden="true" focusable="false" viewBox="0 0 1600 160" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="hsWater" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#14344a"/><stop offset=".25" stop-color="#0b2335"/><stop offset="1" stop-color="#040b13"/>
+      </linearGradient>
+      <linearGradient id="hsGlow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8fc3de" stop-opacity="0"/><stop offset=".8" stop-color="#8fc3de" stop-opacity=".22"/><stop offset="1" stop-color="#8fc3de" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="hsGlint" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#cfe6f3" stop-opacity="0"/><stop offset=".5" stop-color="#cfe6f3" stop-opacity=".5"/><stop offset="1" stop-color="#cfe6f3" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect x="0" y="28" width="1600" height="46" fill="url(#hsGlow)"/>
+    <rect x="0" y="70" width="1600" height="90" fill="url(#hsWater)"/>
+    <g fill="#163b55">
+      <path d="M0 71C90 62 170 55 260 58C330 61 380 50 470 48C560 46 620 60 700 67L760 71Z"/>
+      <path d="M860 71C950 63 1040 49 1150 47C1250 45 1300 57 1380 59C1460 61 1530 55 1600 53V71Z"/>
+    </g>
+    <g fill="#0c2436">
+      <path d="M110 72C190 58 270 41 360 43C430 45 480 60 560 72Z"/>
+      <path d="M1060 72C1140 55 1210 37 1300 39C1360 41 1400 58 1460 72Z"/>
+    </g>
+    <g fill="#061420">
+      <path d="M-20 74C60 64 140 52 220 54C290 56 340 66 420 74Z"/>
+      <path d="M1340 74C1400 60 1470 46 1560 47C1600 48 1620 54 1640 60V74Z"/>
+    </g>
+    <g stroke="url(#hsGlint)" stroke-linecap="round">
+      <path d="M180 92H330" stroke-width="2"/><path d="M230 106H300" stroke-width="2"/>
+      <path d="M150 122H360" stroke-width="1.5"/><path d="M210 140H290" stroke-width="1.5"/>
+      <path d="M980 98H1060" stroke-width="1.2"/><path d="M1250 128H1420" stroke-width="1.2"/>
+    </g>
+    <g class="hs-ferry">
+      <path d="M560 118H650M560 121H600" stroke="#7fb0c9" stroke-opacity=".35" stroke-width="1"/>
+      <path d="M650 112H712L704 120H656Z" fill="#dfeaf1"/>
+      <path d="M662 105H700V112H662Z" fill="#c9d9e3"/>
+      <path d="M672 100H690V105H672Z" fill="#c9d9e3"/>
+      <g fill="#ffcf6e"><rect x="665" y="107" width="3" height="2.4"/><rect x="671" y="107" width="3" height="2.4"/><rect x="677" y="107" width="3" height="2.4"/><rect x="683" y="107" width="3" height="2.4"/><rect x="689" y="107" width="3" height="2.4"/><rect x="695" y="107" width="3" height="2.4"/></g>
+    </g>
+  </svg>
+  <div class="hero-in">
+    <div class="brand">
+      <h1>Archipelago <span>VesselWatch</span></h1>
+      <p>Simulated sailings over the San Juan Islands logistics network &mdash; <span id="provline">loading</span></p>
+    </div>
+    <div class="hbtns">
+      <button id="themeBtn" type="button" title="Switch light / dark">Theme</button>
+    </div>
+    <div class="tether" aria-hidden="true"><div class="t-in">
+      <i class="t-line"></i><i class="t-climb"></i>
+      <i class="t-bcn t-b1"></i><i class="t-bcn t-b2"></i><i class="t-bcn t-b3"></i>
+      <i class="t-refl"></i>
+      <svg class="t-base" viewBox="0 0 180 34" preserveAspectRatio="none"><path d="M0 34C30 24 58 12 90 11C122 12 150 24 180 34Z" fill="#061420"/><path d="M84 11V3H96V11Z" fill="#0d2a3d"/></svg>
+    </div></div>
+    <section class="story" aria-label="Concept video">
+      <div class="story-copy">
   <h2>The story in 43 seconds</h2>
   <p>Three raw materials are mined on Cypress, drilled on Sinclair and farmed on San Juan. They are brought
   to the Fidalgo warehouse, stored, picked and ferried to Guemes, and one unique item comes back and rides
@@ -581,20 +1010,45 @@ select,.wxedit input{font:inherit;font-size:.76rem;color:var(--ink);background:v
   life so they read. The model below has since moved on from the video: drilled product now comes from
   Sinclair, Cypress and Burrows, ore from Decatur, Center, Obstruction, Blakely and Waldron, and the crop
   from four farm plots spread across San Juan.</p>
+      </div>
+      <div class="story-media">
   <video src="../video/archipelago-story.mp4" controls preload="metadata" playsinline></video>
-</section>
+      </div>
+    </section>
+  </div>
+</header>
+
+<div class="wrap">
 
 <div class="grid">
 
   <section class="card mapcard" aria-label="Network chart">
     <div class="stage" id="stage">
       <div class="sky" id="sky" aria-hidden="true"></div>
+      <div class="stars" aria-hidden="true"></div>
       <div class="plane" id="plane">
       <img class="base" id="base" src="../assets/basemap-osm-z11.png" width="1165" height="968"
            alt="OpenStreetMap raster of the San Juan Islands and Anacortes, Washington.">
       <svg class="ov" id="ov" viewBox="0 0 1165 968" preserveAspectRatio="xMidYMid meet"
            role="img" aria-labelledby="ovTitle">
         <title id="ovTitle">Routes, sites, terminals and simulated vessels, drawn in Web Mercator over the basemap raster.</title>
+        <defs>
+          <radialGradient id="ooBeacon">
+            <stop offset="0" style="stop-color:var(--warn);stop-opacity:0"/>
+            <stop offset=".42" style="stop-color:var(--warn);stop-opacity:0"/>
+            <stop offset=".62" style="stop-color:var(--warn);stop-opacity:.34"/>
+            <stop offset="1" style="stop-color:var(--warn);stop-opacity:0"/>
+          </radialGradient>
+          <radialGradient id="ooElevBase">
+            <stop offset="0" style="stop-color:var(--arch-elevator,#8b5cf6);stop-opacity:.55"/>
+            <stop offset="1" style="stop-color:var(--arch-elevator,#8b5cf6);stop-opacity:0"/>
+          </radialGradient>
+          <linearGradient id="ooTether" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-1">
+            <stop offset="0" style="stop-color:var(--arch-elevator,#8b5cf6)"/>
+            <stop offset=".7" style="stop-color:color-mix(in srgb,var(--arch-elevator,#8b5cf6) 60%,#ffffff)"/>
+            <stop offset="1" style="stop-color:#ffffff"/>
+          </linearGradient>
+        </defs>
         <g id="gIslands"></g>
         <g id="gWx"></g>
         <g id="gDray"></g>
@@ -678,6 +1132,8 @@ select,.wxedit input{font:inherit;font-size:.76rem;color:var(--ink);background:v
 <section class="elev" id="elevSection">
   <div class="elevhead">
     <h2>The elevator</h2>
+    <p class="elevtag">Where the network ends: a held lane at Anacortes, then the climb to geostationary orbit,
+    <b>35,786&nbsp;km</b> up.</p>
   </div>
 
   <div class="elev3d">
@@ -1131,6 +1587,8 @@ function drawStatic(){
     if (ring.length < 3) continue;
     const modelled = is.is_modelled !== false;
     const st = normStroke(safe(() => STYLE.islandStyle(modelled)), FB.islandStyle(modelled));
+    /* oomph: a soft surf line round each modelled shore, under its outline */
+    if (modelled) G.islands.appendChild(el('path', { d: dPath(ring) + 'Z', class:'shore', 'stroke-width': 5.5 * k }));
     G.islands.appendChild(el('path', { d: dPath(ring) + 'Z', fill: st.fill || 'none',
       'fill-opacity': st.fillOpacity, stroke: st.stroke,
       'stroke-width': (st.width || 1) * k, 'stroke-dasharray': scaleDash(st.dash, k),
@@ -1153,6 +1611,10 @@ function drawStatic(){
     /* style.js hands back the casing stroke it wants drawn underneath; use it when present */
     const cas = st.casing !== undefined ? st.casing
       : { stroke:'var(--halo)', width:(st.width || 2.4) + 2.6, opacity:.5, dash:null };
+    /* oomph: a wide, faint underglow in the leg's own colour, always solid */
+    g.appendChild(el('path', { d: dPath(r.P.pts), fill:'none', stroke: st.stroke,
+      'stroke-width': ((st.width || 2.4) + (sel ? 12 : 7)) * k, 'stroke-linecap':'round', 'stroke-linejoin':'round',
+      opacity: sel ? .22 : .13, class:'rglow' }));
     if (cas){
       g.appendChild(el('path', { d: dPath(r.P.pts), fill:'none', stroke: cas.stroke,
         'stroke-width': (cas.width || 4) * k, 'stroke-dasharray': scaleDash(cas.dash, k),
@@ -1319,9 +1781,46 @@ function drawDeco(){
 function drawVessels(minutes){
   clear(G.vessels);
   const k = S.K;
+  /* oomph: every wake and every hull shadow goes in as ONE path each, so the
+     per-frame cost is three nodes whatever the fleet size. A wake trails the
+     hull back along its own leg, only over water it has actually crossed. */
+  let wOut = '', wIn = '', wEdge = '', sh = '';
+  const wakeKm = 34 * k * MPP / 1000;
+  /* a wedge that opens behind the hull, as a real wake spreads: left side
+     out from the bow, right side back, closed across the tail */
+  const wedge = (pts, w0, w1) => {
+    const L = [], R = [], n = pts.length - 1;
+    for (let j = 0; j <= n; j++){
+      const a = pts[Math.max(0, j - 1)], b = pts[Math.min(n, j + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * j / n) * k;
+      L.push([pts[j][0] - dy / m * w, pts[j][1] + dx / m * w]); R.push([pts[j][0] + dy / m * w, pts[j][1] - dx / m * w]);
+    }
+    return { fill: dPath(L.concat(R.slice().reverse())) + 'Z', edge: dPath(L) + dPath(R) };
+  };
   for (const r of S.net.routes){
-    const v = vesselAt(r, minutes);
-    r._v = v;
+    const v = r._v = vesselAt(r, minutes);
+    if (!v.dwell && r.P.total > 0){
+      const L = Math.min(v.t, wakeKm / r.P.total), f = v.dir === 'out' ? v.t : 1 - v.t, s = v.dir === 'out' ? -1 : 1;
+      if (L > 1e-4){
+        const pts = [];
+        for (let j = 0; j <= 6; j++){ const q = atFraction(r.P, f + s * L * j / 6); pts.push([q.x, q.y]); }
+        const o = wedge(pts, 2.6, 10), i = wedge(pts.slice(0, 4), 2, 5.4);
+        wOut += o.fill; wEdge += o.edge; wIn += i.fill;
+      }
+    }
+    const a = v.hdg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cx = v.x + 1.6 * k, cy = v.y + 2.4 * k;
+    for (let j = 0; j < 10; j++){
+      const t = j / 10 * 2 * Math.PI, lx = 3.4 * k * Math.cos(t), ly = 7.6 * k * Math.sin(t);
+      sh += (j ? 'L' : 'M') + (cx + lx * ca - ly * sa).toFixed(1) + ' ' + (cy + lx * sa + ly * ca).toFixed(1);
+    }
+    sh += 'Z';
+  }
+  if (wOut) G.vessels.appendChild(el('path', { d:wOut, class:'oo-wakef', opacity:.24 }));
+  if (wIn) G.vessels.appendChild(el('path', { d:wIn, class:'oo-wakef', opacity:.38 }));
+  if (wEdge) G.vessels.appendChild(el('path', { d:wEdge, class:'oo-wake', 'stroke-width':(1.1 * k).toFixed(2), opacity:.75 }));
+  if (sh) G.vessels.appendChild(el('path', { d:sh, class:'oo-shadow', opacity:.26 }));
+  for (const r of S.net.routes){
+    const v = r._v;
     const sel = S.selected === r.leg_id;
     if (sel){
       G.vessels.appendChild(el('circle', { cx:v.x, cy:v.y, r:13*k, fill:'none',
@@ -1538,6 +2037,12 @@ function select(legId){
     if (cas){
       const b = +cas.getAttribute('data-base-opacity') || .6;
       cas.setAttribute('opacity', (dim ? b * 0.3 : b).toFixed(3));
+    }
+    const glow = g.querySelector('.rglow');   /* oomph: the underglow follows the selection */
+    if (glow){
+      glow.setAttribute('stroke', st.stroke);
+      glow.setAttribute('stroke-width', (((st.width || 2.4) + (on ? 12 : 7)) * S.K).toFixed(2));
+      glow.setAttribute('opacity', on ? '.22' : dim ? '.04' : '.13');
     }
   }
   renderDetail();
@@ -2029,7 +2534,9 @@ function wmsRender(t, force){
   WMS.sig = sig;
   const tl = D.tl, chain = tl.procedure_chain || [], moves = WMS.moves;
   const phase = m => m.t0 == null ? 'notime' : t < m.t0 ? 'wait' : t < m.t1 ? 'run' : 'done';
-  let h = '<div class="wmsclock"><b class="mono">' + wmsClock(t) + '</b> <span class="dim">of ' + wmsClock(tl.run.drain_s) + ' on the site clock</span></div><ol class="wmsproc">';
+  const oClk = Math.max(0, Math.min(1, t / Math.max(1, tl.run.drain_s))) * 100;
+  let h = '<div class="wmsclock"><div class="oclk"><b class="mono">' + wmsClock(t) + '</b> <span class="dim">of ' + wmsClock(tl.run.drain_s) + ' on the site clock</span></div>' +
+    '<div class="otrack" aria-hidden="true"><i style="width:' + oClk.toFixed(1) + '%"></i><em style="left:' + oClk.toFixed(1) + '%"></em></div></div><ol class="wmsproc">';
   let allDone = true;
   const byIdx = moves.some(m => m.ci >= 0);
   for (let ci = 0; ci < chain.length; ci++){
@@ -2057,7 +2564,7 @@ function wmsRender(t, force){
       const chk = wmsCheck(m);
       h += '<div class="wm ' + ph + '">' +
         '<div class="wml"><span class="wit">' + esc(items) + '</span><span class="dim">' + (m.wq != null ? 'wq ' + m.wq : 'mv ' + r0.movement_id) + '</span></div>' +
-        '<div class="wtrack">' + wmsSlot(m.from) + '<span class="wline"><i style="left:' + (f * 100).toFixed(1) + '%"></i></span>' + wmsSlot(m.to) + '</div>' +
+        '<div class="wtrack">' + wmsSlot(m.from) + '<span class="wline"><b style="width:' + (f * 100).toFixed(1) + '%"></b><i style="left:' + (f * 100).toFixed(1) + '%"></i></span>' + wmsSlot(m.to) + '</div>' +
         '<div class="wck">' + (ph === 'done' ? (chk.ok ? '<b class="ok">✓</b> ' : '<b class="bad">✗</b> ') + esc(chk.text)
           : ph === 'run' ? 'moving · ' + Math.round(f * 100) + '% · posts at ' + wmsClock(m.t1)
           : ph === 'notime' ? 'the file gives no time for this move' : 'due ' + wmsClock(m.t0)) + '</div></div>';
@@ -3389,6 +3896,7 @@ function viewApply(){
     sky.style.background = H > 2
       ? 'linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-low) ' + pc(H - 1) + ', var(--sea-haze) ' + pc(H) + ', var(--sea-near) 100%)'
       : 'linear-gradient(to bottom, var(--sea-haze) 0%, var(--sea-near) 100%)';
+    st.style.setProperty('--hz', pc(H));   /* oomph: where the stars and the horizon haze stop */
   }
   viewLabels();
   elevDraw();
@@ -3534,10 +4042,19 @@ function elevDraw(){
     const i = Math.round(t * N);
     g.appendChild(el('path', { d:dPath([curve[i], foot[i]]), stroke:col, 'stroke-width':.9 * k, opacity:.35, fill:'none' }));
   }
+  /* oomph: the tether glows. Two wide faint strokes under it, a pool of light
+     where it meets the chart, and a core that whitens toward the top. */
+  const top = curve[N], tg = document.getElementById('ooTether');
+  if (tg){ tg.setAttribute('x1', b0[0].toFixed(1)); tg.setAttribute('y1', b0[1].toFixed(1)); tg.setAttribute('x2', top[0].toFixed(1)); tg.setAttribute('y2', top[1].toFixed(1)); }
+  g.appendChild(el('ellipse', { cx:b0[0], cy:b0[1], rx:34 * k, ry:34 * k * Math.max(0.25, Math.cos(VIEW.tilt * Math.PI / 180)), fill:'url(#ooElevBase)' }));
+  g.appendChild(el('path', { d:dPath(curve), fill:'none', stroke:col, 'stroke-width':16 * k, 'stroke-linecap':'round', opacity:.1 }));
+  g.appendChild(el('path', { d:dPath(curve), fill:'none', stroke:col, 'stroke-width':8 * k, 'stroke-linecap':'round', opacity:.2 }));
   g.appendChild(el('path', { d:dPath(curve), fill:'none', stroke:'var(--halo)', 'stroke-width':6 * k, 'stroke-linecap':'round', opacity:.8 }));
   g.appendChild(el('path', { d:dPath(curve), fill:'none', stroke:col, 'stroke-width':3 * k, 'stroke-linecap':'round' }));
+  if (tg) g.appendChild(el('path', { d:dPath(curve), fill:'none', stroke:'url(#ooTether)', 'stroke-width':1.3 * k, 'stroke-linecap':'round', opacity:.9 }));
   /* the counterweight end, and what the top stands for */
-  const top = curve[N];
+  g.appendChild(el('circle', { cx:top[0], cy:top[1], r:13 * k, fill:col, opacity:.14 }));
+  g.appendChild(el('circle', { cx:top[0], cy:top[1], r:8.5 * k, fill:'none', stroke:col, 'stroke-width':1 * k, opacity:.5 }));
   g.appendChild(el('circle', { cx:top[0], cy:top[1], r:5 * k, fill:col, stroke:'var(--halo)', 'stroke-width':1.4 * k }));
   const lab = (x, y, s, size, weight, anchor) => {
     const t = el('text', { x:x, y:y, 'font-size':(size * k).toFixed(2), fill:'var(--ink)', stroke:'var(--halo)', 'stroke-width':3 * k,
@@ -4728,7 +5245,8 @@ function resRenderPanel(m, force){
           '" title="' + esc(st.label + ' ' + wxClock(t.start) + '–' + wxClock(t.end)) + '"></span>';
     }
     const mk = (m >= t0 && m <= t1) ? '<span class="mk" style="left:' + pc(m) + '"></span>' : '';
-    return '<div class="rj" aria-hidden="true">' + segs + mk + '</div>';
+    const fu = m < t1 ? '<span class="fu" style="left:' + pc(m) + ';right:0"></span>' : '';   /* oomph: what is still ahead, faded */
+    return '<div class="rj" aria-hidden="true">' + segs + fu + mk + '</div>';
   };
   const cards = [];
   for (const kind of RES_ORDER){
@@ -4759,6 +5277,7 @@ function resRenderPanel(m, force){
     cards.push('<div class="resrow' + (kind === 'ITEM' ? ' item' : '') + (live ? ' live' : rows.every(v => v.s.phase === 'pending') ? ' idle' : '') + '">' + resGlyphSVG(kind, 18) +
       '<span class="rn">' + esc(def.name) + '<i>D' + day + '</i></span>' +
       '<span class="rr">' + esc(kind === 'ITEM' ? resStops(slow.f).map(id => id === 'orbit' ? 'orbit' : resSiteName(id)).join(' → ') : '→ ' + dest) + '</span>' +
+      (kind === 'ITEM' ? '' : '<span class="rbig" aria-hidden="true"><b>' + rows.length + '</b>load' + (rows.length > 1 ? 's' : '') + '</span>') +
       pips + journey(slow.f, def, sT[0], sT[1]) +
       '<span class="rs">' + esc(status) + '</span></div>');
   }
@@ -4775,6 +5294,7 @@ function resRenderPanel(m, force){
    (params/network-ops.json `helicopter`). The flights move people, not
    loads, and nothing about them is fed back into the simulation.
    ===================================================================== */
+const OO_REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;   /* oomph: still pulses and rotors */
 const HELI = { key:'', plan:null };
 function heliPlan(src){
   const H = WX.ops && WX.ops.helicopter;
@@ -4823,6 +5343,8 @@ function heliGlyph(g, x, y, k, ang, spin){
   G2.appendChild(el('ellipse', { cx:'0', cy:'0', rx:'7', ry:'3.6', fill:'#0b0b0d', stroke:'var(--halo)', 'stroke-width':'0.8' }));
   G2.appendChild(el('path', { d:'M-6 0 L-17 -0.8 L-17 0.8 Z M-17 -3 L-15 -3 L-15 3 L-17 3 Z', fill:'#0b0b0d' }));
   G2.appendChild(el('ellipse', { cx:'3.2', cy:'0', rx:'2.2', ry:'2', fill:'#2a2f36' }));
+  /* oomph: the rotor disc, the blur a spinning rotor leaves */
+  G2.appendChild(el('circle', { r:'13', fill:'var(--ink)', 'fill-opacity':'0.1', stroke:'var(--ink)', 'stroke-opacity':'0.25', 'stroke-width':'0.6' }));
   const r = el('g', { transform:'rotate(' + spin.toFixed(0) + ')' });
   r.appendChild(el('line', { x1:'-13', y1:'0', x2:'13', y2:'0', stroke:'#0b0b0d', 'stroke-width':'1.3', 'stroke-linecap':'round' }));
   r.appendChild(el('line', { x1:'0', y1:'-13', x2:'0', y2:'13', stroke:'#0b0b0d', 'stroke-width':'1.3', 'stroke-linecap':'round' }));
@@ -4847,13 +5369,19 @@ function heliDraw(g, src, m, k){
   const a = P.a, b = P.b;
   g.appendChild(el('line', { x1:a[0], y1:a[1], x2:b[0], y2:b[1], stroke:'#0b0b0d', 'stroke-width':(1.1 * k).toFixed(2),
     'stroke-dasharray':(5 * k).toFixed(1) + ' ' + (4 * k).toFixed(1), opacity:'0.55' }));
-  const spin = (performance.now() / 4) % 360;
+  const spin = OO_REDUCE ? 30 : (performance.now() / 4) % 360;
   let x, y, ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, text;
   const f = st.f, dc = f.draw;
   if (st.ph === 'prep'){ [x, y] = a; text = 'Recharge flight ' + f.n + ' spooling up at ' + SHORT(P.H.from.name) + ' · after high-energy period ' + f.after; }
   else if (st.ph === 'in'){ x = a[0] + (b[0] - a[0]) * st.u; y = a[1] + (b[1] - a[1]) * st.u; text = 'Black helicopter ' + f.n + ' → N0RD compound · ' + P.H.clientele_per_flight + ' clients'; }
   else if (st.ph === 'pad'){ [x, y] = b; text = 'On the pad · clientele transfer · demo draws ' + dc.qty + ' ' + dc.uom + ' ' + dc.item + ' (' + f.held + ' ' + dc.uom + ' left)'; }
   else { x = b[0] + (a[0] - b[0]) * st.u; y = b[1] + (a[1] - b[1]) * st.u; ang += 180; text = 'Black helicopter ' + f.n + ' returning'; }
+  /* oomph: its flat shadow on the water, thrown down-right by the one light;
+     far off while it flies, tucked under it on the pad or the apron */
+  const lift = (st.ph === 'in' || st.ph === 'out') ? Math.min(1, Math.min(st.u, 1 - st.u) * 8) : 0;
+  g.appendChild(el('ellipse', { cx:(x + (2 + 20 * lift) * k).toFixed(1), cy:(y + (3 + 26 * lift) * k).toFixed(1),
+    rx:(9 * k).toFixed(2), ry:(4.4 * k).toFixed(2), transform:'rotate(' + ang.toFixed(1) + ' ' + (x + (2 + 20 * lift) * k).toFixed(1) + ' ' + (y + (3 + 26 * lift) * k).toFixed(1) + ')',
+    class:'oo-shadow', opacity:(0.28 - 0.1 * lift).toFixed(2) }));
   heliGlyph(g, x, y, k, ang, st.ph === 'pad' ? spin / 6 : spin);
   resTag(g, x, y - 16 * k, { col:'#0b0b0d', name:'Recharge' }, text, k);
 }
@@ -4870,6 +5398,9 @@ function heliPanelRow(src, m){
   return '<div class="resrow item heli' + (st ? ' live' : '') + '"><svg width="18" height="18" viewBox="-18 -14 36 28" aria-hidden="true"><ellipse cx="0" cy="0" rx="7" ry="3.6" fill="#0b0b0d"/><path d="M-6 0 L-17 -0.8 L-17 0.8 Z" fill="#0b0b0d"/><line x1="-13" y1="-6" x2="13" y2="-6" stroke="#0b0b0d" stroke-width="1.6"/></svg>' +
     '<span class="rn">Recharge flights<i>black helicopters</i></span>' +
     '<span class="rr">' + esc(SHORT(H.from.name)) + ' → N0RD compound, ' + P.km.toFixed(1) + ' km, ' + Math.round(P.flyMin) + ' min</span>' +
+    '<span class="rbig" aria-hidden="true"><b>' + P.flights.length + '</b>flight' + (P.flights.length === 1 ? '' : 's') + '</span>' +
+    /* oomph: one tick per high-energy period, lit once it has passed; those a planned flight follows are marked */
+    (P.periods.length ? '<span class="hpp" aria-hidden="true">' + P.periods.map((p, i) => '<i class="' + (p.end <= m ? 'on' : '') + (P.flights.some(f => f.after === i + 1) ? ' fl' : '') + '"></i>').join('') + '</span>' : '') +
     '<span class="rs">' + done + ' of ' + P.periods.length + ' high-energy periods so far (≥' + (he.loads_working_at_least || 8) + ' loads working for ≥' + (he.for_at_least_min || 20) +
     ' min); a flight after every ' + (H.every_n_periods || 3) + ' · ' + P.flights.length + ' flight' + (P.flights.length === 1 ? '' : 's') + ' in this window · ' + esc(status) + '</span></div>';
 }
@@ -4913,6 +5444,14 @@ function siteWorkDraw(g, k){
     const w = siteWorkNow(tl, t);
     const x = xy[0] + 8 * k, y = xy[1] + 14 * k;
     const gg = el('g', { class:'sitework' + (w.idle ? ' idle' : ''), style:'pointer-events:none' });
+    if (!w.idle){
+      /* oomph: a working warehouse is a lit beacon: a halo round the site and
+         one ring going out from it. Idle ones stay dark. */
+      gg.appendChild(el('circle', { cx:xy[0], cy:xy[1], r:18 * k, fill:'url(#ooBeacon)' }));
+      const ph = OO_REDUCE ? 0.45 : ((performance.now() / 1900) + (id.charCodeAt(0) + id.charCodeAt(id.length - 1)) * 0.137) % 1;
+      gg.appendChild(el('circle', { cx:xy[0], cy:xy[1], r:((7 + 15 * ph) * k).toFixed(2), fill:'none', stroke:'var(--warn)',
+        'stroke-width':(1.6 * (1 - ph) + 0.4) * k, opacity:(0.75 * (1 - ph)).toFixed(3) }));
+    }
     gg.appendChild(el('circle', { cx:x, cy:y, r:5.2 * k, fill:'var(--surface)', stroke:'var(--line)', 'stroke-width':1 * k }));
     if (!w.idle){
       const a = Math.max(0.001, Math.min(0.999, w.f)) * 2 * Math.PI, r = 5.2 * k;
