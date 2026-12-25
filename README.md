@@ -1,14 +1,65 @@
-# archipelago
+# Archipelago
 
-A multi-site WMS simulation with a 3D renderer, modeling an island logistics network in the San Juans and
-Fidalgo. Started 2026-12-22.
+**A make-believe supply chain across the San Juan Islands, Washington, simulated warehouse by warehouse and drawn as a live map you can watch.**
+
+![The VesselWatch page: night header with the story video, and the live map of the islands with boats and warehouses](docs/img/vesselwatch-2026-12-24.jpg)
+
+## In one minute
+
+- **The story.** Raw materials are mined, drilled and farmed on small islands with no ferry. Charter boats carry them to warehouses on the ferry islands, ferries carry them to a distribution centre at Anacortes (Fidalgo), and a factory on Guemes turns them into one finished item, which rides a space elevator to orbit.
+- **The simulation.** Every pallet is tracked the way a real warehouse system tracks it: received, put away on a shelf, picked, shipped, and on a named boat while it travels. Nothing can appear or vanish along the way; automated checks prove that after every step.
+- **The map.** `viz-macro/index.html` replays the simulation: boats sail their real routes, warehouses light up while they work, weather delays sailings, and clicking a warehouse opens its step-by-step work.
+
+## See it
+
+```
+git clone https://github.com/CollinPadd/archipelogistics.git
+cd archipelogistics
+py -m http.server 8000
+```
+
+Open <http://localhost:8000/viz-macro/index.html>. It has to be served like this: opened straight from disk, the browser blocks the data files and the warehouses won't open.
+
+## What's real and what's made up
+
+| Real, from public sources | Invented, and labelled as such |
+|---|---|
+| Island shapes, ferry terminals and ferry routes (OpenStreetMap, WSDOT, Skagit County) | The charter boats, mines, farms and quantities |
+| Distances, routed through the water | The Guemes factory, the N0RD compound and its helicopters |
+| | The space elevator |
+
+Every number that is a guess is marked `ASSUMPTION` in the parameter files. None of the 14 transport legs has been checked against a real timetable yet.
+
+## The most interesting finding so far
+
+**The bottleneck isn't the ferry.** Inside the Fidalgo warehouse, the freight lifts between floors run out of capacity about 3.6 times sooner than the loading docks. And one lift does 78% of the work, only because of where the dock doors happen to sit. From the outside it looks like a forklift shortage, so buying forklifts would be the wrong fix. Details: [docs/phase1-findings.md](docs/phase1-findings.md).
+
+## What's where
+
+| Folder | What's in it |
+|---|---|
+| `viz-macro/` | The map page |
+| `sim/` | The simulation (C#, .NET 10) and its tests |
+| `db/` | The warehouse database (PostgreSQL 16) |
+| `params/` | Every input: sites, routes, weather, schedules |
+| `invariants/` | The rules the data must never break |
+| `out/` | Simulation results the page reads (committed, so no database is needed to view it) |
+| `tools/` | Python scripts that generate the warehouse layouts and routes |
+| `docs/` | Write-ups; [HANDOFF.md](HANDOFF.md) has the latest working state |
+| `video/` | The 43-second concept video |
+
+To rerun the simulation you need PostgreSQL and .NET: `dotnet run --project sim/Archipelago.Sim -- timeline` exports one warehouse, `-- weather --all` the network.
+
+---
+
+# Engineering notes
+
+Everything below is the detailed design record: the decisions, the corrections and the open questions.
 
 The eventual purpose of the network is to move material to a launch point. That premise is load-bearing in
 one specific way and in no other: it is why the network terminates at a single consolidation site rather
 than distributing to many, and it is why throughput to that one point is the thing being measured. Nothing
 else in the model depends on it.
-
----
 
 ## The architecture rule
 
