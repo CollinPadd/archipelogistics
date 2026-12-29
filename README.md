@@ -12,6 +12,10 @@
 
 ## See it
 
+**On a phone or any browser:** <https://collinpadd.github.io/archipelogistics/viz-macro/> (the live demo, hosted by GitHub Pages).
+
+**On your own computer:**
+
 ```
 git clone https://github.com/CollinPadd/archipelogistics.git
 cd archipelogistics
