@@ -4,10 +4,10 @@ Everything needed is on disk. Copy the block between the lines.
 
 ---
 
-Read `C:\Users\Collen\archipelogistics\docs\site-drilldown.md` first, then `HANDOFF.md` and
+Read `%USERPROFILE%\archipelogistics\docs\site-drilldown.md` first, then `HANDOFF.md` and
 `docs/phase1-findings.md`. Where they disagree, the findings page wins. Paths inside `HANDOFF.md` and the
-older `PROMPT-*.md` files say `C:\Users\colli\OneDrive\Desktop\archipelago`. That was the laptop; on this
-desktop the repo is `C:\Users\Collen\archipelogistics`.
+older `PROMPT-*.md` files say `%USERPROFILE%\OneDrive\Desktop\archipelago`. That was the laptop; on this
+desktop the repo is `%USERPROFILE%\archipelogistics`.
 
 **The task: back to the page itself (`viz-macro/index.html`). When a site is opened, the drill-down should
 show the WMS procedures moving material through it, so a viewer can follow what happens to stock.** Today
@@ -39,9 +39,9 @@ dated note to `HANDOFF.md`.
 
 ## Environment (desktop, all installed and verified 2026-12-23)
 
-- Repo `C:\Users\Collen\archipelogistics` (GitHub `CollinPadd/archipelogistics`, private, branch `main`).
+- Repo `%USERPROFILE%\archipelogistics` (GitHub `CollinPadd/archipelogistics`, private, branch `main`).
 - PostgreSQL 16 **Windows service** `postgresql-x64-16` on `127.0.0.1:5433`, so it starts by itself after a
-  reboot. DSN `postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago`. `ARCHIPELAGO_DSN` and
+  reboot. DSN `postgresql://postgres:<password>@127.0.0.1:5433/archipelago`. `ARCHIPELAGO_DSN` and
   `PGPASSWORD` are set at user level, and `C:\Program Files\PostgreSQL\16\bin` is on the user PATH.
   (`tools/geography.py` and `tools/layout_sweep.py` still hard-code the laptop's psql path; fix them if
   you touch those files.)

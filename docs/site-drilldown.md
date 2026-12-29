@@ -299,7 +299,7 @@ LOP-01 is the proof that the whole path generalises: one floor, **zero lift cars
 ## Running it
 
 ```
-set ARCHIPELAGO_DSN=postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago
+set ARCHIPELAGO_DSN=postgresql://postgres:<password>@127.0.0.1:5433/archipelago
 dotnet run --project sim/Archipelago.Sim -- timeline                      # FID-01, declared params, 2 h
 dotnet run --project sim/Archipelago.Sim -- timeline --site LOP-01        # the one-floor site
 python -m http.server 8732 --directory <repo>                             # then /viz-macro/index.html

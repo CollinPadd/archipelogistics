@@ -34,7 +34,7 @@ requires reconstructing a prior discussion.
 
 ## Paste this as the opening prompt
 
-> Read `C:\Users\colli\OneDrive\Desktop\archipelago\HANDOFF.md` first, then `README.md` in the same folder.
+> Read `%USERPROFILE%\OneDrive\Desktop\archipelago\HANDOFF.md` first, then `README.md` in the same folder.
 > I am continuing the archipelago project at the point that handoff describes. Do not re-derive decisions
 > that are already recorded there — the fork, the engine choice, the renderer language, and the
 > presentation/physical split are settled. Start from "Immediate next step".
@@ -97,7 +97,7 @@ done in `README.md`, all four parts.
 | `out/<site>/operational_slots.csv` | 8 dock + 66 staging slots, generated. Kept out of `slots.csv` so the declared rack total (**1,728** at two floors) and the renderer are untouched |
 | `viz/` | Godot 4 mock: **1,728** slabs in one MultiMesh, aisle graph as lines, orbit camera |
 | `docs/visualization.md` | Four zoom tiers, the float-precision boundary, entity↔record mapping |
-| `docs/local-postgres.md` | **How to start the local PostgreSQL 16.9 and Godot 4.8.** Both are portable zips under `C:\Users\colli\tools`, outside OneDrive. PG listens on 127.0.0.1:5433 and is not a service: start it first |
+| `docs/local-postgres.md` | **How to start the local PostgreSQL 16.9 and Godot 4.8.** Both are portable zips under `%USERPROFILE%\tools`, outside OneDrive. PG listens on 127.0.0.1:5433 and is not a service: start it first |
 | `docs/img/first-frame-2026-12-23-2floors.png` | The first frame the renderer ever produced, captured from a real Vulkan run |
 | `sim/Archipelago.Sim/TimelineRun.cs` + `out/<site>/timeline.json` | **The site drill-down export, 2026-12-23.** `-- timeline` runs the real operations and the real travel model in one transaction, exports a replayable window, and **rolls back — there is no `--commit` flag**. See `docs/site-drilldown.md` |
 | `video/` | **15-second concept video, 2026-12-23.** Four Blender 5.3 shot scripts, each self-contained and re-runnable, reading `out/FID-01/timeline.json` and `out/network/geography.json`; `STYLE.md` is the shared spec, `assemble.py` stitches to `archipelago-15s.mp4` (14.0 s with crossfades). Rendered on the laptop iGPU at 16–24 TAA samples; the desktop 4060 Ti can re-render at 64. `frames/` is not shipped. An attention-getter for the page, not a model |

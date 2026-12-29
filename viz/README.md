@@ -66,7 +66,7 @@ The data path is verified: every column `SiteRenderer.gd` reads exists in the em
 parse, all 207 graph edges have both endpoints present, and the coordinate mapping produces sensible
 bounds.
 
-**First opened 2026-12-22 in Godot 4.8 stable** (`C:\Users\colli\tools\godot`, see `../docs/local-postgres.md`).
+**First opened 2026-12-22 in Godot 4.8 stable** (`%USERPROFILE%\tools\godot`, see `../docs/local-postgres.md`).
 `--import` succeeded without rewriting `project.godot`. Headless, `_ready` built a 2,592-instance
 `MultiMesh` and a 207-edge line mesh and framed the camera at the slot-bound centre. Windowed, it rendered
 on the GPU; the frame is in `../docs/img/first-frame-2026-12-23-2floors.png`.

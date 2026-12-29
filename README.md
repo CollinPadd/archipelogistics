@@ -268,7 +268,7 @@ Part 4 is the one that is easy to skip and is the reason the project exists.
 | Network chart | **Interactive 2026-12-23.** `viz-macro/index.html` animates vessels and **a site now opens** to a 2D plan of its building in true metres, with receive/putaway/pick/ship running on the same clock. Fed by `dotnet run --project Archipelago.Sim -- timeline`, which exports one window and **rolls back**. See `docs/site-drilldown.md` |
 | Test suite | **Done 2026-12-23. Definition-of-done part 2.** 25 xUnit tests, all rolling back, with two positive controls proving the detectors can fail |
 | Cost model | Not started |
-| Local toolchain | PostgreSQL 16.9 on 127.0.0.1:5433 and Godot 4.8, portable, under `C:\Users\colli\tools` — `docs/local-postgres.md` |
+| Local toolchain | PostgreSQL 16.9 on 127.0.0.1:5433 and Godot 4.8, portable, under `%USERPROFILE%\tools` — `docs/local-postgres.md` |
 
 One addition to the Phase 1 binding-constraint question came out of the visualization work: **aisle
 congestion**. If an aisle is single-width, two forklifts cannot occupy the same segment, and that is a

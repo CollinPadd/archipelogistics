@@ -5,7 +5,7 @@ Copy the block between the lines.
 
 ---
 
-Read `C:\Users\colli\OneDrive\Desktop\archipelago\docs\phase1-findings.md` **first**, then `HANDOFF.md`,
+Read `%USERPROFILE%\OneDrive\Desktop\archipelago\docs\phase1-findings.md` **first**, then `HANDOFF.md`,
 then `README.md`, all in the same folder. The order matters and is explained below.
 
 **`HANDOFF.md` and `README.md` are stale as of 2026-12-23 and contradict the findings page. The findings
@@ -15,14 +15,14 @@ Step E, do not re-run the sweep to check it, and do not resolve a contradiction 
 
 **Environment, all live and working:**
 
-- PostgreSQL 16.9 on `127.0.0.1:5433`. DSN `postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago`.
+- PostgreSQL 16.9 on `127.0.0.1:5433`. DSN `postgresql://postgres:<password>@127.0.0.1:5433/archipelago`.
   **`ARCHIPELAGO_DSN` was NOT set in the shell last session — export it yourself before running anything.**
   If the server is down, start it per `docs/local-postgres.md`; it is not a Windows service and does not
   survive a reboot.
-- `psql` is at `C:\Users\colli\tools\pg16\bin\psql.exe`, password `archipelago-dev`. Its `\copy` needs a
+- `psql` is at `%USERPROFILE%\tools\pg16\bin\psql.exe`, password `<password>`. Its `\copy` needs a
   **Windows-style path** for the target or it fails with no such file.
 - .NET SDK 10. The projects target `net10.0` — do not change that, shearline targets it too.
-- Godot 4.8 at `C:\Users\colli\tools\godot\Godot_v4.8-stable_win64_console.exe`.
+- Godot 4.8 at `%USERPROFILE%\tools\godot\Godot_v4.8-stable_win64_console.exe`.
 - The site is **2 floors**: 1,728 rack positions, `loc.slot` holds 1,802 with dock and staging, 138 path
   nodes, 142 edges, **2** `vrc_lift` edges at 34.04/h each.
 

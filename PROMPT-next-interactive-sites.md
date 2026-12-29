@@ -4,7 +4,7 @@ Everything needed is on disk. Copy the block between the lines.
 
 ---
 
-Read `C:\Users\colli\OneDrive\Desktop\archipelago\docs\phase1-findings.md` first, then `HANDOFF.md`,
+Read `%USERPROFILE%\OneDrive\Desktop\archipelago\docs\phase1-findings.md` first, then `HANDOFF.md`,
 then `docs/siting.md` and `docs/modeling-swarm.md`. Where any two disagree, the findings page wins and
 `HANDOFF.md` carries a banner saying so.
 
@@ -15,11 +15,11 @@ real operations rather than by invented motion.
 
 ## Environment, all live
 
-- PostgreSQL 16.9 on `127.0.0.1:5433`. DSN `postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago`.
+- PostgreSQL 16.9 on `127.0.0.1:5433`. DSN `postgresql://postgres:<password>@127.0.0.1:5433/archipelago`.
   **Export `ARCHIPELAGO_DSN` yourself.** Not a service; start it per `docs/local-postgres.md` after a reboot.
-- `psql` at `C:\Users\colli\tools\pg16\bin\psql.exe`, password `archipelago-dev`. Its `\copy` needs a Windows path.
+- `psql` at `%USERPROFILE%\tools\pg16\bin\psql.exe`, password `<password>`. Its `\copy` needs a Windows path.
 - .NET SDK 10, projects target `net10.0` — do not change it, `../shearline` targets it too.
-- Godot 4.8 at `C:\Users\colli\tools\godot\Godot_v4.8-stable_win64_console.exe` (the `_console` build).
+- Godot 4.8 at `%USERPROFILE%\tools\godot\Godot_v4.8-stable_win64_console.exe` (the `_console` build).
 - Node is NOT installed. Python 3.14 and Edge are. Serve pages over HTTP; `file://` blocks fetch and imports.
 
 ## What already works — do not rebuild it

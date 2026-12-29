@@ -73,8 +73,9 @@ import subprocess
 import sys
 from collections import defaultdict
 
-PSQL = r"C:\Users\colli\tools\pg16\bin\psql.exe"
-DEFAULT_DSN = "postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago"
+PSQL = os.environ.get("PSQL", "psql")
+# The DSN, password included, comes from the environment; nothing secret lives in the repo.
+DEFAULT_DSN = os.environ.get("ARCHIPELAGO_DSN", "postgresql://postgres@127.0.0.1:5433/archipelago")
 
 # Declared means, params/site-01.json. Every one is ASSUMPTION in that file.
 INBOUND_PPH = 60.0            # demand.inbound_pallets_per_hour
@@ -101,7 +102,7 @@ def fetch(dsn):
                 edges = cur.fetchall()
         src = "psycopg3"
     except ImportError:
-        env = dict(os.environ, PGPASSWORD="archipelago-dev")
+        env = dict(os.environ)   # psql takes the password from PGPASSWORD
 
         def run(q):
             out = subprocess.run([PSQL, "-d", dsn, "-At", "-F", "\x1f", "-c", q],
@@ -450,7 +451,7 @@ def main():
     out.append("traversals/hour offered to a car divided by that car's declared capacity_per_hour.")
     out.append("It is NOT a wait, a delay or a throughput. No queueing model is present here.")
     out.append("")
-    out.append("graph source: %s  %s" % (src, a.dsn.replace("archipelago-dev", "***")))
+    out.append("graph source: %s  %s" % (src, re.sub(r"(://[^:/@]+:)[^@]*@", r"\1***@", a.dsn)))
     site.report(out)
     out.append("")
     mdl = Model(site, lateral=a.lateral)

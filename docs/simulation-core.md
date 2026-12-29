@@ -25,7 +25,7 @@ from scratch.
 Run it:
 
 ```
-set ARCHIPELAGO_DSN=postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago
+set ARCHIPELAGO_DSN=postgresql://postgres:<password>@127.0.0.1:5433/archipelago
 dotnet run --project sim/Archipelago.Sim
 ```
 

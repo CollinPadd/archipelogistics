@@ -5,10 +5,10 @@ Everything needed is on disk. Copy the block between the lines. Do this AFTER
 
 ---
 
-Read `C:\Users\Collen\archipelogistics\docs\site-drilldown.md`, `HANDOFF.md`, `docs/phase1-findings.md`
+Read `%USERPROFILE%\archipelogistics\docs\site-drilldown.md`, `HANDOFF.md`, `docs/phase1-findings.md`
 and `docs/simulation-core.md` first. Where they disagree, the findings page wins. Paths in older docs that
-say `C:\Users\colli\OneDrive\Desktop\archipelago` were the laptop; here the repo is
-`C:\Users\Collen\archipelogistics`.
+say `%USERPROFILE%\OneDrive\Desktop\archipelago` were the laptop; here the repo is
+`%USERPROFILE%\archipelogistics`.
 
 **The task: add a weather layer to the network page (`viz-macro/index.html`).** It should sit alongside the
 existing side panels (the resource/elevator panel) and work like them. The user places circular weather

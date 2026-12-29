@@ -17,7 +17,7 @@ tether leg", "paired-station visual" or "anchor", read it as the compound being 
 without messaging. Do not draw or relocate any tether for it. Open question 2 below is answered: the
 compound is neither an anchor nor a second elevator. Do not add another `loc.site` row for it.
 
-Read `C:\Users\Collen\archipelogistics\HANDOFF.md` first: the headings, then the sections dated 2026-12-23
+Read `%USERPROFILE%\archipelogistics\HANDOFF.md` first: the headings, then the sections dated 2026-12-23
 from *ONE WAREHOUSE NOW WORKS* onward. Then read `docs/phase1-findings.md`, `docs/site-chain.md`,
 `docs/weather.md`, `docs/provenance-and-cost.md`, `params/network-ops.json` (the `climber`, `timetable` and
 `flows` blocks), `params/site-orc.json` and the `sites` array in `out/network/geography.json`. Where they

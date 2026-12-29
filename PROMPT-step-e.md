@@ -5,15 +5,15 @@ Copy the block between the lines.
 
 ---
 
-Read `C:\Users\colli\OneDrive\Desktop\archipelago\HANDOFF.md` first, then `README.md` in the same folder.
+Read `%USERPROFILE%\OneDrive\Desktop\archipelago\HANDOFF.md` first, then `README.md` in the same folder.
 Do not re-derive anything recorded there as settled. I want **Step E**, and only Step E.
 
 **Environment, all live and working:**
 
-- PostgreSQL 16.9 is running on `127.0.0.1:5433`. DSN `postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago`, also set as `ARCHIPELAGO_DSN`. If it is down, start it per `docs/local-postgres.md` — it is not a Windows service and does not survive a reboot.
-- `psql` is at `C:\Users\colli\tools\pg16\bin\psql.exe`, password `archipelago-dev`.
+- PostgreSQL 16.9 is running on `127.0.0.1:5433`. DSN `postgresql://postgres:<password>@127.0.0.1:5433/archipelago`, also set as `ARCHIPELAGO_DSN`. If it is down, start it per `docs/local-postgres.md` — it is not a Windows service and does not survive a reboot.
+- `psql` is at `%USERPROFILE%\tools\pg16\bin\psql.exe`, password `<password>`.
 - .NET SDK 10. The projects target `net10.0` — do not change that, shearline targets it too.
-- Godot 4.8 at `C:\Users\colli\tools\godot\Godot_v4.8-stable_win64_console.exe`.
+- Godot 4.8 at `%USERPROFILE%\tools\godot\Godot_v4.8-stable_win64_console.exe`.
 
 **What already works, so do not rebuild it:**
 

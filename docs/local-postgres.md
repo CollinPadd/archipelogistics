@@ -1,24 +1,24 @@
 # Local toolchain — PostgreSQL 16 and Godot 4, no installer, no admin
 
-Set up 2026-12-22. Both are portable zips extracted under `C:\Users\colli\tools`, deliberately **outside
+Set up 2026-12-22. Both are portable zips extracted under `%USERPROFILE%\tools`, deliberately **outside
 OneDrive**: a database data directory inside a sync folder gets file locks fought over by the sync client.
 
 | | |
 |---|---|
-| PostgreSQL binaries | `C:\Users\colli\tools\pg16\bin` (16.9, EnterpriseDB portable zip, pgAdmin/StackBuilder not extracted) |
-| Cluster | `C:\Users\colli\tools\pgdata\archipelago`, locale C, UTF8 |
+| PostgreSQL binaries | `%USERPROFILE%\tools\pg16\bin` (16.9, EnterpriseDB portable zip, pgAdmin/StackBuilder not extracted) |
+| Cluster | `%USERPROFILE%\tools\pgdata\archipelago`, locale C, UTF8 |
 | Listens on | `127.0.0.1:5433` only. Non-default port so it never collides with a default install |
-| Superuser | `postgres` / `archipelago-dev` (local dev only; scram-sha-256) |
+| Superuser | `postgres` / `<password>` (local dev only; scram-sha-256) |
 | Database | `archipelago` |
-| DSN | `postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago` |
-| Godot | `C:\Users\colli\tools\godot\Godot_v4.8-stable_win64_console.exe` (use the `_console` build so stdout reaches the terminal) |
+| DSN | `postgresql://postgres:<password>@127.0.0.1:5433/archipelago` |
+| Godot | `%USERPROFILE%\tools\godot\Godot_v4.8-stable_win64_console.exe` (use the `_console` build so stdout reaches the terminal) |
 
 ## Start / stop
 
 ```
-set PG=C:\Users\colli\tools\pg16\bin
-set PGDATA=C:\Users\colli\tools\pgdata\archipelago
-%PG%\pg_ctl -D %PGDATA% -l C:\Users\colli\tools\pgdata\archipelago.log -o "-p 5433 -c listen_addresses=127.0.0.1" -w start
+set PG=%USERPROFILE%\tools\pg16\bin
+set PGDATA=%USERPROFILE%\tools\pgdata\archipelago
+%PG%\pg_ctl -D %PGDATA% -l %USERPROFILE%\tools\pgdata\archipelago.log -o "-p 5433 -c listen_addresses=127.0.0.1" -w start
 %PG%\pg_ctl -D %PGDATA% status
 %PG%\pg_ctl -D %PGDATA% stop
 ```
@@ -28,13 +28,13 @@ The server is **not** a Windows service and does not survive a reboot. Start it 
 ## The full Phase 1 chain, as actually run
 
 ```
-set PGPASSWORD=archipelago-dev
+set PGPASSWORD=<password>
 %PG%\psql -h 127.0.0.1 -p 5433 -U postgres -c "CREATE DATABASE archipelago;"
 %PG%\psql -h 127.0.0.1 -p 5433 -U postgres -d archipelago -v ON_ERROR_STOP=1 -f db\001_schema.sql
 python tools\generate_site.py params\site-01.json
 python tools\load_site.py params\site-01.json
 %PG%\psql -h 127.0.0.1 -p 5433 -U postgres -d archipelago -v ON_ERROR_STOP=1 -f out\FID-01\load.sql
-python tools\check_invariants.py --dsn postgresql://postgres:archipelago-dev@127.0.0.1:5433/archipelago
+python tools\check_invariants.py --dsn postgresql://postgres:<password>@127.0.0.1:5433/archipelago
 ```
 
 To start over: `pg_ctl stop`, delete the cluster directory, re-run `initdb` and the chain. Nothing in the
@@ -64,7 +64,7 @@ The scratch database was dropped afterwards. Do not leave it lying beside the re
 ## Godot
 
 ```
-set GODOT=C:\Users\colli\tools\godot\Godot_v4.8-stable_win64_console.exe
+set GODOT=%USERPROFILE%\tools\godot\Godot_v4.8-stable_win64_console.exe
 %GODOT% --headless --path viz --import          # first time only; creates viz\.godot (ignored)
 %GODOT% --path viz                              # run the scene
 %GODOT% -e --path viz                           # open the editor
